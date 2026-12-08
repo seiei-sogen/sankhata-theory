@@ -7,4 +7,5 @@ import SankhataTheory.Machine
 import SankhataTheory.Triple
 import SankhataTheory.Rep
 import SankhataTheory.Adequacy
+import SankhataTheory.Coherence
 import SankhataTheory.Examples
