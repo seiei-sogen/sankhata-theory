@@ -60,6 +60,11 @@ def Fresh (h : Heap α) (n : Addr) : Prop := ∀ a, n ≤ a → h a = none
 theorem Disjoint.symm {h₁ h₂ : Heap α} (hd : h₁.Disjoint h₂) : h₂.Disjoint h₁ :=
   fun a => (hd a).symm
 
+/-- 交わらない二つの断片が、同じアドレスに領域を持つことはない。 -/
+theorem Disjoint.absurd {h₁ h₂ : Heap α} (hd : h₁.Disjoint h₂) {a : Addr} {w₁ w₂ : α}
+    (e₁ : h₁ a = some w₁) (e₂ : h₂ a = some w₂) : False := by
+  rcases hd a with e | e <;> simp_all
+
 @[simp] theorem disjoint_empty_left (h : Heap α) : Disjoint ∅ h := fun _ => .inl rfl
 
 @[simp] theorem disjoint_union_left {h₁ h₂ f : Heap α} :
@@ -129,6 +134,39 @@ theorem insert_single_union (a : Addr) (w w' : α) (h : Heap α) :
 
 theorem Fresh.mono {h : Heap α} {n m : Addr} (H : h.Fresh n) (hnm : n ≤ m) : h.Fresh m :=
   fun a ha => H a (Nat.le_trans hnm ha)
+
+/-- `n` 以上のアドレスを使わない断片の領域は、どれも `n` より前にある。 -/
+theorem Fresh.lt {h : Heap α} {n a : Addr} {w : α} (H : h.Fresh n) (e : h a = some w) : a < n :=
+  Nat.lt_of_not_le fun ha => by simp [H a ha] at e
+
+/-- 断片 `h₁` は `h₂` の一部である。`h₁` の領域はどれも、同じ中身で `h₂` にある。 -/
+instance : HasSubset (Heap α) := ⟨fun h₁ h₂ => ∀ a w, h₁ a = some w → h₂ a = some w⟩
+
+theorem subset_refl (h : Heap α) : h ⊆ h := fun _ _ => id
+
+theorem subset_union_left (h₁ h₂ : Heap α) : h₁ ⊆ h₁ ⊎ h₂ := fun _ _ e => by simp [e]
+
+theorem subset_union_right {h₁ h₂ : Heap α} (hd : h₁.Disjoint h₂) : h₂ ⊆ h₁ ⊎ h₂ :=
+  fun a _ e => by rcases hd a with e₁ | e₁ <;> simp_all
+
+theorem union_subset {h₁ h₂ H : Heap α} (hd : h₁.Disjoint h₂) :
+    h₁ ⊎ h₂ ⊆ H ↔ h₁ ⊆ H ∧ h₂ ⊆ H := by
+  constructor
+  · intro hs
+    refine ⟨fun a w e => hs a w (by simp [e]), fun a w e => hs a w ?_⟩
+    rcases hd a with e₁ | e₁ <;> simp_all
+  · intro hs a w e
+    rcases Option.or_eq_some_iff.1 e with e | ⟨-, e⟩
+    · exact hs.1 a w e
+    · exact hs.2 a w e
+
+@[simp] theorem single_subset {a : Addr} {w : α} {h : Heap α} : single a w ⊆ h ↔ h a = some w := by
+  constructor
+  · exact fun hs => hs a w (by simp)
+  · intro e b w' e'
+    by_cases hb : a = b
+    · subst hb; simp_all
+    · simp [hb] at e'
 
 end Heap
 

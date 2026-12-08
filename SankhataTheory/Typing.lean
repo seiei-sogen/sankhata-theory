@@ -69,4 +69,22 @@ inductive HasType : List Ty → Usage → Tm → Ty → Type where
   | replace : Split Δ u u₁ u₂ → HasType Δ u₁ e₁ (.own τ) → HasType Δ u₂ e₂ τ →
       HasType Δ u (.replace e₁ e₂) (.prod (.own τ) τ)
 
+theorem Discard.length_eq (hd : Discard Δ u) : u.length = Δ.length := by
+  induction hd <;> simp [*]
+
+theorem Split.length_eq (hs : Split Δ u u₁ u₂) : u.length = Δ.length := by
+  induction hs <;> simp [*]
+
+theorem Var.length_eq : Var Δ u i τ → u.length = Δ.length
+  | .here hd => by simp [hd.length_eq]
+  | .there _ x => by simp [x.length_eq]
+
+/-- 型の付く項では、使用 `u` と型の並び `Δ` の長さが等しい。 -/
+theorem HasType.length_eq : HasType Δ u e τ → u.length = Δ.length
+  | .var x => x.length_eq
+  | .lit hd => hd.length_eq
+  | .binop hs _ _ | .pair hs _ _ | .letPair hs _ _ | .case hs _ _ _ | .letIn hs _ _
+  | .replace hs _ _ => hs.length_eq
+  | .inl d | .inr d | .alloc d | .free d => d.length_eq
+
 end SankhataTheory
