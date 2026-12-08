@@ -10,3 +10,4 @@ import SankhataTheory.Adequacy
 import SankhataTheory.Coherence
 import SankhataTheory.Examples
 import SankhataTheory.Invariance
+import SankhataTheory.Descent
