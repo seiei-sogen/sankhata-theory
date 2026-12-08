@@ -6,3 +6,4 @@ import SankhataTheory.HProp
 import SankhataTheory.Machine
 import SankhataTheory.Triple
 import SankhataTheory.Rep
+import SankhataTheory.Adequacy
