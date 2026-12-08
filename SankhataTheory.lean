@@ -1,10 +1,3 @@
-/-
-  sankhata-theory
--/
-namespace SankhataTheory
-
-end SankhataTheory
-
-
-
-
+import SankhataTheory.Syntax
+import SankhataTheory.Typing
+import SankhataTheory.Pure
