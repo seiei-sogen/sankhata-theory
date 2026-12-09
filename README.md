@@ -497,6 +497,53 @@ M1 には次のことが残っている。
 - 性能の合格線は、手書きの C の 1.1 倍にする。
 - Mathlib には、必要になるまで依存しない。
 
+## 文献メモ
+
+問いに使えるかを確かめるために読んだ論文と、その判断を書く。
+「試した候補」は構造の候補を扱う。ここは論文を扱う。
+
+### Petrowitsch 2026　ホモトピー型理論は初等 ∞-トポスの内部言語である
+
+arXiv:2612.10708v1。2026 年 12 月 7 日投稿、52 ページ、査読前である。
+2026 年 12 月 9 日に読んだ。
+
+判断を先に書く。
+
+- 四つの問いには、直接は使えない。
+- 問い 3 で B 案に進むときに、定理の形と枠組みが手本になる。そのときに読み直す。
+
+論文が証明していることは次のとおりである。
+
+- Kapulkin と Lumsdaine (2018) の内部言語予想の最上段を証明する。"We prove the internal language conjecture for homotopy type theory and elementary ∞-toposes as formulated by Kapulkin and Lumsdaine." (要旨)
+- 型理論の側は、Σ 型、Π 型、内包的な同一性型、関数外延性と、一価な宇宙の累積的な階層を持つ型理論のモデルの圏である。意味論の側は、宇宙の階層を持つ初等 ∞-トポスの ∞-圏である。前者を型理論的同値で局所化すると、後者と同値になる (定理 5.30)。
+- 到達不能基数が十分にあることを仮定する (仮定 5.17)。
+- 道具は Nguyen と Uemura (2025) の ∞-型理論である。型理論を、表現可能な射を持つ ∞-圏として定義する。この論文は、そこに一価な宇宙を足す。
+- 副産物として、Π 型と局所デカルト閉 ∞-圏についての Nguyen と Uemura の定理に、完全な証明を与える (定理 5.33、注意 5.34)。
+
+論文が扱っていないことは次のとおりである。
+
+- 高次帰納型は入っていない。"The step that requires new ideas is the coherence theorem, since having higher inductive types is not a closure property of a universe" (注意 5.36)
+- 宇宙を持つことをモデルの性質とし、射が宇宙を保たなくてよい場合には届かない。"Such a category of models does not obviously arise as the category of theories over a type theory in the sense of Section 4, so the methods used here do not apply to it directly." (注意 5.32)。この場合は Maruyama (2026) が独立に扱っている、と論文は書いている。
+- 線形型、部分構造型、様相、資源、機械、コストは出てこない。本文を substructural、modal、resource、ownership、affine で検索して、出現はなかった。linear の出現は "linearly ordered set" の一箇所だけである。
+
+直接は使えない理由は三つある。
+
+- 問い 1、問い 2、問い 4 は、機械、借用、コストの問いである。この論文は、そのどれも扱わない。
+- 問い 3 が求めるのは、所有する値に依存する型の意味である。この論文が扱うのは、構造規則をすべて持つ依存型理論である。
+- 足場の論理層は Lean である。Lean では証明が定義として無関係で、同一性の証明が一意になる。これは一価性と両立しない。この定理は、論理層についても何も言わない。
+
+B 案に進むときに手本になることは二つある。
+どちらも読み手の解釈で、論文の主張ではない。
+
+- 定理の形。新しい型理論を作ったら、「この型理論は、この圏論的な構造の内部言語である」を定理として述べたい。この論文の形は、構文的なモデルの圏を型理論的同値で局所化したものと、意味論の側の圏との同値である。Shulman (2023) が未解決と書く統一に答えるときも、答えはこの形で述べることになる。
+- 枠組みの限界。表現可能な射は、任意の射に沿った引き戻しで安定である (定義 4.2)。文脈を伸ばす射がこれなので、弱化と縮約が最初から入る。部分構造型をこの枠組みに載せるには、枠組みを変える必要がある。その変え方は、この論文にはない。
+
+読んだ範囲を書く。
+
+- 本文まで読んだのは、1 節から 3 節、4.1 節、5.1 節、5.5 節、5.6 節、注意 5.32 から 5.36 である。
+- 4.2 節から 4.4 節と、5.2 節から 5.4 節の証明は追っていない。証明が正しいかは確かめていない。
+- Nguyen と Uemura (2025)、Uemura (2023)、Maruyama (2026) は読んでいない。B 案に進むなら、先に Uemura (2023) と Nguyen と Uemura (2025) を読む。
+
 ## 参考文献
 
 - Abel, Danielsson, Eriksson. A Graded Modal Dependent Type Theory with a Universe and Erasure, Formalized. ICFP 2023.
@@ -521,6 +568,7 @@ M1 には次のことが残っている。
 - Hofmann. The Strength of Non-Size Increasing Computation. POPL 2002.
 - Jung, Jourdan, Krebbers, Dreyer. RustBelt: Securing the Foundations of the Rust Programming Language. POPL 2018. 本文では 2018a と書く。
 - Jung, Krebbers, Jourdan, Bizjak, Birkedal, Dreyer. Iris from the Ground Up: A Modular Foundation for Higher-Order Concurrent Separation Logic. JFP 2018. 本文では 2018b と書く。
+- Kapulkin, Lumsdaine. The Homotopy Theory of Type Theories. Advances in Mathematics 337, 2018.
 - Kock. Data Types with Symmetries and Polynomial Functors over Groupoids. MFPS 2012.
 - Kovács. Closure-Free Functional Programming in a Two-Level Type Theory. ICFP 2024.
 - Kovács. Staged Compilation with Two-Level Type Theory. ICFP 2022.
@@ -530,6 +578,7 @@ M1 には次のことが残っている。
 - Lucyshyn-Wright. Commutants for Enriched Algebraic Theories and Monads. arXiv:1604.08569, 2016.
 - Marshall, Vollmer, Orchard. Linearity and Uniqueness: An Entente Cordiale. ESOP 2022.
 - Marshall, Orchard. Functional Ownership through Fractional Uniqueness. OOPSLA 2024.
+- Maruyama. Homotopy Type Theory and Elementary ∞-Toposes: Proof of the Internal Language Conjecture. arXiv:2612.00624, 2026.
 - Matsushita, Tsukada, Kobayashi. RustHorn: CHC-based Verification for Rust Programs. ESOP 2020.
 - Matsushita, Denis, Jourdan, Dreyer. RustHornBelt: A Semantic Foundation for Functional Verification of Rust Programs with Unsafe Code. PLDI 2022.
 - Matsushita, Ishii. Pure Borrow: Linear Haskell Meets Rust-Style Borrowing. PLDI 2026.
@@ -537,10 +586,12 @@ M1 には次のことが残っている。
 - McBride. I Got Plenty o' Nuttin'. A List of Successes That Can Change the World, LNCS 9600, 2016.
 - Melliès, Stefanesco. A Game Semantics of Concurrent Separation Logic. MFPS 2017.
 - Murawski, Tzevelekos. Block Structure vs Scope Extrusion: Between Innocence and Omniscience. LMCS 2016.
+- Nguyen, Uemura. ∞-Type Theories. Higher Structures 9(1), 2025.
 - O'Connor ほか. Cogent: Uniqueness Types and Certifying Compilation. JFP 2021.
 - O'Connor ほか. COGENT: Certified Compilation for a Functional Systems Language. arXiv:1601.05520, 2016.
 - O'Hearn, Pym. The Logic of Bunched Implications. Bulletin of Symbolic Logic, 1999.
 - Pédrot, Tabareau. The Fire Triangle: How to Mix Substitution, Dependent Elimination, and Effects. POPL 2020.
+- Petrowitsch. Homotopy Type Theory as the Internal Language of Elementary ∞-Toposes. arXiv:2612.10708, 2026.
 - Protzenko ほか. Verified Low-Level Programming Embedded in F\*. ICFP 2017.
 - Racordon, Shabalin, Zheng, Abrahams, Saeta. Implementation Strategies for Mutable Value Semantics. JOT 2022.
 - Reynolds. Separation Logic: A Logic for Shared Mutable Data Structures. LICS 2002.
@@ -548,6 +599,7 @@ M1 には次のことが残っている。
 - Riley. Categories of Optics. arXiv:1809.00738, 2018.
 - Shulman. Semantics of Multimodal Adjoint Type Theory. MFPS 2023.
 - Stam. Stable Fluids. SIGGRAPH 1999.
+- Uemura. A General Framework for the Semantics of Type Theory. MSCS 33(3), 2023.
 - Ullrich, de Moura. Counting Immutable Beans: Reference Counting Optimized for Purely Functional Programming. IFL 2019.
 - Wadler. Linear Types Can Change the World! Programming Concepts and Methods, 1990.
 - Wagner, Gierczak, Marshall, Li, Ahmed. From Linearity to Borrowing. OOPSLA 2025.
