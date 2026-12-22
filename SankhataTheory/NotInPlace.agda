@@ -82,7 +82,8 @@ testZero-computes : (v : ⟦ u64 ⟧) (w : Val) →
   CountedTriple 0 (R u64 v w) (testZero w) (R (sum u64 u64) (isZero v))
 testZero-computes v _ .spec _ f s (u64 ε) hd hv = _ , ∅ , s , refl , hd , hv , go (toℕ v) , refl
   where
-  go : (k : ℕ) → R (sum u64 u64) (caseNat (inl v) (inr v) k) (caseNat (inl (int v)) (inr (int v)) k) ∅
+  go : (k : ℕ) →
+    R (sum u64 u64) (caseNat (inl v) (inr v) k) (caseNat (inl (int v)) (inr (int v)) k) ∅
   go zero = inl (u64 ε)
   go (suc _) = inr (u64 ε)
 

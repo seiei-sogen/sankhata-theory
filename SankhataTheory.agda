@@ -9,6 +9,7 @@ import SankhataTheory.Natural
 import SankhataTheory.Prophecy
 import SankhataTheory.Dependency
 import SankhataTheory.Lifetimes
+import SankhataTheory.Signature
 import SankhataTheory.Heap
 import SankhataTheory.HProp
 import SankhataTheory.Value

@@ -104,7 +104,8 @@ fundamental : (d : HasType Δ u e τ) (γ : Env Δ) (ρ : List Val) →
 -- 借りた場所を使う手続きの基本補題。
 -- 手続きは、場所にある純粋な値 `x` を `act d x γ` の第一成分に書き換え、第二成分を表す結果を作る。
 fundamentalCmd : (d : HasCmd Δ u a c τ) (x : ⟦ a ⟧) (γ : Env Δ) (ρ : List Val) (p : Addr)
-  (C : Val → Val) → Hole o C → CountedTriple (costCmd 1 0 d x γ) (At p C a x ∗ REnv Δ u γ ρ) (runCmd c (p , o) ρ)
+  (C : Val → Val) → Hole o C →
+  CountedTriple (costCmd 1 0 d x γ) (At p C a x ∗ REnv Δ u γ ρ) (runCmd c (p , o) ρ)
     (λ r → At p C a (act d x γ .fst) ∗ R τ (act d x γ .snd) r)
 
 fundamental (var {i = i} x) γ ρ .spec h f s hP hd hv =
