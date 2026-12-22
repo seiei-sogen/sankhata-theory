@@ -3,13 +3,12 @@ name: CI
 on: push
 
 jobs:
-  build:
+  check:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: leanprover/lean-action@v1
-        with:
-          # Fail on any warning, so the gate is the same command as the local `lake build --wfail`.
-          build-args: "--wfail"
-          # Fail if any declaration depends on an axiom other than propext, Classical.choice, Quot.sound.
-          axiom-audit: "true"
+      - uses: cachix/install-nix-action@v31
+      # Type-check every module with the pinned Agda and cubical library.
+      # Unsolved holes are errors. The flags in the .agda-lib file do the rest:
+      # `--safe` rejects postulates and `-Werror` fails on any warning.
+      - run: nix shell -c agda SankhataTheory.agda

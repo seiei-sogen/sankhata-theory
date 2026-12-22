@@ -1,5 +1,0 @@
-name = "sankhata-theory"
-defaultTargets = ["SankhataTheory"]
-
-[[lean_lib]]
-name = "SankhataTheory"
