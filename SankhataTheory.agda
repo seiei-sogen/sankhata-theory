@@ -8,6 +8,7 @@ import SankhataTheory.Uniform
 import SankhataTheory.Natural
 import SankhataTheory.Prophecy
 import SankhataTheory.Dependency
+import SankhataTheory.BorrowCheck
 import SankhataTheory.Lifetimes
 import SankhataTheory.Signature
 import SankhataTheory.Heap
@@ -29,6 +30,7 @@ import SankhataTheory.Code
 import SankhataTheory.Optimal
 import SankhataTheory.LowerBound
 import SankhataTheory.InPlace
+import SankhataTheory.AnyInPlace
 import SankhataTheory.NotInPlace
 import SankhataTheory.Conservation
 import SankhataTheory.TypePreserving

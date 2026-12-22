@@ -45,13 +45,20 @@ in-place : {f : ⟦ σ ⟧ → ⟦ τ ⟧} → InPlace σ τ f →
   Uniform σ τ f × ((v : ⟦ σ ⟧) → cells τ (f v) ≤ cells σ v)
 in-place (e , t) = computes-uniform {e = e} (λ v w → forget (t v w)) , in-place-cells e t
 
+-- `uniform-optimal` の項は、出力の領域の数が入力を超えない入力では、確保しない。
+optimal-in-place : {f : ⟦ σ ⟧ → ⟦ τ ⟧} (u : Uniform σ τ f) (v : ⟦ σ ⟧) (w : Val) →
+  cells τ (f v) ≤ cells σ v →
+  CountedTriple 0 (R σ v w) (run (uniform-optimal {σ} {τ} {f} u .fst) (w ∷ [])) (R τ (f v))
+optimal-in-place {σ} {τ} {f} u v w le =
+  let (e , d , spec) = uniform-optimal {σ} {τ} {f} u in
+  subst2 (λ k x → CountedTriple k (R σ v w) (run e (w ∷ [])) (R τ x))
+    (spec v .snd ∙ n∸m≡0 _ _ le) (spec v .fst)
+    (triple-conseq sep-emp⁻ (fundamental d (v , tt) (w ∷ [])) (λ _ r → r))
+
 in-place⁻ : {f : ⟦ σ ⟧ → ⟦ τ ⟧} → Uniform σ τ f → ((v : ⟦ σ ⟧) → cells τ (f v) ≤ cells σ v) →
   InPlace σ τ f
-in-place⁻ {σ} {τ} u le =
-  let (e , d , spec) = uniform-optimal u in e , λ v w →
-    subst2 (λ k x → CountedTriple k (R σ v w) (run e (w ∷ [])) (R τ x))
-      (spec v .snd ∙ n∸m≡0 _ _ (le v)) (spec v .fst)
-      (triple-conseq sep-emp⁻ (fundamental d (v , tt) (w ∷ [])) (λ _ r → r))
+in-place⁻ {σ} {τ} {f} u le =
+  uniform-optimal {σ} {τ} {f} u .fst , λ v w → optimal-in-place {σ} {τ} {f} u v w (le v)
 
 -- 型の付かない項を許しても、確保なしに計算できる関数は増えない。
 in-place-typed : {f : ⟦ σ ⟧ → ⟦ τ ⟧} → InPlace σ τ f →
