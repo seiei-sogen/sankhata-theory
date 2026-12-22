@@ -8,12 +8,12 @@
 -- 逐次合成の規則 `credit-bind` は、回数を足さない。
 -- フレーム規則 `credit-frame` は、使わない断片と一緒に、使わない権利も脇に置く。
 --
--- 受け取る権利の数と残す権利の数を決めれば、`CountedTriple` と同じことを言う
+-- 受け取る権利の数と残す権利の数を決めれば、残す数のほうが多くない限り、`CountedTriple` と同じことを言う
 -- (`counted→credit`、`credit→counted`)。確保の回数は、二つの数の差である。
 -- だから、型の付いた項は、確保の回数だけ権利を渡すと、ちょうど使い切る (`credit-adequacy`)。
 --
 -- 権利を、値の表現が所有するものとして書くこともできる。
--- `Slot` は、一つの領域と、その中のもう一つの領域か、確保一回分の権利を持つ。
+-- `Slot` は、領域を一つ持ち、さらに、その中のもう一つの領域か、確保一回分の権利のどちらかを持つ。
 -- どちらを持つかは、領域の中のタグで決まる。アドレスからは分からない。
 -- `store` は、`Slot` の領域を解放し、受け取った値を、中にあった領域か、新しく確保した領域に入れる。
 -- 権利で数えれば、どちらの場合も一つの仕様で書ける (`store-credit`)。
@@ -128,11 +128,6 @@ credit-conseq pre hm post .spec f s hP hd hv =
   let (a , n' , h' , s' , e , hd' , hv' , hQ , c) = hm .spec f s (pre hP) hd hv
   in a , n' , h' , s' , e , hd' , hv' , post a hQ , c
 
--- 何もしない計算は、権利を使わない。
-credit-pure : {a : A} → (∀ {n h} → P n h → Q a n h) → CreditTriple P (M.pure a) Q
-credit-pure post .spec {n = n} {h = h} _ s hP hd hv =
-  _ , n , h , s , refl , hd , hv , post hP , +-comm (count s) n
-
 -- `k` 回確保する計算は、`k + j` 個の権利を受け取って、`j` 個を残す。
 counted→credit : CountedTriple k p m q → CreditTriple (p holding k + j) m (λ a → q a holding j)
 counted→credit {k = k} {j = j} hm .spec f s (hold hp) hd hv =
@@ -160,7 +155,8 @@ credit-adequacy {τ = τ} {Δ = Δ} {u = u} {e = e} d γ ρ =
 Box : Ty
 Box = own (sum (own u64) u64)
 
--- 外側の領域と、その中の領域か、確保一回分の権利を持つ。権利を持つときの機械整数は、使わない。
+-- 外側の領域を持ち、さらに、その中の領域か、確保一回分の権利のどちらかを持つ。
+-- 権利を持つときの機械整数は、使わない。
 data Slot (w : Val) : CProp where
   region : ∀ {n} → R Box (inl n) w h → Slot w 0 h
   credit : ∀ {n} → R Box (inr n) w h → Slot w 1 h
@@ -197,7 +193,8 @@ store-twice : ∀ {σ w₁ w₂ w₃ w₄} (v : ⟦ σ ⟧) (v' : ⟦ τ ⟧) �
 store-twice v v' =
   credit-bind (credit-frame _ (store-credit v)) λ _ →
     credit-bind (credit-conseq ⊛-comm (credit-frame _ (store-credit v')) λ _ → ⊛-comm) λ _ →
-      credit-pure λ { (sep d (hold r) (hold r')) → hold (prod (sep d r r')) }
+      credit-conseq (λ { (sep d (hold r) (hold r')) → hold (sep d r r') })
+        (counted→credit (triple-pure prod)) λ _ r → r
 
 -- 同じところから始まる一つの計算について、二つの三つ組が述べる回数は等しい。
 counts-agree : ∀ {p' : HProp Val} {q' f s} → CountedTriple j p m q → CountedTriple k p' m q' →
