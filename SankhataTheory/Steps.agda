@@ -10,11 +10,11 @@
 -- 時間は述べない。命令の値段は種類だけで決まり、値の大きさにもメモリの状態にもよらない。
 --
 -- 項に型が付き、環境がヒープの断片を所有して純粋な値の環境を表し、割り当て器の状態がヒープに
--- 合っているとして、次のことを示す。
+-- 合っているとする。環境が所有しない断片は、何でもよい。このとき、次のことを示す。
 -- - 機械の実行に沿って数えた値段の和は、型付けの導出の上で数えた `cost` に等しい (`run-steps`)。
 -- - 引数の型が `own` を含む呼び出しをすべて手で展開しても、その和は変わらない (`expand-steps`)。
 --
--- 値段 `ω` は何でもよい。一種類の命令だけを 1 と数えれば、その種類の命令の実行回数になる。
+-- 値段 `ω` は何でもよい。一種類の命令だけを 1、ほかを 0 とすれば、その種類の命令の実行回数になる。
 -- 割り当て器 `L` も何でもよい。
 open import SankhataTheory.Allocator
 
@@ -77,10 +77,10 @@ ifAddr : (Addr → Mem → ℕ) → Val → Mem → ℕ
 ifAddr k (addr a) = k a
 ifAddr _ _ _ = 0
 
--- `e` を環境 `ρ` とメモリ `μ` から動かす間に、機械が始める命令の値段の和。
+-- `steps ω e ρ μ` は、環境 `ρ` とメモリ `μ` から項 `e` を動かす間に機械が始める命令の、値段の和である。
 steps : Prices → Tm → List Val → Mem → ℕ
 
--- 借りた場所を使う手続きを動かす間に、機械が始める命令の値段の和。
+-- 借りた場所を使う手続きを動かす間に機械が始める命令の、値段の和。
 stepsCmd : Prices → Cmd → Place → List Val → Mem → ℕ
 
 steps ω (var _) _ _ = 0
@@ -120,6 +120,7 @@ stepsCmd ω (onSum c₁ c₂) (a , o) ρ μ =
 private
   -- 断片 `h` にどんなフレームを足した状態から始めても、`g` はちょうど `k` を数える。
   -- `P ⊢ Costs k g` は、`P` を満たすどの断片から始めてもそうなることを言う。
+  -- レコードで包むのは、`k` と `g` を型検査器が推論できるようにするためである。
   record Costs (k : ℕ) (g : Mem → ℕ) (h : Heap Val) : Type where
     field
       from : ∀ f s → Disjoint h f → Valid (h ∪ f) s → g (mem (h ∪ f) s) ≡ k
@@ -139,7 +140,7 @@ private
     in cong (λ H → g (mem H s)) e ∙
          hg p .from (h₂ ∪ f) s (disjoint-union-right d d₁) (subst (λ H → Valid H s) e hv)
 
-  -- 計算 `m` のあとを数える。
+  -- 計算 `m` のあとを数える。あとの状態は、`m` の仕様から分かる。
   costs-after : {g : A → Mem → ℕ} → CountedTriple n P m Q → (∀ {x} → Q x ⊢ Costs k (g x)) →
     P ⊢ Costs k (λ μ → after (m μ) g)
   costs-after {g = g} hm hg p .from f s hd hv =
@@ -159,8 +160,7 @@ private
 
   module _ (ω : Prices) where
 
-    -- `fundamental` と同じ場合分けで、部分項の数を足し合わせる。
-    -- 部分項を動かしたあとの状態は、`fundamental` から分かる。
+    -- `fundamental` と同じ場合分けをする。部分項を動かしたあとの状態は、`fundamental` から分かる。
     costs-tm : (d : HasType Δ u e τ) {γ : Env Δ} {ρ : List Val} →
       REnv Δ u γ ρ ⊢ Costs (cost ω d γ) (steps ω e ρ)
     costs-cmd : (d : HasCmd Δ u a c τ) {x : ⟦ a ⟧} {γ : Env Δ} {ρ : List Val} {p : Addr}
@@ -220,12 +220,13 @@ private
           costs-cmd c₂ (hole-part C ι₂ inr (λ _ → refl) hC) (sep dj (_ , sep dj' z q) hE) }) r)
 
 -- 型の付いた項を動かす間に機械が払う値段の和は、型付けの導出の上で数えた `cost ω d γ` に等しい。
+-- 仮定は `adequacy` と同じである。
 run-steps : (d : HasType Δ u e τ) (ω : Prices) {γ : Env Δ} {ρ : List Val} → REnv Δ u γ ρ h →
   (f : Heap Val) → Disjoint h f → (s : State) → Valid (h ∪ f) s →
   steps ω e ρ (mem (h ∪ f) s) ≡ cost ω d γ
 run-steps d ω r f hf s hv = costs-tm ω d r .from f s hf hv
 
--- 借りた場所を使う手続きについても、同じことが成り立つ。`x` は、場所にある純粋な値である。
+-- 借りた場所を使う手続きについても、同じことが成り立つ。仮定は `fundamentalCmd` と同じである。
 runCmd-steps : (d : HasCmd Δ u a c τ) (ω : Prices) {x : ⟦ a ⟧} {γ : Env Δ} {ρ : List Val} {p : Addr}
   {C : Val → Val} → Hole o C → (At p C a x ∗ REnv Δ u γ ρ) h →
   (f : Heap Val) → Disjoint h f → (s : State) → Valid (h ∪ f) s →
@@ -240,9 +241,9 @@ expand-steps d ω r f hf s hv =
   let (d' , _ , q) = expand-same d in
   run-steps d' ω r f hf s hv ∙ q ω _ ∙ sym (run-steps d ω r f hf s hv)
 
--- 空のヒープから始める閉じたプログラムでは、どちらも仮定なしに成り立つ。
+-- 型の付いた閉じたプログラムを `init` から始めるときは、ほかに仮定は要らない。
 steps-closed : (d : HasType [] [] e τ) (ω : Prices) →
   (steps ω e [] init ≡ cost ω d tt) × (steps ω (expand d) [] init ≡ steps ω e [] init)
 steps-closed d ω =
-  run-steps d ω {ρ = []} ε ∅ (disjoint-empty-left ∅) start start-valid ,
-  expand-steps d ω {γ = tt} {ρ = []} ε ∅ (disjoint-empty-left ∅) start start-valid
+  run-steps d ω ε ∅ (disjoint-empty-left ∅) start start-valid ,
+  expand-steps d ω ε ∅ (disjoint-empty-left ∅) start start-valid
