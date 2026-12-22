@@ -20,9 +20,11 @@ open import SankhataTheory.Typing
 open import SankhataTheory.Pure
 open import SankhataTheory.Heap
 open import SankhataTheory.HProp
-open import SankhataTheory.Machine
+open import SankhataTheory.Value
+open import SankhataTheory.Allocator using (bump)
+open import SankhataTheory.Machine word64 bump
 open import SankhataTheory.Rep
-open import SankhataTheory.Adequacy
+open import SankhataTheory.Adequacy bump
 
 private variable
   τ : Ty
@@ -117,6 +119,6 @@ REnv-exists {u = true ∷ u} {Δ = τ ∷ Δ} hl (x , γ) hg =
 denote-coherent : (d d' : HasType Δ u e τ) (γ : Env Δ) → denote d γ ≡ denote d' γ
 denote-coherent d d' γ =
   let (ρ , h , n , hR , hd , hn) = REnv-exists (HasType-length d) γ (fresh-empty 0)
-      (_ , _ , _ , e₁ , _ , _ , r₁) = adequacy d hR ∅ hd n hn
-      (_ , _ , _ , e₂ , _ , _ , r₂) = adequacy d' hR ∅ hd n hn
+      (_ , _ , _ , e₁ , _ , _ , r₁ , _) = adequacy d hR ∅ hd n hn
+      (_ , _ , _ , e₂ , _ , _ , r₂ , _) = adequacy d' hR ∅ hd n hn
   in R-agree e₁ e₂ r₁ r₂

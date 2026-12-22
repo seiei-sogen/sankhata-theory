@@ -38,10 +38,12 @@ open import SankhataTheory.Typing
 open import SankhataTheory.Pure
 open import SankhataTheory.Heap
 open import SankhataTheory.HProp
-open import SankhataTheory.Machine
-open import SankhataTheory.Triple
+open import SankhataTheory.Value
+open import SankhataTheory.Allocator using (bump)
+open import SankhataTheory.Machine word64 bump
+open import SankhataTheory.Triple bump
 open import SankhataTheory.Rep
-open import SankhataTheory.Adequacy
+open import SankhataTheory.Adequacy bump
 open import SankhataTheory.Coherence
 open import SankhataTheory.Invariance
 
@@ -116,7 +118,7 @@ denote-unique : (d : HasType (σ ∷ []) (true ∷ []) e τ) {g : ⟦ σ ⟧ →
   (∀ v w → Triple (R σ v w) (run e (w ∷ [])) (R τ (g v))) → g ≡ (λ v → denote d (v , tt))
 denote-unique d hg =
   descent-unique hg λ v w →
-    triple-conseq sep-emp⁻ (fundamental d (v , tt) (w ∷ [])) (λ _ q → q)
+    forget (triple-conseq sep-emp⁻ (fundamental d (v , tt) (w ∷ [])) (λ _ q → q))
 
 private
   word0≢1 : ¬ fromℕ 0 ≡ fromℕ 1
@@ -136,8 +138,8 @@ addrOf _ = M.fail stuck
 addrOf-triple : (v : ⟦ own u64 ⟧) (p : Addr) →
   Triple (R (own u64) v (addr p)) (addrOf (addr p)) (R u64 (fromℕ p))
 addrOf-triple v p =
-  triple-bind (triple-conseq cell (triple-free p (int v)) (λ _ q → q)) λ _ →
-    triple-pure λ q → u64 (lift-emp q)
+  forget (triple-then (triple-conseq cell (triple-free p (int v)) (λ _ q → q)) λ _ →
+    triple-pure λ q → u64 (lift-emp q))
   where
   cell : R (own u64) v (addr p) ⊢ p ↦ int v
   cell (own (sep d pts (u64 ε))) = sep-emp {P = p ↦ int v} (sep d pts ε)
@@ -202,9 +204,9 @@ freshAddr-apply _ {h} {n} hn =
 freshAddr-spec : (v : ⟦ u64 ⟧) (w : Val) →
   Triple (R u64 v w) (freshAddr w) (λ w' → ex λ n → R u64 n w')
 freshAddr-spec v w =
-  triple-bind (triple-conseq (R-copy tt) (triple-alloc (int (fromℕ 0))) (λ _ q → q)) λ a →
-    triple-bind (triple-free a (int (fromℕ 0))) λ _ →
-      triple-pure λ q → fromℕ a , u64 (lift-emp q)
+  forget (triple-then (triple-conseq (R-copy tt) (triple-alloc (int (fromℕ 0))) (λ _ q → q)) λ a →
+    triple-then (triple-free a (int (fromℕ 0))) λ _ →
+      triple-pure λ q → fromℕ a , u64 (lift-emp q))
 
 -- 入力が `0` を表すときでも、`freshAddr` の結果が表す純粋な値は一つに決まらない。
 freshAddr-not-const :

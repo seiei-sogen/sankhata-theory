@@ -24,7 +24,9 @@ open import SankhataTheory.Syntax
 open import SankhataTheory.Pure
 open import SankhataTheory.Heap
 open import SankhataTheory.HProp
-open import SankhataTheory.Machine
+open import SankhataTheory.Value
+open import SankhataTheory.Allocator using (bump)
+open import SankhataTheory.Machine word64 bump
 open import SankhataTheory.Rep
 
 open M using (_>>=_)
@@ -111,6 +113,38 @@ MaybeRel-just {r = r} (just _) (just b) e x = b , refl , subst (λ a → r a b) 
 MaybeRel-just nothing nothing e _ = ⊥.rec (¬nothing≡just e)
 MaybeRel-just (just _) nothing _ ()
 MaybeRel-just nothing (just _) _ ()
+
+-- 移り合う二つの値では、同じ成分どうしが移り合い、成分を移り合う値に取り替えても移り合う。
+FocusRel : Ren → (Val × (Val → Val)) → (Val × (Val → Val)) → Type
+FocusRel β (w , k) (w' , k') = ValRel β w w' × (∀ {x x'} → ValRel β x x' → ValRel β (k x) (k' x'))
+
+focus-rel : (δ : Dir) → ValRel β w w' → MaybeRel (FocusRel β) (focus w δ) (focus w' δ)
+focus-rel π₁ (pair h₁ h₂) = h₁ , λ h → pair h h₂
+focus-rel π₂ (pair h₁ h₂) = h₂ , pair h₁
+focus-rel ι₁ (inl h) = h , inl
+focus-rel ι₂ (inr h) = h , inr
+focus-rel ι₁ (pair _ _) = tt
+focus-rel ι₂ (pair _ _) = tt
+focus-rel π₁ (inl _) = tt
+focus-rel π₂ (inl _) = tt
+focus-rel ι₂ (inl _) = tt
+focus-rel π₁ (inr _) = tt
+focus-rel π₂ (inr _) = tt
+focus-rel ι₁ (inr _) = tt
+focus-rel _ int = tt
+focus-rel _ (addr _) = tt
+
+focusAt-rel : (o : Offset) → ValRel β w w' → MaybeRel (FocusRel β) (focusAt o w) (focusAt o w')
+focusAt-rel [] h = h , λ hx → hx
+focusAt-rel {w = w} {w' = w'} (δ ∷ o) h with focusAt o w | focusAt o w' | focusAt-rel o h
+... | nothing | nothing | _ = tt
+... | just _ | nothing | ()
+... | nothing | just _ | ()
+... | just (v , k) | just (v' , k') | hv , hk with focus v δ | focus v' δ | focus-rel δ hv
+... | nothing | nothing | _ = tt
+... | just _ | nothing | ()
+... | nothing | just _ | ()
+... | just _ | just _ | hx , hk' = hx , λ h → hk (hk' h)
 
 -- 機械の値の並び `ρ₁` と `ρ₂` は、長さが等しく、成分ごとに `β` で移り合う。
 ValRels : Ren → List Val → List Val → Type
@@ -250,18 +284,36 @@ mrel-free {β = β} {a₁} {a₂} hβ .rel σ₁ σ₂ hσ with σ₁ .heap a₁
 ... | just _ | nothing | ()
 ... | nothing | just _ | ()
 
--- その場での書き換えは不変である。結ばれた二つのアドレスの中身を、移り合う値に書き換える。
-mrel-swap : ∀ {a₁ a₂} → β a₁ a₂ → ValRel β w₁ w₂ → MRel ValRel β (M.swap a₁ w₁) (M.swap a₂ w₂)
-mrel-swap {β = β} {w₁ = w₁} {w₂ = w₂} {a₁} {a₂} hβ hw .rel σ₁ σ₂ hσ
-  with σ₁ .heap a₁ | σ₂ .heap a₂ | hσ .cells hβ
-... | just _ | just _ | hc =
-  β , le-refl β , hc ,
-  MemRel-update hσ hβ (λ _ ne → insert-diff (σ₁ .heap) w₁ ne) (λ _ ne → insert-diff (σ₂ .heap) w₂ ne)
-    (subst2 (MaybeRel (ValRel β)) (sym (insert-same (σ₁ .heap) a₁ w₁))
-      (sym (insert-same (σ₂ .heap) a₂ w₂)) hw)
+-- 場所を読むのは不変である。
+mrel-load : ∀ {a₁ a₂} (o : Offset) → β a₁ a₂ → MRel ValRel β (M.load (a₁ , o)) (M.load (a₂ , o))
+mrel-load {β = β} {a₁} {a₂} o hβ .rel σ₁ σ₂ hσ with σ₁ .heap a₁ | σ₂ .heap a₂ | hσ .cells hβ
 ... | nothing | nothing | _ = tt*
 ... | just _ | nothing | ()
 ... | nothing | just _ | ()
+... | just r₁ | just r₂ | hr with focusAt o r₁ | focusAt o r₂ | focusAt-rel o hr
+... | just _ | just _ | hw , _ = β , le-refl β , hw , hσ
+... | nothing | nothing | _ = tt*
+... | just _ | nothing | ()
+... | nothing | just _ | ()
+
+-- その場での書き換えは不変である。結ばれた二つのアドレスの同じ位置を、移り合う値に書き換える。
+mrel-swap : ∀ {a₁ a₂} (o : Offset) → β a₁ a₂ → ValRel β w₁ w₂ →
+  MRel ValRel β (M.swap (a₁ , o) w₁) (M.swap (a₂ , o) w₂)
+mrel-swap {β = β} {w₁ = w₁} {w₂ = w₂} {a₁} {a₂} o hβ hw .rel σ₁ σ₂ hσ
+  with σ₁ .heap a₁ | σ₂ .heap a₂ | hσ .cells hβ
+... | nothing | nothing | _ = tt*
+... | just _ | nothing | ()
+... | nothing | just _ | ()
+... | just r₁ | just r₂ | hr with focusAt o r₁ | focusAt o r₂ | focusAt-rel o hr
+... | nothing | nothing | _ = tt*
+... | just _ | nothing | ()
+... | nothing | just _ | ()
+... | just (_ , k₁) | just (_ , k₂) | hold , hk =
+  β , le-refl β , hold ,
+  MemRel-update hσ hβ (λ _ ne → insert-diff (σ₁ .heap) (k₁ w₁) ne)
+    (λ _ ne → insert-diff (σ₂ .heap) (k₂ w₂) ne)
+    (subst2 (MaybeRel (ValRel β)) (sym (insert-same (σ₁ .heap) a₁ (k₁ w₁)))
+      (sym (insert-same (σ₂ .heap) a₂ (k₂ w₂))) (hk hw))
 
 -- 不変な計算の逐次合成は不変である。
 invariant-bind : {m k : Val → M Val} → AddrInvariant m → AddrInvariant k →
@@ -306,6 +358,11 @@ mrel-matchAddr (inr _) _ = mrel-fail
 
 -- 機械の実行は、付け替えで移り合う環境から、不変な計算になる。項に型が付く必要はない。
 run-rel : (e : Tm) {ρ₁ ρ₂ : List Val} → ValRels β ρ₁ ρ₂ → MRel ValRel β (run e ρ₁) (run e ρ₂)
+
+-- 借りた場所を使う手続きの実行も、場所のアドレスが結ばれていれば不変である。
+runCmd-rel : (c : Cmd) {ρ₁ ρ₂ : List Val} (o : Offset) → ∀ {a₁ a₂} → β a₁ a₂ → ValRels β ρ₁ ρ₂ →
+  MRel ValRel β (runCmd c (a₁ , o) ρ₁) (runCmd c (a₂ , o) ρ₂)
+
 run-rel {β = β} (var i) {ρ₁} {ρ₂} hρ = go (lookup ρ₁ i) (lookup ρ₂ i) (ValRels-lookup ρ₁ ρ₂ i hρ)
   where
   go : (o₁ o₂ : Maybe Val) → MaybeRel (ValRel β) o₁ o₂ →
@@ -342,7 +399,28 @@ run-rel (replace e₁ e₂) hρ =
   mrel-bind (run-rel e₁ hρ) λ _ l _ _ hw₁ →
     mrel-bind (run-rel e₂ (ValRels-mono l _ _ hρ)) λ _ l' _ _ hw₂ →
       mrel-matchAddr (ValRel-mono hw₁ l') λ h →
-        mrel-bind (mrel-swap h hw₂) λ _ l'' _ _ ho → mrel-pure (pair (addr (l'' _ _ h)) ho)
+        mrel-bind (mrel-swap [] h hw₂) λ _ l'' _ _ ho → mrel-pure (pair (addr (l'' _ _ h)) ho)
+run-rel (borrow e c) hρ =
+  mrel-bind (run-rel e hρ) λ _ l _ _ hw →
+    mrel-matchAddr hw λ h →
+      mrel-bind (runCmd-rel c [] h (ValRels-mono l _ _ hρ)) λ _ l' _ _ hr →
+        mrel-pure (pair (addr (l' _ _ h)) hr)
+
+runCmd-rel (exchange e) o h hρ =
+  mrel-bind (run-rel e hρ) λ _ l _ _ hw → mrel-swap o (l _ _ h) hw
+runCmd-rel (ret e) o h hρ = run-rel e hρ
+runCmd-rel (seq c₁ c₂) o h hρ =
+  mrel-bind (runCmd-rel c₁ o h hρ) λ _ l _ _ hw →
+    runCmd-rel c₂ o (l _ _ h) (hw , ValRels-mono l _ _ hρ)
+runCmd-rel (onFst c) o h hρ = runCmd-rel c (π₁ ∷ o) h hρ
+runCmd-rel (onSnd c) o h hρ = runCmd-rel c (π₂ ∷ o) h hρ
+runCmd-rel (onOwn c) o h hρ =
+  mrel-bind (mrel-load o h) λ _ l _ _ hw →
+    mrel-matchAddr hw λ h' → runCmd-rel c [] h' (ValRels-mono l _ _ hρ)
+runCmd-rel (onSum c₁ c₂) o h hρ =
+  mrel-bind (mrel-load o h) λ _ l _ _ hw →
+    mrel-matchSum hw (λ _ → runCmd-rel c₁ (ι₁ ∷ o) (l _ _ h) (ValRels-mono l _ _ hρ))
+      (λ _ → runCmd-rel c₂ (ι₂ ∷ o) (l _ _ h) (ValRels-mono l _ _ hρ))
 
 -- どの項の実行も、変数一つの環境の関数として不変である。
 run-invariant : (e : Tm) → AddrInvariant (λ w → run e (w ∷ []))

@@ -3,7 +3,7 @@
 -- ヒープの断片についての述語と、分離積 `∗` を定義する。
 -- 述語は断片で添字付けた帰納的な型の族にしてあるので、パターンで分解すると断片の形が決まる。
 --
--- `∗` は結合的かつ可換で、`emp` を単位元に持つ。
+-- `∗` は結合的かつ可換で、`emp` を単位元に持つ。分離含意 `−∗` は `∗` の右随伴である。
 -- 述語どうしの等しさは使わず、含意 `⊢` で述べる。
 module SankhataTheory.HProp where
 
@@ -44,9 +44,16 @@ infixr 6 _∗_
 data _∗_ {A : Type} (P Q : HProp A) : HProp A where
   sep : ∀ {h₁ h₂} → Disjoint h₁ h₂ → P h₁ → Q h₂ → (P ∗ Q) (h₁ ∪ h₂)
 
--- ヒープ述語の存在量化。
-ex : (X → HProp A) → HProp A
+infixr 5 _−∗_
+
+-- 分離含意。`P` を満たす断片を、交わらないように足すと、合わせて `Q` を満たす。
+_−∗_ : HProp A → HProp A → HProp A
+(P −∗ Q) h = ∀ {h'} → Disjoint h h' → P h' → Q (h ∪ h')
+
+-- ヒープ述語の存在量化と全称量化。
+ex all : (X → HProp A) → HProp A
 ex {X = X} P h = Σ[ x ∈ X ] P x h
+all {X = X} P h = (x : X) → P x h
 
 private variable
   P P' Q Q' S T : HProp A
@@ -89,6 +96,10 @@ sep-mono f g (sep d p q) = sep d (f p) (g q)
 
 sep-left-comm : P ∗ (Q ∗ S) ⊢ Q ∗ (P ∗ S)
 sep-left-comm x = sep-assoc (sep-mono sep-comm (λ s → s) (sep-assoc⁻ x))
+
+-- 分離含意に `P` を渡すと、`Q` が残る。
+wand-elim : (P −∗ Q) ∗ P ⊢ Q
+wand-elim (sep d f p) = f d p
 
 sep-interchange : (P ∗ Q) ∗ (S ∗ T) ⊢ (P ∗ S) ∗ (Q ∗ T)
 sep-interchange x = sep-assoc⁻ (sep-mono (λ p → p) sep-left-comm (sep-assoc x))

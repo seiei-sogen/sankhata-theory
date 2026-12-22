@@ -17,7 +17,7 @@ open import SankhataTheory.Typing
 open import SankhataTheory.Pure
 open import SankhataTheory.Heap
 open import SankhataTheory.HProp
-open import SankhataTheory.Machine
+open import SankhataTheory.Value
 
 private variable
   a b τ : Ty
