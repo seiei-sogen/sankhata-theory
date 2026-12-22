@@ -53,6 +53,7 @@ import SankhataTheory.Dependent
 import SankhataTheory.IndexLens
 import SankhataTheory.DependentBorrow
 import SankhataTheory.Inline
+import SankhataTheory.Peak
 import SankhataTheory.Steps
 import SankhataTheory.Freed
 import SankhataTheory.Credits

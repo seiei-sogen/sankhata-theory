@@ -56,22 +56,7 @@ open Allocator L
 -- 解放の回数も数える割り当て器。
 -- 状態は、`L` の状態と、これまでに解放した回数の組である。ほかは、どれも `L` と同じである。
 tallied : Allocator
-tallied = record
-  { State = State × ℕ
-  ; start = start , 0
-  ; pick = λ (s , _) → pick s
-  ; taken = λ (s , i) → taken s , i
-  ; released = λ a (s , i) → released a s , suc i
-  ; count = λ (s , _) → count s
-  ; Valid = λ h (s , _) → Valid h s
-  ; start-valid = start-valid
-  ; pick-free = pick-free
-  ; taken-valid = taken-valid
-  ; released-valid = released-valid
-  ; write-valid = write-valid
-  ; count-taken = λ (s , _) → count-taken s
-  ; count-released = λ a (s , _) → count-released a s
-  }
+tallied = recording 0 (λ i → i) suc L
 
 -- ここから先の `run`、`mem`、`ok`、`M` は、`tallied` の機械のものである。
 -- `L` の機械のものには `Plain` を付ける。`CountedTriple` は、`L` の機械についての三つ組である。

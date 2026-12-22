@@ -8,7 +8,7 @@ open import Cubical.Foundations.Prelude
 open import Cubical.Data.Maybe using (nothing)
 open import Cubical.Data.Nat using (ℕ; suc)
 open import Cubical.Data.Nat.Order using (≤-refl; ≤-sucℕ)
-open import Cubical.Data.Sigma using (_,_; snd)
+open import Cubical.Data.Sigma using (_×_; _,_; snd)
 open import SankhataTheory.Heap
 
 -- 割り当て器。
@@ -62,3 +62,24 @@ bump = record
   ; count-taken = λ _ → refl
   ; count-released = λ _ _ → refl
   }
+
+-- 割り当て器 `L` に、記録を一つ足す。記録は、確保するたびに `take` で、解放するたびに `release` で変わる。
+-- どのアドレスを選ぶかは、`L` と同じである。
+recording : {X : Type} (x₀ : X) (take release : X → X) → Allocator → Allocator
+recording {X} x₀ take release L = record
+  { State = State × X
+  ; start = start , x₀
+  ; pick = λ (s , _) → pick s
+  ; taken = λ (s , x) → taken s , take x
+  ; released = λ a (s , x) → released a s , release x
+  ; count = λ (s , _) → count s
+  ; Valid = λ h (s , _) → Valid h s
+  ; start-valid = start-valid
+  ; pick-free = pick-free
+  ; taken-valid = taken-valid
+  ; released-valid = released-valid
+  ; write-valid = write-valid
+  ; count-taken = λ (s , _) → count-taken s
+  ; count-released = λ a (s , _) → count-released a s
+  }
+  where open Allocator L
