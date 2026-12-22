@@ -5,17 +5,21 @@
 -- どの文脈の上でも同じ項に型が付くので、項の弱化をせずに組み合わせられる。
 --
 -- 項の構成子ごとの部品と、対を並べ替える部品を与える。確保する部品は `code-alloc` だけである。
-module SankhataTheory.Code where
-
+-- `replace` を使う部品は `code-replace` だけで、そこに条件 `P` を課す。
+-- どの部品も `borrow` を使わないので、`borrow` に課す条件 `B` は何でもよい。
 open import Cubical.Foundations.Prelude
+open import SankhataTheory.Syntax
+
+module SankhataTheory.Code (B : Type) (P : Ty → Ty → Type) where
+
 open import Cubical.Data.Bool using (true; false)
 open import Cubical.Data.List using (List; []; _∷_)
 open import Cubical.Data.Nat using (ℕ; _+_; +-zero)
 open import Cubical.Data.Sigma using (_,_; fst)
 open import Cubical.Data.Sum using (inl; inr)
 open import Cubical.Data.Unit using (tt)
-open import SankhataTheory.Syntax
 open import SankhataTheory.Typing
+open import SankhataTheory.Class using (EveryReplace)
 open import SankhataTheory.Pure
 open import SankhataTheory.Cells
 
@@ -36,7 +40,8 @@ none-split : Split Δ (none Δ) (none Δ) (none Δ)
 none-split {[]} = nil
 none-split {_ ∷ _} = skip none-split
 
--- 添字 `0` の変数だけを使う項と、その型付け、純粋な意味、確保の回数。
+-- 添字 `0` の変数だけを使う項と、その型付け、純粋な意味、確保の回数、`replace` の条件。
+-- 最後の条件は、`replace` を使わない部品では自明なので、暗黙の引数にする。
 record Code (σ τ : Ty) (f : ⟦ σ ⟧ → ⟦ τ ⟧) (c : ⟦ σ ⟧ → ℕ) : Type where
   constructor code
   field
@@ -44,6 +49,7 @@ record Code (σ τ : Ty) (f : ⟦ σ ⟧ → ⟦ τ ⟧) (c : ⟦ σ ⟧ → ℕ
     typed : ∀ Δ → HasType (σ ∷ Δ) (true ∷ none Δ) term τ
     sound : ∀ Δ v γ → denote (typed Δ) (v , γ) ≡ f v
     priced : ∀ Δ v γ → allocs (typed Δ) (v , γ) ≡ c v
+    {kept} : ∀ Δ → EveryReplace B P (typed Δ)
 
 open Code public
 
@@ -58,7 +64,7 @@ private
 recode : {f g : ⟦ σ ⟧ → ⟦ τ ⟧} {c d : ⟦ σ ⟧ → ℕ} →
   (∀ v → f v ≡ g v) → (∀ v → c v ≡ d v) → Code σ τ f c → Code σ τ g d
 recode p q m = code (m .term) (m .typed)
-  (λ Δ v γ → m .sound Δ v γ ∙ p v) (λ Δ v γ → m .priced Δ v γ ∙ q v)
+  (λ Δ v γ → m .sound Δ v γ ∙ p v) (λ Δ v γ → m .priced Δ v γ ∙ q v) {m .kept}
 
 code-var : Code σ σ (λ v → v) (λ _ → 0)
 code-var = code (var 0) (λ _ → var₀) (λ _ _ _ → refl) (λ _ _ _ → refl)
@@ -73,6 +79,7 @@ _⨾_ {g = g} {d = d} m n = code
   (λ _ → letIn (left none-split) (m .typed _) (n .typed _))
   (λ Δ v γ → n .sound _ _ _ ∙ cong g (m .sound Δ v γ))
   (λ Δ v γ → cong₂ _+_ (m .priced Δ v γ) (n .priced _ _ _ ∙ cong d (m .sound Δ v γ)))
+  {λ _ → m .kept _ , n .kept _}
 
 swap : Code (prod a b) (prod b a) (λ (x , y) → y , x) (λ _ → 0)
 swap = code
@@ -89,6 +96,7 @@ second m = code
     (pair (right (left none-split)) var₁ (letIn (left none-split) var₀ (m .typed _))))
   (λ _ v _ → cong (v .fst ,_) (m .sound _ _ _))
   (λ _ _ _ → m .priced _ _ _)
+  {λ _ → _ , _ , _ , m .kept _}
 
 -- 対の第一成分に働かせる。
 first : {f : ⟦ a ⟧ → ⟦ b ⟧} {c : ⟦ a ⟧ → ℕ} →
@@ -154,6 +162,7 @@ code-case m n = code
     (letIn (left (left none-split)) (pair (left (right none-split)) var₀ var₁) (n .typed _))))
   (λ { _ (inl _ , _) _ → m .sound _ _ _ ; _ (inr _ , _) _ → n .sound _ _ _ })
   (λ { _ (inl _ , _) _ → m .priced _ _ _ ; _ (inr _ , _) _ → n .priced _ _ _ })
+  {λ _ → _ , _ , (_ , m .kept _) , _ , n .kept _}
 
 code-alloc : Code a (own a) (λ x → x) (λ _ → 1)
 code-alloc = code (alloc (var 0)) (λ _ → alloc var₀) (λ _ _ _ → refl) (λ _ _ _ → refl)
@@ -162,8 +171,8 @@ code-free : Code (own a) a (λ x → x) (λ _ → 0)
 code-free = code (free (var 0)) (λ _ → free var₀) (λ _ _ _ → refl) (λ _ _ _ → refl)
 
 -- 領域の中身を、型の違ってよい値に取り替える。
-code-replace : Code (prod (own a) b) (prod (own b) a) (λ (x , y) → y , x) (λ _ → 0)
-code-replace = code
+code-replace : P a b → Code (prod (own a) b) (prod (own b) a) (λ (x , y) → y , x) (λ _ → 0)
+code-replace p = code
   (letPair (var 0) (replace (var 1) (var 0)))
   (λ _ → letPair (left none-split) var₀ (replace (right (left none-split)) var₁ var₀))
-  (λ _ _ _ → refl) (λ _ _ _ → refl)
+  (λ _ _ _ → refl) (λ _ _ _ → refl) {λ _ → _ , p , _}

@@ -26,6 +26,7 @@ open import Cubical.Data.Unit using (Unit; tt)
 open import Cubical.Relation.Nullary using (¬_)
 open import SankhataTheory.Syntax
 open import SankhataTheory.Typing
+open import SankhataTheory.Class using (EveryReplace)
 open import SankhataTheory.Pure
 open import SankhataTheory.Cells
 open import SankhataTheory.Conservation
@@ -38,30 +39,13 @@ private variable
   e : Tm
   i : ℕ
 
--- 導出は `borrow` を使わない。
--- 型 `σ` の中身を型 `τ` の中身に取り替える `replace` は、どれも `P σ τ` を満たす。
-EveryReplace : (Ty → Ty → Type) → HasType Δ u e τ → Type
-EveryReplace P (var _) = Unit
-EveryReplace P (lit _) = Unit
-EveryReplace P (binop _ d₁ d₂) = EveryReplace P d₁ × EveryReplace P d₂
-EveryReplace P (pair _ d₁ d₂) = EveryReplace P d₁ × EveryReplace P d₂
-EveryReplace P (letPair _ d₁ d₂) = EveryReplace P d₁ × EveryReplace P d₂
-EveryReplace P (inl d) = EveryReplace P d
-EveryReplace P (inr d) = EveryReplace P d
-EveryReplace P (case _ d d₁ d₂) = EveryReplace P d × EveryReplace P d₁ × EveryReplace P d₂
-EveryReplace P (letIn _ d₁ d₂) = EveryReplace P d₁ × EveryReplace P d₂
-EveryReplace P (alloc d) = EveryReplace P d
-EveryReplace P (free d) = EveryReplace P d
-EveryReplace P (replace {σ = σ} {τ = τ} _ d₁ d₂) = P σ τ × EveryReplace P d₁ × EveryReplace P d₂
-EveryReplace P (borrow _ _ _) = ⊥
-
 -- 導出は `borrow` を使わず、どの `replace` でも、古い中身と新しい中身の型が等しい。
 TypePreserving : HasType Δ u e τ → Type
-TypePreserving = EveryReplace _≡_
+TypePreserving = EveryReplace ⊥ _≡_
 
 -- 導出は `borrow` を使わない。`replace` は中身の型を変えてよい。
 BorrowFree : HasType Δ u e τ → Type
-BorrowFree = EveryReplace λ _ _ → Unit
+BorrowFree = EveryReplace ⊥ λ _ _ → Unit
 
 private
   left-bounded : Split Δ u u₁ u₂ → (γ : Env Δ) → cellsEnv Δ u₁ γ ≤ cellsEnv Δ u γ
@@ -149,6 +133,7 @@ private
       three p = ≤-+-≤ (suc-≤-suc (occupied (q ∙ p) (denote d₁ γ))) (occupied p (denote d₂ γ))
       two : cells (own σ) (denote d₁ γ) + cells τ (denote d₂ γ) ≤ 2
       two = ≤-trans (≤-k+ (cells-bounded d₂ γ z₂)) (≤-trans (rest-bounded s d₁ γ z₁) l)
+    fixed (borrow _ _ _) (() , _)
 
 -- 型を保つ導出が、確保せずに `own (own u64)` から `own (own u64)` へ計算するのは、恒等関数だけである。
 typePreserving-identity : (d : HasType (own (own u64) ∷ []) (true ∷ []) e (own (own u64))) →

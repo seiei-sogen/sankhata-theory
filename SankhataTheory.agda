@@ -4,6 +4,7 @@ import SankhataTheory.Syntax
 import SankhataTheory.Typing
 import SankhataTheory.Pure
 import SankhataTheory.Cells
+import SankhataTheory.Class
 import SankhataTheory.Uniform
 import SankhataTheory.Natural
 import SankhataTheory.Prophecy
@@ -34,6 +35,7 @@ import SankhataTheory.Placement
 import SankhataTheory.Transfer
 import SankhataTheory.Symbolic
 import SankhataTheory.Code
+import SankhataTheory.Assemble
 import SankhataTheory.Optimal
 import SankhataTheory.LowerBound
 import SankhataTheory.InPlace
@@ -41,3 +43,5 @@ import SankhataTheory.AnyInPlace
 import SankhataTheory.NotInPlace
 import SankhataTheory.Conservation
 import SankhataTheory.TypePreserving
+import SankhataTheory.ClassInPlace
+import SankhataTheory.Sized
