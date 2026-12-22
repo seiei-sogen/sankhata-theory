@@ -11,7 +11,7 @@ module SankhataTheory.Typing where
 open import Cubical.Foundations.Prelude
 open import Cubical.Data.Bool using (Bool; true; false)
 open import Cubical.Data.List using (List; []; _∷_; length)
-open import Cubical.Data.Nat using (ℕ; zero; suc)
+open import Cubical.Data.Nat using (ℕ; suc)
 open import Cubical.Data.Unit using (Unit)
 open import SankhataTheory.Syntax
 

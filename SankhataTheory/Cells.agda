@@ -9,7 +9,7 @@ module SankhataTheory.Cells where
 
 open import Cubical.Foundations.Prelude
 open import Cubical.Data.Bool using (true; false)
-open import Cubical.Data.List using (List; []; _∷_)
+open import Cubical.Data.List using (List; _∷_)
 open import Cubical.Data.Empty using (⊥)
 open import Cubical.Data.Nat using (ℕ; _+_)
 open import Cubical.Data.Sigma using (_×_; _,_; fst; snd)

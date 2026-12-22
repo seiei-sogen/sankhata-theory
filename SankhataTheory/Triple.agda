@@ -14,8 +14,8 @@ module SankhataTheory.Triple (L : Allocator) where
 
 open import Cubical.Foundations.Prelude
 open import Cubical.Data.Maybe as Maybe using (just)
-open import Cubical.Data.Nat using (ℕ; suc; _+_; +-assoc; +-comm; +-zero)
-open import Cubical.Data.Sigma using (Σ-syntax; _×_; _,_; fst; snd)
+open import Cubical.Data.Nat using (ℕ; _+_; +-assoc; +-comm; +-zero)
+open import Cubical.Data.Sigma using (Σ-syntax; _×_; _,_)
 open import SankhataTheory.Syntax using (word64)
 open import SankhataTheory.Heap
 open import SankhataTheory.HProp

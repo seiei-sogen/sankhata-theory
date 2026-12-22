@@ -102,7 +102,7 @@
 | 答えた | 中身の分からない関数をつないだ、枝分かれのないプログラムで、値の型と関数をどう選んでも値が一つに決まるのは、値の流れが整礎であるとき (値の流れをさかのぼると必ず止まるとき)、そのときに限る。有限のプログラムなら、出来事に時刻を割り当てられることと同値である。これも純粋な意味だけの定理である。整礎であることとの同値は既知である (Adámek ほか 2020、系 8.7)。 |
 | 答えた | 返された値を見て、ライフタイムを終える順を選ぶ呼び出し側まで範囲を広げても、どの呼び出し側とも矛盾しない予言の関係は、ちょうど後方関数の組である。ただし、どの関数と合わせても値が一つに決まるのに、順に動かせない呼び出し側がある。ライフタイムが三つの例は、process function の例として知られている (Baumeler & Wolf 2016)。 |
 | 既知 | 参照を返す計算の仕様を、返された場所の最後の値を全称量化した分離含意で書くこと (Guan & Pit-Claudel 2026、3.2 節がまとめている)。"the generation of backward functions requires steps similar to the proofs of magic wands in Prusti" (Grannan ほか 2025、5 節) |
-| 既知 | 可変借用がレンズに似ること。"This bidirectional approach is akin to lenses [Bohannon et al. 2008], except we propagate the output back to possibly-many inputs" (Ho & Protzenko 2022、2 節)。可変参照をレンズとして Lean に写し、借用のし直しをレンズの合成とする翻訳は、それより前にある (Ullrich 2016)。 |
+| 既知 | 可変借用がレンズに似ること。"This bidirectional approach is akin to lenses [Bohannon et al. 2008], except we propagate the output back to possibly-many inputs" (Ho & Protzenko 2022、2 節)。可変参照をレンズとして Lean に写し、再借用をレンズの合成とする翻訳は、それより前にある (Ullrich 2016)。 |
 | 既知 | 直積の optic の射の集合は、米田の補題で、読む関数と書く関数の組に簡約できる (Riley 2018、命題 2.0.4)。optic の構成は、厳密な対称モノイダル圏に、余単位の射を自由に足すという普遍性を持つ (同、定理 2.1.12。関連する計算は Boisseau ほか 2022)。厳密でない場合は、今後の課題とされている。可変借用の型を、この圏の中で借り手を表現する対象とみるのは、この文書の読み方である。論文は借用を扱っていない。 |
 | 既知 | 向こう側のどの過程とも正しくつながることと、出力があとの入力に左右されないこととの同値。一列の順序では Kissinger & Uijlen (2019) の系 6.9、有限の半順序では Simmons & Kissinger (2024) の定理 3.8 がある。有限の確率的な過程と、量子の過程についての定理である。 |
 | 既知 | 線形論理の全域性空間。型の元の集まりを、「共通部分がちょうど一つ」という直交性で決める。その一様な元は、MLL+MIX の証明に当たる (Loader 1994)。 |

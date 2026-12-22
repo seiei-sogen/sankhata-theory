@@ -17,7 +17,7 @@ open import Cubical.Data.List using ([]; _∷_)
 open import Cubical.Data.Maybe as Maybe using (nothing; just; ¬just≡nothing)
 open import Cubical.Data.Nat using (ℕ)
 open import Cubical.Data.Nat.Order using (_≤_; _<_; splitℕ-<; ¬m<m; <≤-trans)
-open import Cubical.Data.Sigma using (Σ-syntax; _×_; _,_; fst; snd)
+open import Cubical.Data.Sigma using (Σ-syntax; _×_; _,_; fst)
 open import Cubical.Data.Sum as ⊎ using (inl; inr)
 open import Cubical.Data.Unit using (tt)
 open import SankhataTheory.Syntax
@@ -35,7 +35,7 @@ open import SankhataTheory.Renaming
 open import SankhataTheory.Invariance bump bump-renamable
 open import SankhataTheory.InPlace bump
 open import SankhataTheory.Coherence bump using (R-exists)
-open import SankhataTheory.LowerBound bump using (Covers; _∉_; R-size; size-≤-length; Size)
+open import SankhataTheory.LowerBound bump using (Covers; R-size; size-≤-length; Size)
 
 open M using (_>>=_)
 open Size

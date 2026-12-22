@@ -14,7 +14,7 @@ open import Cubical.Data.Bool using (true; false)
 open import Cubical.Data.Empty as ⊥ using ()
 open import Cubical.Data.List using (List; []; _∷_; length)
 open import Cubical.Data.Nat using (znots; snotz; injSuc)
-open import Cubical.Data.Sigma using (Σ-syntax; _×_; _,_; fst; snd)
+open import Cubical.Data.Sigma using (Σ-syntax; _×_; _,_; fst)
 open import Cubical.Data.Sum as ⊎ using ()
 open import SankhataTheory.Syntax
 open import SankhataTheory.Typing

@@ -15,7 +15,7 @@ open import Cubical.Foundations.Prelude
 open import Cubical.Data.List using ([]; _∷_)
 open import Cubical.Data.Maybe as Maybe using (just; nothing; map-Maybe)
 open import Cubical.Data.Nat using (ℕ)
-open import Cubical.Data.Sigma using (_,_; fst; snd)
+open import Cubical.Data.Sigma using (_,_)
 open import Cubical.Data.Sum using (inl; inr)
 open import SankhataTheory.Syntax
 open import SankhataTheory.Pure

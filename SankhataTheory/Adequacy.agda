@@ -8,7 +8,6 @@ open import SankhataTheory.Allocator
 module SankhataTheory.Adequacy (L : Allocator) where
 
 open import Cubical.Foundations.Prelude
-open import Cubical.Data.Bool using (true; false)
 open import Cubical.Data.List using (List; []; _∷_)
 open import Cubical.Data.Maybe as Maybe using ()
 open import Cubical.Data.Nat using (ℕ; _+_; +-zero; +-comm)

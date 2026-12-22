@@ -10,7 +10,7 @@
 module SankhataTheory.Uniform where
 
 open import Cubical.Foundations.Prelude
-open import Cubical.Data.Sigma using (Σ-syntax; _×_; _,_; fst; snd)
+open import Cubical.Data.Sigma using (Σ-syntax; _×_; _,_)
 open import Cubical.Data.Sum using (_⊎_; inl; inr)
 open import Cubical.Data.Unit using (Unit; tt)
 open import SankhataTheory.Syntax

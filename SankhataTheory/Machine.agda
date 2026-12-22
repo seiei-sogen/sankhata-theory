@@ -14,7 +14,7 @@ module SankhataTheory.Machine (A : Alg) (L : Allocator) where
 open import Cubical.Foundations.Prelude
 open import Cubical.Data.Empty using (⊥)
 open import Cubical.Data.List using (List; []; _∷_)
-open import Cubical.Data.Maybe as Maybe using (nothing; just)
+open import Cubical.Data.Maybe as Maybe using ()
 open import Cubical.Data.Sigma using (_,_)
 open import Cubical.Data.Unit using (Unit; tt)
 open import SankhataTheory.Heap

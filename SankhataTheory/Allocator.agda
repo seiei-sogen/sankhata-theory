@@ -8,7 +8,7 @@ open import Cubical.Foundations.Prelude
 open import Cubical.Data.Maybe using (nothing)
 open import Cubical.Data.Nat using (ℕ; suc)
 open import Cubical.Data.Nat.Order using (≤-refl; ≤-sucℕ)
-open import Cubical.Data.Sigma using (_,_; fst; snd)
+open import Cubical.Data.Sigma using (_,_; snd)
 open import SankhataTheory.Heap
 
 -- 割り当て器。

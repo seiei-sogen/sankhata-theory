@@ -10,9 +10,9 @@ module SankhataTheory.Prophecy where
 
 open import Cubical.Foundations.Prelude
 open import Cubical.Data.Empty using (⊥)
-open import Cubical.Data.List using (List; _∷_)
+open import Cubical.Data.List using (List)
 open import Cubical.Data.Sigma using (Σ-syntax; _×_; _,_; fst; snd; ≡-×)
-open import Cubical.Data.Sum using (_⊎_; inl; inr)
+open import Cubical.Data.Sum using (inl; inr)
 open import SankhataTheory.Syntax
 open import SankhataTheory.Typing
 open import SankhataTheory.Pure

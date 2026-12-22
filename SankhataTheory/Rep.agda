@@ -11,7 +11,7 @@ open import Cubical.Data.Empty using (⊥)
 open import Cubical.Data.List using (List; []; _∷_)
 open import Cubical.Data.Maybe using (just; just-inj)
 open import Cubical.Data.Nat using (ℕ)
-open import Cubical.Data.Sigma using (Σ-syntax; _×_; _,_; fst; snd)
+open import Cubical.Data.Sigma using (Σ-syntax; _×_; _,_; fst)
 open import Cubical.Data.Sum as ⊎ using (inl; inr)
 open import SankhataTheory.Syntax
 open import SankhataTheory.Typing

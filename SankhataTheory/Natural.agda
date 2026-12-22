@@ -12,9 +12,8 @@ module SankhataTheory.Natural where
 
 open import Cubical.Foundations.Prelude
 open import Cubical.Foundations.Function using (_∘_)
-open import Cubical.Data.Sigma using (Σ-syntax; _×_; _,_; fst; snd)
-open import Cubical.Data.Sum using (_⊎_; inl; inr)
-open import Cubical.Data.Unit using (Unit; tt)
+open import Cubical.Data.Sigma using (Σ-syntax; _,_; fst; snd)
+open import Cubical.Data.Sum using (inl; inr)
 open import SankhataTheory.Syntax
 open import SankhataTheory.Pure
 open import SankhataTheory.Uniform

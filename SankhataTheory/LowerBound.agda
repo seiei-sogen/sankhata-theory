@@ -19,7 +19,7 @@ open import Cubical.Data.Empty as ⊥ using ()
 open import Cubical.Data.List using (List; []; _∷_; _++_; length; length++)
 open import Cubical.Data.Maybe as Maybe using (nothing; just; ¬just≡nothing)
 open import Cubical.Data.Nat
-  using (ℕ; suc; _+_; _∸_; +-zero; +-suc; +-comm; +-assoc; inj-+m; ∸+; discreteℕ)
+  using (ℕ; suc; _+_; _∸_; +-zero; +-suc; +-assoc; inj-+m; ∸+; discreteℕ)
 open import Cubical.Data.Nat.Order
   using (_≤_; zero-≤; suc-≤-suc; ≤-refl; ≤-suc; ≤-trans; ≤-+k; ≤-+-≤; ≤-∸-≤)
 open import Cubical.Data.Sigma using (Σ-syntax; _×_; _,_; fst; snd)
