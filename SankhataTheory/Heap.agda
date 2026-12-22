@@ -114,6 +114,16 @@ erase-diff {a = a} {b} h ne with discreteℕ a b
 ... | yes e = ⊥.rec (ne e)
 ... | no _ = refl
 
+-- アドレス `a` に領域がある断片は、その領域と残りとの合併である。
+-- 残り `k` は、`a` のほかのアドレスで `h` に等しければよい。
+take-cell : {h k : Heap A} → h a ≡ just w → (∀ b → ¬ a ≡ b → k b ≡ h b) → h ≡ single a w ∪ k
+take-cell {a = a} {w = w} {h} {k} e hk = funExt go
+  where
+  go : ∀ b → h b ≡ (single a w ∪ k) b
+  go b with discreteℕ a b
+  ... | yes q = cong h (sym q) ∙ e
+  ... | no ne = sym (hk b ne)
+
 single-same : (a : Addr) (w : A) → single a w a ≡ just w
 single-same = insert-same ∅
 

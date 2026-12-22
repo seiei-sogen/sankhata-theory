@@ -17,9 +17,10 @@ Agda が検査するのは、証明が定理の文に合っていることだけ
 | [`Pure`](../SankhataTheory/Pure.agda) の `denote` | 型付けの導出の、純粋な意味。 |
 | [`Cells`](../SankhataTheory/Cells.agda) の `cells`、`allocs`、`frees` | 値が所有する領域の数。型付けの導出の上での、確保と解放の回数の数え方。 |
 | [`Machine`](../SankhataTheory/Machine.agda) の `run`、`runCmd` | 機械が一つの項で何をするか。 |
-| [`Allocator`](../SankhataTheory/Allocator.agda) の `Allocator` | 割り当て器に仮定すること。機械が確保した回数の数え方 (`count`)。機械は、解放の回数を数えない。 |
+| [`Allocator`](../SankhataTheory/Allocator.agda) の `Allocator` | 割り当て器に仮定すること。機械が確保した回数の数え方 (`count`)。 |
 | [`Rep`](../SankhataTheory/Rep.agda) の `R` | 機械の値とヒープの断片が、純粋な値を表すこと。 |
 | [`Triple`](../SankhataTheory/Triple.agda) の `Triple`、`CountedTriple` | 計算が仕様を満たすこと。確保の回数がちょうどいくつであること。 |
+| [`Freed`](../SankhataTheory/Freed.agda) の `tallied`、`TalliedTriple` | 解放の回数も数える割り当て器。確保と解放の回数がちょうどいくつであること。 |
 | [`Invariance`](../SankhataTheory/Invariance.agda) の `AddrInvariant` | 計算が、アドレスの付け替えについて不変であること。 |
 | [`Renaming`](../SankhataTheory/Renaming.agda) の `Renamable` | 割り当て器が、アドレスの付け替えについて不変であること。 |
 | [`Uniform`](../SankhataTheory/Uniform.agda) の `Uniform` | 関数が形ごとに一様であること。 |
@@ -585,14 +586,18 @@ C に似た言語で、存在型の値を別名のある場所で書き換える
 > 引数の型が `own` を含む呼び出しを、すべて手で展開しても、項には型が付く。純粋な意味も、確保の回数も、解放の回数も、もとの項と同じである。
 
 二つの回数は、型付けの導出の上で数える (`allocs`、`frees`)。
-確保の回数が、機械が実際に確保する回数に等しいことは、適合性が言う。
-解放の回数については、機械との一致を証明していない。
+どちらも、機械が実際に確保し、解放する回数に等しい (`run-frees`)。
+解放の回数は、割り当て器に数えさせて確かめた。数えても、機械の動きは変わらない (`run-untally`)。
 
 | 定理 | 述べていること |
 |---|---|
 | `expand-same` | 上の文。`borrow` も含めた、足場の言語の全体について成り立つ。 |
 | `inline-same` | 呼び出し一つについての、同じ文。 |
 | `run-inline` | 引数の型が `own` を含む呼び出し一つについて、機械の上で、適合性が呼び出しに与える三つ組を、展開した項も満たす。確保の回数も、返す純粋な値も同じである。割り当て器は何でもよい。 |
+| `run-frees` | 型の付いた項の実行は、ちょうど `allocs` 回確保し、`frees` 回解放する。所有しない断片の領域は有限個だと仮定する。 |
+| `expand-frees` | 同じ仮定のもとで、引数の型が `own` を含む呼び出しをすべて展開した項も、機械の上で、同じ回数だけ確保し、同じ回数だけ解放する。 |
+| `run-balance` | 有限個の領域から始めて、エラーなしに終わる実行では、残る領域の数と解放の回数の和が、始めの領域の数と確保の回数の和に等しい。項に型が付く必要はない。 |
+| `computes-frees` | 項が純粋な関数を計算し、確保の回数が入力の純粋な値で決まるなら、解放の回数も決まる。項によらない。項に型が付く必要はない。 |
 | `inline-cost` | 展開した項の確保の回数は、(変数を使う回数) × (引数の確保の回数) + (本体の確保の回数) である。解放の回数についても同じである。引数の型が `own` を含まないときは、引数の中で使う変数の型も `own` を含まないことを仮定する。 |
 | `used-once` | 型が `own` を含む変数は、どの道筋でも、ちょうど一度だけ使う。`inline-cost` と合わせると、`inline-same` が出る。 |
 | `letIn-allocs`、`inline-allocs` | 引数の型が `own` を含まないときは、同じことがいつも言えるわけではない。例では、一度確保してすぐ解放する引数を、変数を二度使う本体に渡す。展開すると、確保の回数が 1 から 2 に増える。 |

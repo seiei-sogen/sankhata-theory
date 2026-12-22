@@ -20,12 +20,11 @@ open import Cubical.Foundations.Prelude
 open import Cubical.Data.Empty as ⊥ using (⊥)
 open import Cubical.Data.List using ([]; _∷_)
 open import Cubical.Data.Maybe as Maybe using (Maybe; nothing; just; ¬nothing≡just)
-open import Cubical.Data.Nat using (ℕ; suc; _+_; discreteℕ; inj-+m)
+open import Cubical.Data.Nat using (ℕ; suc; _+_; inj-+m)
 open import Cubical.Data.Nat.Order using (≤-refl; ≤-sucℕ)
 open import Cubical.Data.Sigma using (Σ-syntax; _×_; _,_; fst; snd)
 import Cubical.Data.Sum as ⊎
 open import Cubical.Data.Unit using (Unit; tt)
-open import Cubical.Relation.Nullary using (¬_; yes; no)
 open import SankhataTheory.Syntax
 open import SankhataTheory.Pure
 open import SankhataTheory.Heap
@@ -58,18 +57,6 @@ private variable
   σ τ : Ty
   w w' : Val
   ren ren' : Heap Addr
-
-private
-  -- アドレス `a` に領域がある断片は、その領域と残りとの合併である。
-  -- 残り `k` は、`a` のほかのアドレスで `h` に等しければよい。
-  take-cell : ∀ {a w} {h k : Heap Val} → h a ≡ just w → (∀ b → ¬ a ≡ b → k b ≡ h b) →
-    h ≡ single a w ∪ k
-  take-cell {a = a} {w = w} {h} {k} e hk = funExt go
-    where
-    go : ∀ b → h b ≡ (single a w ∪ k) b
-    go b with discreteℕ a b
-    ... | yes q = cong h (sym q) ∙ e
-    ... | no ne = sym (hk b ne)
 
 -- フレーム `f` と、始めたときの二つの割り当て器の状態 `n₀` と `s₀` を固定する。
 module _ (f : Heap Val) (n₀ : Addr) (s₀ : State) where

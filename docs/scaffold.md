@@ -247,6 +247,7 @@ Agda 2.8.0.2 と cubical ライブラリ 0.9 で検査している。
 | 問い 3 | `DependentBorrow` | 依存する対の借用 |
 | 問い 3 | `IndexLens` | 依存する対の添字へのレンズ |
 | 問い 4 | `Inline` | 呼び出しの展開。一箇所の場合と、プログラム全体の場合 |
+| 問い 4 | `Freed` | 機械が解放する回数 |
 
 適合性は `SankhataTheory.Adequacy` の `adequacy` である。
 どのモジュールも postulate を使わない。
