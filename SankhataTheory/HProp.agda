@@ -101,6 +101,12 @@ sep-left-comm x = sep-assoc (sep-mono sep-comm (λ s → s) (sep-assoc⁻ x))
 wand-elim : (P −∗ Q) ∗ P ⊢ Q
 wand-elim (sep d f p) = f d p
 
+-- 分離含意は合成できる。
+wand-trans : (P −∗ Q) ∗ (Q −∗ S) ⊢ P −∗ S
+wand-trans {P = P} {Q = Q} {S = S} t d p = wand-elim {P = Q} {Q = S}
+  (sep-mono (λ g → g) (wand-elim {P = P} {Q = Q})
+    (sep-assoc (sep-mono sep-comm (λ p → p) (sep d t p))))
+
 sep-interchange : (P ∗ Q) ∗ (S ∗ T) ⊢ (P ∗ S) ∗ (Q ∗ T)
 sep-interchange x = sep-assoc⁻ (sep-mono (λ p → p) sep-left-comm (sep-assoc x))
 
