@@ -3,14 +3,17 @@
 -- `cells τ v` は、純粋な値 `v` の表現が所有する領域の数である。純粋な値と型だけで決まる。
 -- `allocs` と `frees` は、型付けの導出を動かしたときの、確保と解放の回数である。
 -- どちらも純粋な値の上で定義し、機械を使わない。
+-- `alloc` を含まない項は、どの入力でも一度も確保しない (`no-alloc`)。
 module SankhataTheory.Cells where
 
 open import Cubical.Foundations.Prelude
 open import Cubical.Data.Bool using (true; false)
 open import Cubical.Data.List using (List; []; _∷_)
+open import Cubical.Data.Empty using (⊥)
 open import Cubical.Data.Nat using (ℕ; suc; _+_)
-open import Cubical.Data.Sigma using (_,_; fst; snd)
+open import Cubical.Data.Sigma using (_×_; _,_; fst; snd)
 open import Cubical.Data.Sum as ⊎ using (inl; inr)
+open import Cubical.Data.Unit using (Unit)
 open import SankhataTheory.Syntax
 open import SankhataTheory.Typing
 open import SankhataTheory.Pure
@@ -76,3 +79,53 @@ allocs = cost 1 0
 -- 解放の回数。
 frees : HasType Δ u e τ → Env Δ → ℕ
 frees = cost 0 1
+
+-- 項と手続きが `alloc` を含まない。
+NoAlloc : Tm → Type
+NoAllocCmd : Cmd → Type
+NoAlloc (var _) = Unit
+NoAlloc (lit _) = Unit
+NoAlloc (binop _ e₁ e₂) = NoAlloc e₁ × NoAlloc e₂
+NoAlloc (pair e₁ e₂) = NoAlloc e₁ × NoAlloc e₂
+NoAlloc (letPair e₁ e₂) = NoAlloc e₁ × NoAlloc e₂
+NoAlloc (inl e) = NoAlloc e
+NoAlloc (inr e) = NoAlloc e
+NoAlloc (case e e₁ e₂) = NoAlloc e × NoAlloc e₁ × NoAlloc e₂
+NoAlloc (letIn e₁ e₂) = NoAlloc e₁ × NoAlloc e₂
+NoAlloc (alloc _) = ⊥
+NoAlloc (free e) = NoAlloc e
+NoAlloc (replace e₁ e₂) = NoAlloc e₁ × NoAlloc e₂
+NoAlloc (borrow e c) = NoAlloc e × NoAllocCmd c
+NoAllocCmd (exchange e) = NoAlloc e
+NoAllocCmd (ret e) = NoAlloc e
+NoAllocCmd (seq c₁ c₂) = NoAllocCmd c₁ × NoAllocCmd c₂
+NoAllocCmd (onFst c) = NoAllocCmd c
+NoAllocCmd (onSnd c) = NoAllocCmd c
+NoAllocCmd (onOwn c) = NoAllocCmd c
+NoAllocCmd (onSum c₁ c₂) = NoAllocCmd c₁ × NoAllocCmd c₂
+
+no-alloc : (d : HasType Δ u e τ) (γ : Env Δ) → NoAlloc e → allocs d γ ≡ 0
+no-allocCmd : (d : HasCmd Δ u a c τ) (x : ⟦ a ⟧) (γ : Env Δ) → NoAllocCmd c → costCmd 1 0 d x γ ≡ 0
+no-alloc (var _) _ _ = refl
+no-alloc (lit _) _ _ = refl
+no-alloc (binop _ d₁ d₂) γ (n₁ , n₂) = cong₂ _+_ (no-alloc d₁ γ n₁) (no-alloc d₂ γ n₂)
+no-alloc (pair _ d₁ d₂) γ (n₁ , n₂) = cong₂ _+_ (no-alloc d₁ γ n₁) (no-alloc d₂ γ n₂)
+no-alloc (letPair _ d₁ d₂) γ (n₁ , n₂) = cong₂ _+_ (no-alloc d₁ γ n₁) (no-alloc d₂ _ n₂)
+no-alloc (inl d) γ n = no-alloc d γ n
+no-alloc (inr d) γ n = no-alloc d γ n
+no-alloc (case _ d d₁ d₂) γ (n , n₁ , n₂) = cong₂ _+_ (no-alloc d γ n)
+  (⊎.elim {C = λ v → ⊎.rec (λ x → allocs d₁ (x , γ)) (λ y → allocs d₂ (y , γ)) v ≡ 0}
+    (λ x → no-alloc d₁ (x , γ) n₁) (λ y → no-alloc d₂ (y , γ) n₂) (denote d γ))
+no-alloc (letIn _ d₁ d₂) γ (n₁ , n₂) = cong₂ _+_ (no-alloc d₁ γ n₁) (no-alloc d₂ _ n₂)
+no-alloc (free d) γ n = no-alloc d γ n
+no-alloc (replace _ d₁ d₂) γ (n₁ , n₂) = cong₂ _+_ (no-alloc d₁ γ n₁) (no-alloc d₂ γ n₂)
+no-alloc (borrow _ d c) γ (n , m) = cong₂ _+_ (no-alloc d γ n) (no-allocCmd c _ γ m)
+no-allocCmd (exchange d) _ γ n = no-alloc d γ n
+no-allocCmd (ret d) _ γ n = no-alloc d γ n
+no-allocCmd (seq _ c₁ c₂) x γ (n₁ , n₂) =
+  cong₂ _+_ (no-allocCmd c₁ x γ n₁) (no-allocCmd c₂ _ _ n₂)
+no-allocCmd (onFst c) (x , _) γ n = no-allocCmd c x γ n
+no-allocCmd (onSnd c) (_ , y) γ n = no-allocCmd c y γ n
+no-allocCmd (onOwn c) x γ n = no-allocCmd c x γ n
+no-allocCmd (onSum c₁ _) (inl x) γ (n , _) = no-allocCmd c₁ x γ n
+no-allocCmd (onSum _ c₂) (inr y) γ (_ , n) = no-allocCmd c₂ y γ n

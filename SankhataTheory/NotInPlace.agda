@@ -5,8 +5,9 @@
 -- 機械整数を領域に入れる関数は、形ごとに一様だが、領域の数を増やす (`box-not-in-place`)。
 --
 -- `isZero` は、確保してよいとしても、どの項でも計算できない (`isZero-not-computed`)。
--- モナド `M` の計算ならば、アドレスの付け替えについて不変なものでも、この関数を計算できる
+-- モナド `M` の計算ならば、一度も確保せず、アドレスの付け替えについて不変なものでも、この関数を計算できる
 -- (`testZero-computes`、`testZero-addrInvariant`)。
+-- だから、行儀の良い計算が確保せずに計算する関数を、すべて項で書けるわけではない。
 module SankhataTheory.NotInPlace where
 
 open import Cubical.Foundations.Prelude
@@ -78,8 +79,8 @@ testZero : Val → M Val
 testZero w = matchInt w λ n → M.pure (caseNat (inl (int n)) (inr (int n)) (toℕ n))
 
 testZero-computes : (v : ⟦ u64 ⟧) (w : Val) →
-  Triple (R u64 v w) (testZero w) (R (sum u64 u64) (isZero v))
-testZero-computes v _ .spec _ f s (u64 ε) hd hv = _ , ∅ , s , refl , hd , hv , go (toℕ v)
+  CountedTriple 0 (R u64 v w) (testZero w) (R (sum u64 u64) (isZero v))
+testZero-computes v _ .spec _ f s (u64 ε) hd hv = _ , ∅ , s , refl , hd , hv , go (toℕ v) , refl
   where
   go : (k : ℕ) → R (sum u64 u64) (caseNat (inl v) (inr v) k) (caseNat (inl (int v)) (inr (int v)) k) ∅
   go zero = inl (u64 ε)

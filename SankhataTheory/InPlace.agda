@@ -3,17 +3,23 @@
 -- 純粋な関数 `f` を計算し、一度も確保しない項があるのは、
 -- `f` が形ごとに一様で、どの入力でも領域の数を増やさないとき、そのときに限る。
 -- 割り当て器 `L` は何でもよい。左の条件は機械についての文で、右の条件は純粋な関数だけについての文である。
+--
+-- 形ごとに一様な関数 `σ → τ` のすべてが確保なしに計算できるかどうかは、型 `σ` と `τ` だけで決まる
+-- (`all-in-place`、`all-in-place⁻`)。
 open import SankhataTheory.Allocator
 
 module SankhataTheory.InPlace (L : Allocator) where
 
 open import Cubical.Foundations.Prelude
+open import Cubical.Data.Bool using (true)
 open import Cubical.Data.List using ([]; _∷_)
+open import Cubical.Data.Sum using (inl; inr)
 open import Cubical.Data.Nat using (_∸_)
 open import Cubical.Data.Nat.Order using (_≤_; n∸m≡0)
 open import Cubical.Data.Sigma using (Σ-syntax; _×_; _,_; fst; snd)
 open import Cubical.Data.Unit using (tt)
 open import SankhataTheory.Syntax
+open import SankhataTheory.Typing
 open import SankhataTheory.Pure
 open import SankhataTheory.Cells
 open import SankhataTheory.Uniform
@@ -46,3 +52,33 @@ in-place⁻ {σ} {τ} u le =
     subst2 (λ k x → CountedTriple k (R σ v w) (run e (w ∷ [])) (R τ x))
       (spec v .snd ∙ n∸m≡0 _ _ (le v)) (spec v .fst)
       (triple-conseq sep-emp⁻ (fundamental d (v , tt) (w ∷ [])) (λ _ r → r))
+
+-- 型の付かない項を許しても、確保なしに計算できる関数は増えない。
+in-place-typed : {f : ⟦ σ ⟧ → ⟦ τ ⟧} → InPlace σ τ f →
+  Σ[ e ∈ Tm ] Σ[ d ∈ HasType (σ ∷ []) (true ∷ []) e τ ]
+    ((v : ⟦ σ ⟧) → (denote d (v , tt) ≡ f v) × (allocs d (v , tt) ≡ 0))
+in-place-typed p =
+  let (u , le) = in-place p
+      (e , d , spec) = uniform-optimal u
+  in e , d , λ v → spec v .fst , spec v .snd ∙ n∸m≡0 _ _ (le v)
+
+-- 定数関数は、形ごとに一様である。
+const-uniform : (y : ⟦ τ ⟧) → Uniform σ τ (λ _ → y)
+const-uniform {τ} {σ} y = (λ _ → mapPure τ lit y) , λ v → sym (go τ y v)
+  where
+  go : ∀ τ (y : ⟦ τ ⟧) (v : ⟦ σ ⟧) → mapPure τ (value (ints σ v)) (mapPure τ lit y) ≡ y
+  go u64 _ _ = refl
+  go (prod a b) (x , y) v = cong₂ _,_ (go a x v) (go b y v)
+  go (sum a b) (inl x) v = cong inl (go a x v)
+  go (sum a b) (inr y) v = cong inr (go b y v)
+  go (own a) x v = go a x v
+
+-- 形ごとに一様な関数 `σ → τ` のすべてが確保なしに計算できるのは、`τ` のどの値の領域の数も、
+-- `σ` のどの値の領域の数を超えないとき、そのときに限る。
+all-in-place : ((f : ⟦ σ ⟧ → ⟦ τ ⟧) → Uniform σ τ f → InPlace σ τ f) →
+  (v : ⟦ σ ⟧) (y : ⟦ τ ⟧) → cells τ y ≤ cells σ v
+all-in-place {σ} {τ} H v y = in-place (H (λ _ → y) (const-uniform {τ} {σ} y)) .snd v
+
+all-in-place⁻ : ((v : ⟦ σ ⟧) (y : ⟦ τ ⟧) → cells τ y ≤ cells σ v) →
+  (f : ⟦ σ ⟧ → ⟦ τ ⟧) → Uniform σ τ f → InPlace σ τ f
+all-in-place⁻ {σ} {τ} H f u = in-place⁻ {σ} {τ} u λ v → H v (f v)
