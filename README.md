@@ -368,7 +368,7 @@ A の三層は、そのモデルの一階の部分に当たる。
 
 どのマイルストーンも、次の二つを満たしたときに完了とする。
 
-- `nix shell -c agda -W error SankhataTheory.agda` が通る。未解決の穴か警告があると通らない。
+- `nix shell -c agda SankhataTheory.agda` が通る。未解決の穴か警告があると通らない。
 - どのモジュールも `--safe` で検査する。`--safe` は postulate を禁じるので、公理を足せない。
 
 | | 足すもの | 証明すること、測ること |

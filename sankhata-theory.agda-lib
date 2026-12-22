@@ -4,4 +4,6 @@ depend: cubical
 -- `--safe` は postulate を禁じる。`--guardedness` は cubical ライブラリを読むのに要る。
 -- 添字付きの型の族へのパターンマッチは、輸送の上で計算しないことがある。
 -- 証明にしか使わないので、cubical ライブラリと同じく、その警告を止める。
-flags: --cubical --safe --guardedness -WnoUnsupportedIndexedMatch
+-- `-Werror` は警告をエラーにする。コマンドラインに書くと cubical ライブラリにも掛かり、
+-- ライブラリの再検査が起きるので、ここに書く。
+flags: --cubical --safe --guardedness -WnoUnsupportedIndexedMatch -Werror

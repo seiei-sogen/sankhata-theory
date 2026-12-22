@@ -9,6 +9,6 @@ jobs:
       - uses: actions/checkout@v4
       - uses: cachix/install-nix-action@v31
       # Type-check every module with the pinned Agda and cubical library.
-      # Unsolved holes are errors, `--safe` (set in the .agda-lib file) rejects postulates,
-      # and `-W error` fails on any warning, so the gate is the same command as the local one.
-      - run: nix shell -c agda -W error SankhataTheory.agda
+      # Unsolved holes are errors. The flags in the .agda-lib file do the rest:
+      # `--safe` rejects postulates and `-Werror` fails on any warning.
+      - run: nix shell -c agda SankhataTheory.agda
