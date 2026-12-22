@@ -48,3 +48,4 @@ import SankhataTheory.Sized
 import SankhataTheory.Dependent
 import SankhataTheory.IndexLens
 import SankhataTheory.DependentBorrow
+import SankhataTheory.Inline
