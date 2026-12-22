@@ -7,7 +7,7 @@
 -- 引数の型が `own` を含むなら、展開しても、純粋な意味は変わらない。
 -- 命令の回数は、`letIn` と変数が一つずつ減るだけで、ほかの種類は変わらない (`inline-same`)。
 -- プログラムの中のそのような呼び出しを、内側から順にすべて展開すると、
--- `letIn` と変数が、動いた呼び出しの数だけ減る。ほかの種類は変わらない (`expand-same`)。
+-- `letIn` と変数が、そのうち動いたものの数だけ減る。ほかの種類は変わらない (`expand-same`)。
 -- 回数は、型付けの導出の上で数えた合計である (`cost`)。
 -- 引数を動かす時点が変わるので、同時に使う領域の数の最大は変わりうる (`Peak`)。
 --
@@ -20,7 +20,8 @@
 -- 引数の型が `own` を含まないなら、変数を使う回数は決まらない。
 -- 二度使う本体で展開すると、確保の回数が増えたり、同じ領域を二度解放したりする。
 -- 一度も使わない本体で展開すると、引数の確保がなくなる。例を最後に置く。
--- 引数が領域を持ち、本体がその値をちょうど一度使うときにも変わらないかどうかは、証明していない。
+-- 引数が領域を持ち、本体がその値をちょうど一度使うときにも、減るのが `letIn` と変数の一つずつだけかどうかは、
+-- 証明していない。
 module SankhataTheory.Inline where
 
 open import Cubical.Foundations.Prelude
@@ -773,7 +774,7 @@ private
       (inr y) γ → andAlso onSum (λ (y , v) → inr y , v) (q y γ)
 
 -- 引数の型が `own` を含む呼び出しをすべて展開しても、純粋な意味は変わらない。
--- コストは、動いた呼び出し一つにつき、`letIn` 一つと、変数一つを使う分だけ減る。
+-- コストは、そのうち動いたもの一つにつき、`letIn` 一つと、変数一つを使う分だけ減る。
 expand-same : (d : HasType Δ u e τ) →
   Σ[ d' ∈ HasType Δ u (expand d) τ ]
     ((γ : Env Δ) → denote d' γ ≡ denote d γ) ×
@@ -845,3 +846,33 @@ module _ (n : Word64) where
   inline-free-error : run (inline (free (var 0)) twice) (addr 0 ∷ []) (mem (single 0 (int n)) 1) ≡
     error (invalidFree 0)
   inline-free-error = refl
+
+  -- 引数の型が `own` を含む呼び出し。引数の中にも、同じような呼び出しがある。
+  layers : Tm
+  layers = letIn (letIn (alloc (lit n)) (alloc (free (var 0)))) (free (var 0))
+
+  layers-typed : Discard Δ u → HasType Δ u layers u64
+  layers-typed d = letIn (duplicate d)
+    (letIn (duplicate d) (alloc (lit d)) (alloc (free (var (here d))))) (free (var (here d)))
+
+  -- 項 `e` を、引数、本体、`case` の枝、`borrow` の手続きに置いた項。
+  -- いちばん外側の呼び出しは、引数の型が機械整数なので、展開しない。
+  nested : Tm → Tm
+  nested e = letIn e (borrow (alloc e) (seq (exchange e)
+    (ret (case (inl e) (binop add e (var 0)) (binop add e (var 0))))))
+
+  nested-typed : HasType [] [] (nested layers) (prod (own u64) u64)
+  nested-typed = letIn nil (layers-typed nil) (borrow (both tt nil) (alloc (layers-typed d₁))
+    (seq (both tt nil) (exchange (layers-typed d₁))
+      (ret (case (duplicate d₂) (inl {b = u64} (layers-typed d₂)) arm arm))))
+    where
+    d₁ = copy tt nil
+    d₂ = copy tt d₁
+    arm = binop (duplicate (copy tt d₂)) (layers-typed (copy tt d₂)) (var (here d₂))
+
+  -- どこにある呼び出しも展開する。`layers` は、通らない枝のものを除いて五回動き、
+  -- 一回につき二つの呼び出しがある。
+  expand-nested :
+    (expand nested-typed ≡ nested (free (alloc (free (alloc (lit n)))))) ×
+      (calls nested-typed tt ≡ 10)
+  expand-nested = refl , refl

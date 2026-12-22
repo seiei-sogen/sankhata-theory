@@ -11,7 +11,7 @@
 -- 項に型が付き、環境がヒープの断片を所有して純粋な値の環境を表し、割り当て器の状態がヒープに
 -- 合っているとする。環境が所有しない断片は、何でもよい。このとき、次のことを示す。
 -- - 機械の実行に沿って数えた値段の和は、型付けの導出の上で数えた `cost` に等しい (`run-steps`)。
--- - 引数の型が `own` を含む呼び出しをすべて手で展開すると、その和は、動いた呼び出し一つにつき、
+-- - 引数の型が `own` を含む呼び出しをすべて手で展開すると、その和は、そのうち動いたもの一つにつき、
 --   `letIn` 一つと変数一つの値段だけ減る。ほかの命令の回数は変わらない (`expand-steps`)。
 --
 -- 値段 `ω` は何でもよい。一種類の命令だけを 1、ほかを 0 とすれば、その種類の命令の実行回数になる。
@@ -227,15 +227,8 @@ run-steps : (d : HasType Δ u e τ) (ω : Prices) {γ : Env Δ} {ρ : List Val} 
   steps ω e ρ (mem (h ∪ f) s) ≡ cost ω d γ
 run-steps d ω r f hf s hv = costs-tm ω d r .from f s hf hv
 
--- 借りた場所を使う手続きについても、同じことが成り立つ。仮定は `fundamentalCmd` と同じである。
-runCmd-steps : (d : HasCmd Δ u a c τ) (ω : Prices) {x : ⟦ a ⟧} {γ : Env Δ} {ρ : List Val} {p : Addr}
-  {C : Val → Val} → Hole o C → (At p C a x ∗ REnv Δ u γ ρ) h →
-  (f : Heap Val) → Disjoint h f → (s : State) → Valid (h ∪ f) s →
-  stepsCmd ω c (p , o) ρ (mem (h ∪ f) s) ≡ costCmd ω d x γ
-runCmd-steps d ω hC r f hf s hv = costs-cmd ω d hC r .from f s hf hv
-
 -- 引数の型が `own` を含む呼び出しをすべて手で展開すると、機械が払う値段の和は、
--- 動いた呼び出し一つにつき、`letIn` 一つと変数一つの値段だけ減る。ほかの命令の回数は変わらない。
+-- そのうち動いたもの一つにつき、`letIn` 一つと変数一つの値段だけ減る。ほかの命令の回数は変わらない。
 expand-steps : (d : HasType Δ u e τ) (ω : Prices) {γ : Env Δ} {ρ : List Val} → REnv Δ u γ ρ h →
   (f : Heap Val) → Disjoint h f → (s : State) → Valid (h ∪ f) s →
   steps ω (expand d) ρ (mem (h ∪ f) s) + calls d γ · (ω var + ω letIn) ≡
