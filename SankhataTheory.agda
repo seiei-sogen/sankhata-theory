@@ -7,6 +7,7 @@ import SankhataTheory.Cells
 import SankhataTheory.Uniform
 import SankhataTheory.Natural
 import SankhataTheory.Prophecy
+import SankhataTheory.Reborrow
 import SankhataTheory.Heap
 import SankhataTheory.HProp
 import SankhataTheory.Value
@@ -26,3 +27,5 @@ import SankhataTheory.Optimal
 import SankhataTheory.LowerBound
 import SankhataTheory.InPlace
 import SankhataTheory.NotInPlace
+import SankhataTheory.Conservation
+import SankhataTheory.TypePreserving

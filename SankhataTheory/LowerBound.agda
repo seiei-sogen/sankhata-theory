@@ -1,6 +1,6 @@
 -- 確保の回数の下界
 --
--- 項の実行は、所有する領域を、確保した回数より多くは増やさない (`run-size`)。
+-- 項の実行が増やす領域の数は、確保の回数を超えない (`run-size`)。
 -- だから、純粋な値 `v` の表現から始めて `v'` の表現を残す実行は、
 -- 少なくとも `cells τ v' ∸ cells σ v` 回確保する (`lower-bound`、`computes-lower-bound`)。
 -- 確保しない項が計算する純粋な関数は、領域の数を増やさない (`in-place-cells`)。
@@ -64,12 +64,13 @@ a ∉ x ∷ xs = (¬ x ≡ a) × (a ∉ xs)
 -- 計算が、ヒープ `H` と状態 `s` から始めて結果を返したとする。
 -- このとき、確保の回数と同じ長さの並び `xs` がある。
 -- 計算のあとに領域があるアドレスには、始めから領域があったか、そのアドレスが `xs` に現れる。
+-- エラーで止まる計算には、何も課さない。
 Grows : Heap Val → State → Res A → Type
 Grows H s (ok _ (mem H' s')) = Σ[ xs ∈ List Addr ]
   (count s' ≡ length xs + count s) × (∀ a → a ∉ xs → H a ≡ nothing → H' a ≡ nothing)
 Grows _ _ (error _) = Unit
 
--- 計算 `m` は、どのメモリから始めても、確保の回数より多くは領域を増やさない。
+-- 計算 `m` が増やす領域の数は、どのメモリから始めても、確保の回数を超えない。
 -- レコードで包むのは、計算を型検査器が推論できるようにするためである。
 record Bounded (m : M A) : Type where
   field
@@ -155,7 +156,7 @@ bounded-matchAddr (pair _ _) _ = bounded-fail
 bounded-matchAddr (inl _) _ = bounded-fail
 bounded-matchAddr (inr _) _ = bounded-fail
 
--- どの項の実行も、確保の回数より多くは領域を増やさない。項に型が付く必要はない。
+-- どの項の実行でも、増える領域の数は確保の回数を超えない。項に型が付く必要はない。
 run-bounded : (e : Tm) (ρ : List Val) → Bounded (run e ρ)
 
 -- 借りた場所を使う手続きの実行も同じである。
@@ -273,7 +274,7 @@ R-size (inr r) = R-size r
 R-size (own {w = w} {p = p} (sep d pts r)) = size-union d (size-single p w) (R-size r)
 
 -- 領域が `m` 個の断片 `h` から始めて `n` 個の断片 `h'` を残す実行は、少なくとも `n ∸ m` 回確保する。
--- `k` は確保の回数である。フレーム `f` は何でもよい。
+-- `k` は確保の回数である。フレーム `f` は、`h'` と交わらなければ何でもよい。
 run-size : (e : Tm) (ρ : List Val) → Size m h → Size n h' → Disjoint h' f →
   run e ρ (mem (h ∪ f) s) ≡ ok w' (mem (h' ∪ f) s') →
   Σ[ k ∈ ℕ ] (count s' ≡ k + count s) × (n ≤ m + k)
@@ -286,7 +287,8 @@ run-size {h = h} {h' = h'} {f = f} {s = s} e ρ z z' d eq =
   in length xs , c ,
      subst (_ ≤_) (length++ ys xs ∙ cong (_+ length xs) l) (size-≤-length z' cov')
 
--- 確保の回数の下界。項 `e` は、`v` の表現 `h` から始めて、`v'` の表現 `h'` を残すとする。
+-- 確保の回数の下界。`e` の実行は、`v` の表現 `h` から始めて、`v'` の表現 `h'` だけを残すとする。
+-- 状態 `s` が `h` に合っていることは仮定しない。
 lower-bound : ∀ {v v'} (e : Tm) → R σ v w h → run e (w ∷ []) (mem h s) ≡ ok w' (mem h' s') →
   R τ v' w' h' → cells τ v' + count s ≤ cells σ v + count s'
 lower-bound {σ = σ} {w = w} {h = h} {s = s} {w' = w'} {h' = h'} {s' = s'} {τ = τ} {v} {v'}

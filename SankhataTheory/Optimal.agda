@@ -162,7 +162,8 @@ module _ {ρ : Ty} (cp : Copy ρ) {P : Type} {ι : ⟦ ρ ⟧ → P → Word64}
   compile (binop op t₁ t₂) =
     dup cp ⨾ first (compile t₁) ⨾ second (compile t₂) ⨾ code-binop op
 
-  -- 式を並べた値 `y` の値を、空いた領域に入れながら組み立てる。空いた領域は `k` 個余る。
+  -- 機械整数の代わりに式を持つ値 `y` を、式を計算しながら組み立てる。
+  -- `own` の中身は空いた領域に入れる。空いた領域は `k` 個余る。
   pack : (τ : Ty) (y : ⟦ τ ⟧[ Expr P ]) (k : ℕ) →
     Σ[ g ∈ (⟦ Toks (grow τ (shape τ y) k) ⟧ → ⟦ Toks k ⟧) ]
       Code (prod ρ (Toks (grow τ (shape τ y) k))) (prod τ (prod ρ (Toks k)))
