@@ -19,6 +19,7 @@ open import Cubical.Data.Sigma
 open import Cubical.Data.Sum as ⊎ using (_⊎_; inl; inr; discrete⊎)
 open import Cubical.Data.Unit using (Unit; tt; isContrUnit)
 open import Cubical.Relation.Nullary using (¬_; Discrete; yes; no; Discrete→isSet)
+open import SankhataTheory.Lifetimes using (fibre-prop)
 
 -- 関数と呼び出し側のやりとりの型。
 -- 呼び出し側が `I` の値を渡し、関数が `O` の値を返すことを、順に繰り返す。
@@ -120,11 +121,6 @@ private
   hit (turn I O s) dec (i , o , p) r =
     o , subst (λ k → Meet (s i o) k _)
       (sym (Override.but-here (dec i .fst) _ o _)) (hit (s i o) (dec i .snd o .snd) p r)
-
-  -- 集合の上の族の全空間が命題なら、族の値も命題である。
-  fibre-prop : {A : Type} → isSet A → {P : A → Type} → isProp (Σ A P) → (a : A) → isProp (P a)
-  fibre-prop sA {P} h a p q =
-    subst (λ r → PathP (λ i → P (r i)) p q) (sA _ _ _ refl) (cong snd (h (a , p) (a , q)))
 
 -- どの呼び出し側とも矛盾しない条件は、ある関数のグラフである。
 consistent-callee : (s : Signature) → Decided s → {R : Play s → Type} → Consistent s R →

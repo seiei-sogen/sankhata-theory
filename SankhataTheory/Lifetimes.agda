@@ -29,11 +29,10 @@ open import Cubical.Induction.WellFounded using (Acc; acc; WellFounded)
 open import Cubical.Relation.Nullary using (¬_; Dec; Discrete; yes; no; Discrete→isSet)
 open import SankhataTheory.Dependency
 
-private
-  -- 集合の上の族の全空間が命題なら、族の値も命題である。
-  fibre-prop : {A : Type} → isSet A → {P : A → Type} → isProp (Σ A P) → (a : A) → isProp (P a)
-  fibre-prop sA {P} h a p q =
-    subst (λ r → PathP (λ i → P (r i)) p q) (sA _ _ _ refl) (cong snd (h (a , p) (a , q)))
+-- 集合の上の族の全空間が命題なら、族の値も命題である。
+fibre-prop : {A : Type} → isSet A → {P : A → Type} → isProp (Σ A P) → (a : A) → isProp (P a)
+fibre-prop sA {P} h a p q =
+  subst (λ r → PathP (λ i → P (r i)) p q) (sA _ _ _ refl) (cong snd (h (a , p) (a , q)))
 
 module _ {L : Type} (_≤_ : L → L → Type) (I O : L → Type) where
 

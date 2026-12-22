@@ -35,6 +35,7 @@ open import SankhataTheory.Syntax
 open import SankhataTheory.Typing
 open import SankhataTheory.Pure
 open import SankhataTheory.Cells
+open import SankhataTheory.Conservation using (swap-left)
 open import SankhataTheory.Heap
 open import SankhataTheory.Value
 open import SankhataTheory.Allocator
@@ -255,9 +256,6 @@ private
   private variable
     p : Cost
     w w' : Cost × A
-
-  swap-left : (k m n : ℕ) → k + (m + n) ≡ m + (k + n)
-  swap-left k m n = solveℕ!
 
   distribute : (n n' p k k' : ℕ) → n · p + k + (n' · p + k') ≡ (n + n') · p + (k + k')
   distribute n n' p k k' = solveℕ!
