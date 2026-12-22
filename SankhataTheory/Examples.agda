@@ -1,6 +1,6 @@
 -- 例
 --
--- 型の付く例を三つと、型が付かずに機械がメモリエラーを起こす例を二つ置く。
+-- 引き算の値の例を一つ、型の付く項の例を三つ、型が付かずに機械がメモリエラーを起こす例を二つ置く。
 module SankhataTheory.Examples where
 
 open import Cubical.Foundations.Prelude
@@ -18,6 +18,11 @@ open import SankhataTheory.Value
 open import SankhataTheory.Allocator using (bump)
 open import SankhataTheory.Machine word64 bump
 open import SankhataTheory.Adequacy bump
+
+-- 引き算は、第一引数から第二引数を引く。負になるときは 2^64 を足す。
+_ : (eval sub (fromℕ 5) (fromℕ 3) ≡ fromℕ 2) ×
+  (eval sub (fromℕ 3) (fromℕ 5) ≡ fromℕ 18446744073709551614)
+_ = refl , refl
 
 -- 領域を確保して `1` を入れ、その場で `41` に書き換え、解放する。
 -- 古い中身と、解放して取り出した中身を足す。

@@ -49,10 +49,9 @@ cellsEnv (τ ∷ Δ) (true ∷ u) (x , γ) = cells τ x + cellsEnv Δ u γ
 cellsEnv (_ ∷ Δ) (false ∷ u) (_ , γ) = cellsEnv Δ u γ
 cellsEnv _ _ _ = 0
 
--- 数える命令の種類。項と手続きの構文のうち、変数と `letIn` のほかのものである。
--- 変数と `letIn` は、値に名前を付けて使うだけなので、数えない。
+-- 命令の種類。項と手続きの構文の一つ一つが、一種類である。
 data Instr : Type where
-  lit binop pair letPair inl inr case alloc free replace borrow : Instr
+  var lit binop pair letPair inl inr case letIn alloc free replace borrow : Instr
   exchange ret seq onFst onSnd onOwn onSum : Instr
 
 -- 命令の種類ごとの値段。
@@ -65,7 +64,7 @@ cost : Prices → HasType Δ u e τ → Env Δ → ℕ
 -- 借りた場所を使う手続きのコスト。
 costCmd : Prices → HasCmd Δ u a c τ → ⟦ a ⟧ → Env Δ → ℕ
 
-cost ω (var _) _ = 0
+cost ω (var _) _ = ω var
 cost ω (lit _) _ = ω lit
 cost ω (binop _ d₁ d₂) γ = ω binop + (cost ω d₁ γ + cost ω d₂ γ)
 cost ω (pair _ d₁ d₂) γ = ω pair + (cost ω d₁ γ + cost ω d₂ γ)
@@ -75,7 +74,7 @@ cost ω (inl d) γ = ω inl + cost ω d γ
 cost ω (inr d) γ = ω inr + cost ω d γ
 cost ω (case _ d d₁ d₂) γ =
   ω case + (cost ω d γ + ⊎.rec (λ x → cost ω d₁ (x , γ)) (λ y → cost ω d₂ (y , γ)) (denote d γ))
-cost ω (letIn _ d₁ d₂) γ = cost ω d₁ γ + cost ω d₂ (denote d₁ γ , γ)
+cost ω (letIn _ d₁ d₂) γ = ω letIn + (cost ω d₁ γ + cost ω d₂ (denote d₁ γ , γ))
 cost ω (alloc d) γ = ω alloc + cost ω d γ
 cost ω (free d) γ = ω free + cost ω d γ
 cost ω (replace _ d₁ d₂) γ = ω replace + (cost ω d₁ γ + cost ω d₂ γ)

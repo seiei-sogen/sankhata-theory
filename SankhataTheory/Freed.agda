@@ -26,7 +26,7 @@ open import Cubical.Data.Empty as ⊥ using (⊥)
 open import Cubical.Data.List using (List; []; _∷_)
 open import Cubical.Data.Maybe as Maybe using (nothing; just)
 open import Cubical.Data.Nat
-  using (ℕ; zero; suc; _+_; _∸_; +-zero; +-suc; +-comm; inj-m+; discreteℕ)
+  using (ℕ; zero; suc; _+_; _·_; _∸_; +-zero; +-suc; +-comm; inj-m+; discreteℕ)
 open import Cubical.Data.Nat.Order using
   (_≤_; _<_; ≤-refl; ≤-suc; ≤-trans; ≤SumLeft; ≤SumRight; ¬-<-zero; <→≢; <-split; ≤-∸-+-cancel)
 open import Cubical.Data.Sigma using (Σ-syntax; _×_; _,_; snd)
@@ -48,7 +48,7 @@ open import SankhataTheory.Renaming
 open import SankhataTheory.Triple L
 open import SankhataTheory.Adequacy L using (fundamental)
 open import SankhataTheory.LowerBound L
-open import SankhataTheory.Inline using (expand; expand-same)
+open import SankhataTheory.Inline using (expand; expand-same; calls)
 import SankhataTheory.Machine word64 L as Plain
 
 open Allocator L
@@ -343,5 +343,9 @@ expand-frees : (d : HasType Δ u e τ) (γ : Env Δ) (ρ : List Val) →
 expand-frees {Δ = Δ} {u = u} {τ = τ} d γ ρ =
   let (d' , p , q) = expand-same d in
   run-frees d γ ρ ,
-  transport (λ t → TalliedTriple (q onAlloc γ t) (q onFree γ t) (REnv Δ u γ ρ) (run (expand d) ρ)
-    (R τ (p γ t))) (run-frees d' γ ρ)
+  transport (λ t → TalliedTriple ((same (calls d γ) ∙ q onAlloc γ) t)
+    ((same (calls d γ) ∙ q onFree γ) t) (REnv Δ u γ ρ) (run (expand d) ρ) (R τ (p γ t)))
+    (run-frees d' γ ρ)
+  where
+  same : (n : ℕ) {k : ℕ} → k ≡ k + n · 0
+  same n {k} = solveℕ!

@@ -5,14 +5,14 @@
 -- `steps` は、`run` と同じ順に項をたどる関数である。途中の値とメモリは、どれも機械が返したものを使う。
 -- 数えるための機械を別に作ることはしない。
 --
--- 数えるのは、`Instr` に並べた種類の命令である。命令の値段は、機械がその命令を始めるときに払う。
--- 変数と `letIn` は、値に名前を付けて使うだけなので、数えない。
+-- 命令の種類は、項と手続きの構文である (`Instr`)。命令の値段は、機械がその命令を始めるときに払う。
 -- 時間は述べない。命令の値段は種類だけで決まり、値の大きさにもメモリの状態にもよらない。
 --
 -- 項に型が付き、環境がヒープの断片を所有して純粋な値の環境を表し、割り当て器の状態がヒープに
 -- 合っているとする。環境が所有しない断片は、何でもよい。このとき、次のことを示す。
 -- - 機械の実行に沿って数えた値段の和は、型付けの導出の上で数えた `cost` に等しい (`run-steps`)。
--- - 引数の型が `own` を含む呼び出しをすべて手で展開しても、その和は変わらない (`expand-steps`)。
+-- - 引数の型が `own` を含む呼び出しをすべて手で展開すると、その和は、動いた呼び出し一つにつき、
+--   `letIn` 一つと変数一つの値段だけ減る。ほかの命令の回数は変わらない (`expand-steps`)。
 --
 -- 値段 `ω` は何でもよい。一種類の命令だけを 1、ほかを 0 とすれば、その種類の命令の実行回数になる。
 -- 割り当て器 `L` も何でもよい。
@@ -22,7 +22,7 @@ module SankhataTheory.Steps (L : Allocator) where
 
 open import Cubical.Foundations.Prelude
 open import Cubical.Data.List using (List; []; _∷_)
-open import Cubical.Data.Nat using (ℕ; _+_)
+open import Cubical.Data.Nat using (ℕ; _+_; _·_)
 open import Cubical.Data.Sigma using (_×_; _,_)
 open import Cubical.Data.Sum using (inl; inr)
 open import Cubical.Data.Unit using (tt)
@@ -38,7 +38,7 @@ open import SankhataTheory.Machine word64 L
 open import SankhataTheory.Triple L
 open import SankhataTheory.Borrow L
 open import SankhataTheory.Adequacy L using (fundamental; fundamentalCmd; triple-load-at)
-open import SankhataTheory.Inline using (expand; expand-same)
+open import SankhataTheory.Inline using (expand; expand-same; calls)
 
 open Allocator L
 
@@ -83,7 +83,7 @@ steps : Prices → Tm → List Val → Mem → ℕ
 -- 借りた場所を使う手続きを動かす間に機械が始める命令の、値段の和。
 stepsCmd : Prices → Cmd → Place → List Val → Mem → ℕ
 
-steps ω (var _) _ _ = 0
+steps ω (var _) _ _ = ω var
 steps ω (lit _) _ _ = ω lit
 steps ω (binop _ e₁ e₂) ρ μ =
   ω binop + (steps ω e₁ ρ μ + after (run e₁ ρ μ) λ _ → steps ω e₂ ρ)
@@ -97,7 +97,8 @@ steps ω (inr e) ρ μ = ω inr + steps ω e ρ μ
 steps ω (case e e₁ e₂) ρ μ =
   ω case + (steps ω e ρ μ +
     after (run e ρ μ) (ifSum (λ w → steps ω e₁ (w ∷ ρ)) (λ w → steps ω e₂ (w ∷ ρ))))
-steps ω (letIn e₁ e₂) ρ μ = steps ω e₁ ρ μ + after (run e₁ ρ μ) λ w → steps ω e₂ (w ∷ ρ)
+steps ω (letIn e₁ e₂) ρ μ =
+  ω letIn + (steps ω e₁ ρ μ + after (run e₁ ρ μ) λ w → steps ω e₂ (w ∷ ρ))
 steps ω (alloc e) ρ μ = ω alloc + steps ω e ρ μ
 steps ω (free e) ρ μ = ω free + steps ω e ρ μ
 steps ω (replace e₁ e₂) ρ μ =
@@ -184,8 +185,8 @@ private
       (λ { (sep dj (inl q) hE) → costs-tm d₁ (sep dj q hE) }) r)
     ... | inr _ | hm = pay (ω case) (costs-then (REnv-split s) (costs-tm d) hm
       (λ { (sep dj (inr q) hE) → costs-tm d₂ (sep dj q hE) }) r)
-    costs-tm (letIn s d₁ d₂) =
-      costs-then (REnv-split s) (costs-tm d₁) (fundamental d₁ _ _) (costs-tm d₂)
+    costs-tm (letIn s d₁ d₂) r = pay (ω letIn)
+      (costs-then (REnv-split s) (costs-tm d₁) (fundamental d₁ _ _) (costs-tm d₂) r)
     costs-tm (alloc d) r = pay (ω alloc) (costs-tm d r)
     costs-tm (free d) r = pay (ω free) (costs-tm d r)
     costs-tm (replace s d₁ d₂) r = pay (ω replace)
@@ -233,17 +234,20 @@ runCmd-steps : (d : HasCmd Δ u a c τ) (ω : Prices) {x : ⟦ a ⟧} {γ : Env 
   stepsCmd ω c (p , o) ρ (mem (h ∪ f) s) ≡ costCmd ω d x γ
 runCmd-steps d ω hC r f hf s hv = costs-cmd ω d hC r .from f s hf hv
 
--- 引数の型が `own` を含む呼び出しをすべて手で展開しても、機械が払う値段の和は変わらない。
+-- 引数の型が `own` を含む呼び出しをすべて手で展開すると、機械が払う値段の和は、
+-- 動いた呼び出し一つにつき、`letIn` 一つと変数一つの値段だけ減る。ほかの命令の回数は変わらない。
 expand-steps : (d : HasType Δ u e τ) (ω : Prices) {γ : Env Δ} {ρ : List Val} → REnv Δ u γ ρ h →
   (f : Heap Val) → Disjoint h f → (s : State) → Valid (h ∪ f) s →
-  steps ω (expand d) ρ (mem (h ∪ f) s) ≡ steps ω e ρ (mem (h ∪ f) s)
+  steps ω (expand d) ρ (mem (h ∪ f) s) + calls d γ · (ω var + ω letIn) ≡
+    steps ω e ρ (mem (h ∪ f) s)
 expand-steps d ω r f hf s hv =
   let (d' , _ , q) = expand-same d in
-  run-steps d' ω r f hf s hv ∙ q ω _ ∙ sym (run-steps d ω r f hf s hv)
+  cong (_+ _) (run-steps d' ω r f hf s hv) ∙ q ω _ ∙ sym (run-steps d ω r f hf s hv)
 
 -- 型の付いた閉じたプログラムを `init` から始めるときは、ほかに仮定は要らない。
 steps-closed : (d : HasType [] [] e τ) (ω : Prices) →
-  (steps ω e [] init ≡ cost ω d tt) × (steps ω (expand d) [] init ≡ steps ω e [] init)
+  (steps ω e [] init ≡ cost ω d tt) ×
+    (steps ω (expand d) [] init + calls d tt · (ω var + ω letIn) ≡ steps ω e [] init)
 steps-closed d ω =
   run-steps d ω ε ∅ (disjoint-empty-left ∅) start start-valid ,
   expand-steps d ω ε ∅ (disjoint-empty-left ∅) start start-valid
