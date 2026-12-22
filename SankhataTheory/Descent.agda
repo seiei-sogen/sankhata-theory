@@ -14,8 +14,9 @@
 -- (`run-descent`)。
 -- `Renamable L` は、解放したアドレスを再利用する `lifo` でも成り立つ (`Reuse.lifo-renamable`)。
 --
--- 二つの仮定は、どちらも外せない。
+-- 計算についての仮定も、割り当て器についての仮定も、ただ外すことはできない。
 -- 不変でない計算の反例は `NotInvariant` に、不変でない割り当て器の反例は `Reuse` にある。
+-- どちらの仮定も十分条件である。必要だとは示していない。
 open import SankhataTheory.Allocator
 
 module SankhataTheory.Descent (L : Allocator) where
@@ -66,14 +67,14 @@ module _ (E : Renamable L) where
 
   -- 不変な計算が `v` の表現から作る結果は、一つの純粋な値 `y` を表す。
   -- `y` は、入力の表現にも、フレームにも、割り当て器の状態にもよらない。
-  descent-value : {m : Val → M Val} → AddrInvariant m →
-    (∀ v w → Triple (R σ v w) (m w) (λ r → ex λ y → R τ y r)) → (v : ⟦ σ ⟧) →
+  descent-value : {m : Val → M Val} → AddrInvariant m → (v : ⟦ σ ⟧) →
+    (∀ w → Triple (R σ v w) (m w) (λ r → ex λ y → R τ y r)) →
     Σ[ y ∈ ⟦ τ ⟧ ] (∀ w → Triple (R σ v w) (m w) (R τ y))
-  descent-value {σ = σ} {τ = τ} hinv hm v =
+  descent-value {σ = σ} {τ = τ} hinv v hm =
     let (w₀ , h₀ , s₀ , hR₀ , hd₀ , hv₀) = R-exists σ v start-valid
-        (_ , h₀' , _ , e₀ , _ , _ , y , hy) = hm v w₀ .spec h₀ ∅ s₀ hR₀ hd₀ hv₀
+        (_ , h₀' , _ , e₀ , _ , _ , y , hy) = hm w₀ .spec h₀ ∅ s₀ hR₀ hd₀ hv₀
     in y , λ w → triple λ h F s hR hd hv →
-      let (r , h' , s' , e , hd' , hv' , y' , hy') = hm v w .spec h F s hR hd hv
+      let (r , h' , s' , e , hd' , hv' , y' , hy') = hm w .spec h F s hR hd hv
           (β , hb , hw , hl) = R-iso hR hR₀
           linked : Linked β (h ∪ F) (h₀ ∪ ∅)
           linked a b hab = let (c , c₀ , ec , ec₀ , hc) = hl a b hab in
@@ -103,8 +104,8 @@ module _ (E : Renamable L) where
     Σ[ f ∈ (⟦ σ ⟧ → ⟦ τ ⟧) ] (∀ v w → Triple (R σ v w) (m w) (R τ (f v))) ×
       (∀ g → (∀ v w → Triple (R σ v w) (m w) (R τ (g v))) → g ≡ f)
   descent hinv hm =
-    let H = descent-value hinv hm in
-    (λ v → H v .fst) , (λ v → H v .snd) , λ _ hg → descent-unique hg λ v → H v .snd
+    (λ v → descent-value hinv v (hm v) .fst) , (λ v → descent-value hinv v (hm v) .snd) ,
+    λ _ hg → descent-unique hg λ v → descent-value hinv v (hm v) .snd
 
   -- 機械が決める純粋な意味。
   -- 項 `e` の実行が `σ` の表現を `τ` の表現に移すなら、`e` が計算する純粋な関数がちょうど一つある。

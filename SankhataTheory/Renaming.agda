@@ -326,7 +326,8 @@ record Renamable (L : Allocator) : Type₁ where
   field
     -- 割り当て器の二つの状態が、`β` のもとで対応する。
     StateRel : Ren → State → State → Type
-    -- `β` が領域のあるアドレスだけを結ぶなら、ヒープに合う状態は、どの二つも対応する。
+    -- `β` が領域のあるアドレスだけを結び、中身も `β` で移り合うなら、
+    -- ヒープに合う状態は、どの二つも対応する。
     live-rel : ∀ {s₁ s₂} → Valid h₁ s₁ → Valid h₂ s₂ → Linked β h₁ h₂ → StateRel β s₁ s₂
     -- 確保する二つのアドレスの組を足しても、`β` は部分全単射のままである。
     -- 確保したあとの状態も対応する。

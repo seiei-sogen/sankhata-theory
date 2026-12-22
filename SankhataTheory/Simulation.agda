@@ -6,9 +6,10 @@
 -- このとき、どの項の二つの実行も、移り合う環境から始めれば、`Rel` で対応する (`run-rel`)。
 -- 項に型が付く必要はない。
 --
--- 二つの実行を並べる、項についての帰納法は、ここに一つだけある。
+-- アドレスを付け替えて二つの実行を並べる帰納法は、ここに一つだけある。
 -- `Invariance` は、これを、一つの機械を二つのメモリから動かすときに使う。
 -- `Transfer` は、これを、`bump` の機械とほかの割り当て器の機械を並べて動かすときに使う。
+-- 機械整数の代数を取り替えて二つの実行を並べる帰納法は、`Symbolic` にある。
 open import SankhataTheory.Allocator
 
 module SankhataTheory.Simulation (L₁ L₂ : Allocator) where

@@ -98,7 +98,8 @@ addrOf-not-pure (g , H) = addrOf-not-const (g (fromℕ 0) , H (fromℕ 0))
 
 -- `addrOf` は、アドレスの付け替えについて不変でない。
 addrOf-not-addrInvariant : ¬ AddrInvariant addrOf
-addrOf-not-addrInvariant h = addrOf-not-const (descent-value bump-renamable h addrOf-spec (fromℕ 0))
+addrOf-not-addrInvariant h =
+  addrOf-not-const (descent-value bump-renamable h _ (addrOf-spec (fromℕ 0)))
 
 -- どの項の実行も `addrOf` と一致しない。項に型が付くかどうかによらない。
 not-run-addrOf : (e : Tm) → ¬ (∀ w → run e (w ∷ []) ≡ addrOf w)
@@ -153,7 +154,7 @@ freshAddr-not-pure (g , H) = freshAddr-not-const (g (fromℕ 0) , H (fromℕ 0))
 -- `freshAddr` は、アドレスの付け替えについて不変でない。
 freshAddr-not-addrInvariant : ¬ AddrInvariant freshAddr
 freshAddr-not-addrInvariant h =
-  freshAddr-not-const (descent-value bump-renamable h freshAddr-spec (fromℕ 0))
+  freshAddr-not-const (descent-value bump-renamable h _ (freshAddr-spec (fromℕ 0)))
 
 -- 結果がフレームによる計算
 
@@ -270,7 +271,7 @@ anyLive-not-pure (g , H) = anyLive-not-const (g (fromℕ 0) , H (fromℕ 0))
 -- `anyLive` は、アドレスの付け替えについて不変でない。
 anyLive-not-addrInvariant : ¬ AddrInvariant anyLive
 anyLive-not-addrInvariant h =
-  anyLive-not-const (descent-value bump-renamable h anyLive-spec (fromℕ 0))
+  anyLive-not-const (descent-value bump-renamable h _ (anyLive-spec (fromℕ 0)))
 
 -- メモリ全体の付け替えについて不変な計算が、`u64` の表現を `u64` の表現に移すとする。
 -- それでも、純粋な関数を計算するとは限らない。

@@ -8,8 +8,8 @@
 -- 適合性は割り当て器によらないので、型の付いた項は、どちらの機械でも純粋な意味のとおりに動く。
 -- 型の付かない項と、アドレスの付け替えについての不変性では、違いが出る。
 --
--- - `bump` の機械では、解放したアドレスへの操作はエラーになる。
---   `lifo` の機械では、エラーにならずに終わる項がある (`run-useAfterFree-lifo`)。
+-- - 解放したアドレスを使う項 `useAfterFree` は、`bump` の機械ではエラーで止まる。
+--   `lifo` の機械では、エラーにならずに終わる (`run-useAfterFree-lifo`)。
 -- - `lifo` は、アドレスの付け替えについて不変である (`lifo-renamable`)。
 --   だから `lifo` の機械でも、降下が成り立つ (`Descent.descent`、`Descent.run-descent`)。
 --   `σ` の表現を `τ` の表現に移す項は、型が付かなくても、純粋な関数を計算する。
@@ -18,7 +18,9 @@
 --   型の付かない項には、純粋な関数を計算しないものがある (`not-run-descent`)。
 --
 -- だから、降下を壊すのは、再利用そのものではない。
--- `alternate` が解放したアドレスを使うかどうかは、計算から見えない状態で決まる。これが降下を壊す。
+-- `alternate` では、解放したアドレスは、続く二回の確保のうちのどちらかで必ず使い直される。
+-- どちらになるかは、計算から見えない状態で決まる。
+-- だから、解放した領域に書く項がエラーにならず、どの領域に書いたのかだけが、状態によって変わる。
 module SankhataTheory.Reuse where
 
 open import Cubical.Foundations.Prelude
@@ -174,11 +176,15 @@ alternate = recycle false (λ renew → renew) not
 -- `lifo` の機械
 
 import SankhataTheory.Machine word64 lifo as Lifo
+import SankhataTheory.Triple lifo as LifoTriple
+import SankhataTheory.Adequacy lifo as LifoAdequacy
+import SankhataTheory.Descent lifo as LifoDescent
 
 -- `lifo` の二つの状態の対応。
 -- 計算が解放したアドレスは、どちらの並びでも先頭に、同じ順に積まれていて、`β` で結ばれている。
 -- その下にあるアドレスを、計算は知らない。
--- つまり、`β` が結ぶアドレスのすべてに領域があるヒープ `h₁` と `h₂` に、そこから下の状態が合う。
+-- つまり、`β` が結ぶアドレスのすべてに、`β` で移り合う中身の領域があるヒープ `h₁` と `h₂` に、
+-- そこから下の状態が合う。
 data StackRel (β : Ren) (n₁ n₂ : Addr) : List Addr → List Addr → Type where
   rest : ∀ {xs ys} {h₁ h₂ : Heap Val} → Unused h₁ n₁ xs → Unused h₂ n₂ ys → Linked β h₁ h₂ →
     StackRel β n₁ n₂ xs ys
@@ -441,3 +447,37 @@ replaceStale-untypable d =
           (sep-emp⁻ {P = R (own u64) (fromℕ 0) (addr 0)} cell-rep) ∅ (disjoint-empty-right _) 1
           cell-fresh
   in Bump.ok≢error (sym e)
+
+-- `lifo` の機械では、`replaceStale` は、いつも一つ目の領域を書き換える。
+run-replaceStale-lifo : ∀ p H s → Lifo.run replaceStale (addr p ∷ []) (Lifo.mem H s) ≡
+  Lifo.run (replaceLive false) (addr p ∷ []) (Lifo.mem H s)
+run-replaceStale-lifo p H (freeList n xs _ , _) with H p
+... | nothing = refl
+... | just _ with xs
+... | [] with discreteℕ n p
+... | yes _ = refl
+... | no _ with discreteℕ p p
+... | yes _ = refl
+... | no ne = ⊥.rec (ne refl)
+run-replaceStale-lifo p H _ | just _ | x ∷ _ with discreteℕ x p
+... | yes _ = refl
+... | no _ with discreteℕ p p
+... | yes _ = refl
+... | no ne = ⊥.rec (ne refl)
+
+-- だから `replaceStale` は、`lifo` の機械では、`own u64` の表現を、`own u64` の対の表現に移す。
+-- 型の付かない項で、`bump` の機械ではエラーになるので、適合性も `Transfer.run-transfer` も使えない。
+-- 降下から、計算する純粋な関数がちょうど一つあることが分かる。
+replaceStale-lifo : Σ[ f ∈ (⟦ own u64 ⟧ → ⟦ prod (own u64) (own u64) ⟧) ]
+  (∀ v w → LifoTriple.Triple (R (own u64) v w) (Lifo.run replaceStale (w ∷ [])) (R _ (f v))) ×
+  (∀ g → (∀ v w → LifoTriple.Triple (R (own u64) v w) (Lifo.run replaceStale (w ∷ []))
+    (R _ (g v))) → g ≡ f)
+replaceStale-lifo = LifoDescent.run-descent lifo-renamable replaceStale moves
+  where
+  moves : (v : ⟦ own u64 ⟧) (w : Val) → LifoTriple.Triple (R (own u64) v w)
+    (Lifo.run replaceStale (w ∷ [])) (λ r → ex λ y → R (prod (own u64) (own u64)) y r)
+  moves v w .LifoTriple.spec h f s hR@(own {p = p} _) hd hv =
+    let (a , h' , s' , e , hd' , hv' , q , _) =
+          LifoAdequacy.adequacy (replaceLive-typed false) {γ = v , tt} {ρ = addr p ∷ []}
+            (sep-emp⁻ {P = R (own u64) v (addr p)} hR) f hd s hv
+    in a , h' , s' , run-replaceStale-lifo p (h ∪ f) s ∙ e , hd' , hv' , _ , q

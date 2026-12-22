@@ -1,6 +1,6 @@
 -- 機械が決める純粋な意味
 --
--- 表現関係は、機械の値とヒープから純粋な値をただ一つに決める。
+-- 表現関係は、機械の値とヒープから純粋な値をただ一つに決める (`Rep.R-precise`)。
 -- どの環境にも表現がある。
 -- この二つと適合性から、同じ判定の二つの導出は同じ純粋な意味を与える。
 -- 純粋な意味は、導出によらず、機械の実行が決める。
@@ -39,33 +39,6 @@ private variable
   w w' : Val
   h h₁ h₂ f g H : Heap Val
   s s₁ s₂ : State
-
--- 表現関係は精密で、純粋な値について関数的である。
--- 一つのヒープ `H` の部分 `h₁` と `h₂` の上で同じ機械の値 `w` が `v` と `v'` を表すなら、
--- `v ≡ v'` かつ `h₁ ≡ h₂` である。
-R-precise : ∀ {v v'} → R τ v w h₁ → R τ v' w h₂ → h₁ ⊆ H → h₂ ⊆ H → (v ≡ v') × (h₁ ≡ h₂)
-R-precise (u64 ε) (u64 ε) _ _ = refl , refl
-R-precise (prod (sep d r₁ r₂)) (prod (sep d' r₁' r₂')) s s' =
-  let (s₁ , s₂) = union-subset-inv d s
-      (s₁' , s₂') = union-subset-inv d' s'
-      (e₁ , p₁) = R-precise r₁ r₁' s₁ s₁'
-      (e₂ , p₂) = R-precise r₂ r₂' s₂ s₂'
-  in cong₂ _,_ e₁ e₂ , cong₂ _∪_ p₁ p₂
-R-precise (inl r) (inl r') s s' = let (e , p) = R-precise r r' s s' in cong ⊎.inl e , p
-R-precise (inr r) (inr r') s s' = let (e , p) = R-precise r r' s s' in cong ⊎.inr e , p
-R-precise {τ = own a} {H = H} {v' = v'} (own {w = c} {p = p} (sep {h₂ = k} d pts r))
-    (own {w = c'} (sep {h₂ = k'} d' pts r')) s s' =
-  let (s₁ , s₂) = union-subset-inv d s
-      (s₁' , s₂') = union-subset-inv d' s'
-      ec : c ≡ c'
-      ec = just-inj c c'
-        (sym (single-subset-inv {a = p} {w = c} s₁) ∙ single-subset-inv {w = c'} s₁')
-      (e , q) = R-precise r (subst (λ x → R a v' x k') (sym ec) r') s₂ s₂'
-  in e , cong₂ (λ x y → single p x ∪ y) ec q
-
--- 同じ断片の上の同じ機械の値は、ただ一つの純粋な値を表す。
-R-functional : ∀ {v v'} → R τ v w h → R τ v' w h → v ≡ v'
-R-functional {h = h} r r' = R-precise r r' (subset-refl h) (subset-refl h) .fst
 
 -- 同じ計算の二つの停止の結果が表す純粋な値は等しい。
 R-agree : ∀ {v v'} {r : Res Val} → r ≡ ok w (mem (h₁ ∪ f) s₁) → r ≡ ok w' (mem (h₂ ∪ f) s₂) →

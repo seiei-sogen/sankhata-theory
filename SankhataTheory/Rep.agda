@@ -2,16 +2,17 @@
 --
 -- `R τ v w h` は、機械の値 `w` が、ヒープの断片 `h` を所有して、純粋な値 `v : ⟦ τ ⟧` を表すことを言う。
 -- `REnv` はそれを環境に広げる。
+-- 機械の値と断片は、純粋な値をただ一つに決める (`R-precise`、`R-functional`)。
 module SankhataTheory.Rep where
 
 open import Cubical.Foundations.Prelude
 open import Cubical.Data.Bool using (true; false)
 open import Cubical.Data.Empty using (⊥)
 open import Cubical.Data.List using (List; []; _∷_)
-open import Cubical.Data.Maybe using (just)
+open import Cubical.Data.Maybe using (just; just-inj)
 open import Cubical.Data.Nat using (ℕ)
 open import Cubical.Data.Sigma using (Σ-syntax; _×_; _,_; fst; snd)
-open import Cubical.Data.Sum using (inl; inr)
+open import Cubical.Data.Sum as ⊎ using (inl; inr)
 open import SankhataTheory.Syntax
 open import SankhataTheory.Typing
 open import SankhataTheory.Pure
@@ -24,7 +25,7 @@ private variable
   Δ : List Ty
   u u₁ u₂ : Usage
   i : ℕ
-  h : Heap Val
+  h h₁ h₂ H : Heap Val
   w w₁ w₂ : Val
 
 -- 表現関係。
@@ -90,3 +91,30 @@ REnv-var (there {o = true} c x) {ρ = _ ∷ _} (sep dj r₁ r₂) =
   let (w , e , r) = REnv-var x r₂ in w , e , emp-sep {P = R _ _ w} (sep dj (R-copy c r₁) r)
 REnv-var (there {o = false} _ x) {ρ = []} ()
 REnv-var (there {o = false} _ x) {ρ = _ ∷ _} r = REnv-var x r
+
+-- 表現関係は精密で、純粋な値について関数的である。
+-- 一つのヒープ `H` の部分 `h₁` と `h₂` の上で同じ機械の値 `w` が `v` と `v'` を表すなら、
+-- `v ≡ v'` かつ `h₁ ≡ h₂` である。
+R-precise : ∀ {v v'} → R τ v w h₁ → R τ v' w h₂ → h₁ ⊆ H → h₂ ⊆ H → (v ≡ v') × (h₁ ≡ h₂)
+R-precise (u64 ε) (u64 ε) _ _ = refl , refl
+R-precise (prod (sep d r₁ r₂)) (prod (sep d' r₁' r₂')) s s' =
+  let (s₁ , s₂) = union-subset-inv d s
+      (s₁' , s₂') = union-subset-inv d' s'
+      (e₁ , p₁) = R-precise r₁ r₁' s₁ s₁'
+      (e₂ , p₂) = R-precise r₂ r₂' s₂ s₂'
+  in cong₂ _,_ e₁ e₂ , cong₂ _∪_ p₁ p₂
+R-precise (inl r) (inl r') s s' = let (e , p) = R-precise r r' s s' in cong ⊎.inl e , p
+R-precise (inr r) (inr r') s s' = let (e , p) = R-precise r r' s s' in cong ⊎.inr e , p
+R-precise {τ = own a} {H = H} {v' = v'} (own {w = c} {p = p} (sep {h₂ = k} d pts r))
+    (own {w = c'} (sep {h₂ = k'} d' pts r')) s s' =
+  let (s₁ , s₂) = union-subset-inv d s
+      (s₁' , s₂') = union-subset-inv d' s'
+      ec : c ≡ c'
+      ec = just-inj c c'
+        (sym (single-subset-inv {a = p} {w = c} s₁) ∙ single-subset-inv {w = c'} s₁')
+      (e , q) = R-precise r (subst (λ x → R a v' x k') (sym ec) r') s₂ s₂'
+  in e , cong₂ (λ x y → single p x ∪ y) ec q
+
+-- 同じ断片の上の同じ機械の値は、ただ一つの純粋な値を表す。
+R-functional : ∀ {v v'} → R τ v w h → R τ v' w h → v ≡ v'
+R-functional {h = h} r r' = R-precise r r' (subset-refl h) (subset-refl h) .fst

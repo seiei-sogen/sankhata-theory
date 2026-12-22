@@ -4,6 +4,8 @@
 -- 付け替えは、二つのメモリのアドレスの間の部分全単射 `β` である (`Renaming`)。
 -- 次に確保するアドレスは両側で別でよく、`β` が結ばない領域には何も課さない。
 -- `AddrInvariant` は機械の値とメモリだけで述べ、純粋な値も表現関係も使わない。
+-- 割り当て器の状態の対応は、`Renamable` の証拠 `E` が与えるので、不変性の意味は `E` の選び方による。
+-- 降下は、どの `E` についても成り立つ。
 --
 -- 割り当て器 `L` は、付け替えについて不変なら何でもよい (`Renamable`)。
 -- `β` は、計算が進むにつれて広がるだけである。解放したアドレスも `β` に残る。
@@ -20,7 +22,7 @@ open import Cubical.Foundations.Prelude
 open import Cubical.Data.Empty as ⊥ using (⊥*)
 open import Cubical.Data.List using ([]; _∷_)
 open import Cubical.Data.Maybe using (nothing; just)
-open import Cubical.Data.Sigma using (Σ-syntax; _×_; _,_; fst; snd)
+open import Cubical.Data.Sigma using (Σ-syntax; _×_; _,_; fst)
 open import Cubical.Data.Sum as ⊎ using (inl; inr)
 open import Cubical.Data.Unit using (tt; Unit*; tt*)
 open import SankhataTheory.Syntax
@@ -186,7 +188,7 @@ mrel-closed = record
   ; swap-rel = mrel-swap
   }
 
-open Closed mrel-closed public using (run-rel; runCmd-rel)
+open Closed mrel-closed public using (run-rel)
   renaming (matchInt-rel to mrel-matchInt; matchPair-rel to mrel-matchPair;
     matchSum-rel to mrel-matchSum; matchAddr-rel to mrel-matchAddr)
 
