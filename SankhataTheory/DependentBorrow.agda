@@ -17,7 +17,7 @@
 -- `lendable→constant` は、`A` が `Precise` かつ `Represented bump` で、
 -- どの `B x` も `Functional` かつ `Represented bump` かつ `Finite` であることを使う。
 --
--- ここで貸せるというのは、戻した対の第二成分の純粋な値が、貸す前の純粋な値と新しい添字だけで
+-- ここで貸せるというのは、戻した対の第二成分の純粋な値が、貸す前の対の純粋な値と新しい添字だけで
 -- 決まることも含む (`back`)。
 -- 何かの値を表していればよいとする弱い意味 (`WeaklyLendable`) でなら、`B` が添字に依存していても
 -- 貸せることがある (`Padded-weakly-lendable`、`Padded-not-constant`)。
@@ -46,7 +46,7 @@ open import Cubical.Data.Sum using (_⊎_; inl; inr)
 open import Cubical.Data.Unit using (Unit; tt)
 open import Cubical.Relation.Nullary using (¬_)
 open import SankhataTheory.Syntax
-open import SankhataTheory.Typing using (Usage; nil; HasCmd; lit; exchange; onSum)
+open import SankhataTheory.Typing using (Usage; nil; HasCmd; lit; inl; exchange)
 open import SankhataTheory.Pure
 open import SankhataTheory.Cells using (costCmd)
 open import SankhataTheory.Heap
@@ -104,7 +104,7 @@ lend-fst C w₁ w₂ r = sep-mono (λ s → w₁ , s)
 
 -- 添字を貸し、`x` から `x'` に書き換わって返ってくると、対 `(x , y)` のあった場所は、
 -- 対 `(x' , y')` の表現に戻る。第二成分の機械の値 `w₂` は、もとの場所に残る。
--- 第二成分の新しい純粋な値 `y'` を問わない場合は、`B x` の代わりに `Some (B x)` をとる。
+-- 第二成分の純粋な値を、貸す前も戻したあとも問わない場合は、`B x` の代わりに `Some (B x)` をとる。
 Returns : (A : Sem) (B : A .Pure → Sem) → (A ▸ B) .Pure → (A ▸ B) .Pure → Val → Type
 Returns A B (x , y) (x' , y') w₂ = (C : Val → Val) (w₁ : Val) → ∀ {p} →
   p ↦ C (pair w₁ w₂) ∗ (A .Rep x w₁ ∗ B x .Rep y w₂) ⊢
@@ -131,14 +131,14 @@ private
     go (just _) (inl e₁) _ _ = ⊥.rec (¬just≡nothing e₁)
     go (just _) _ (inl e₂) _ = ⊥.rec (¬just≡nothing e₂)
 
-  -- `P` を満たす部分が一つしかなければ、それを取り除いた残りの断片も一つに決まる。
+  -- `P` を満たす部分が一つしかなければ、`P ∗ Q` の断片からそれを取り除いた残りは、`Q` を満たす。
   cancel : (∀ {h₁ h₂ H} → P h₁ → P h₂ → h₁ ⊆ H → h₂ ⊆ H → h₁ ≡ h₂) →
     P h₁ → Disjoint h₁ h₂ → (P ∗ Q) H → H ≡ h₁ ∪ h₂ → Q h₂
   cancel {h₁ = h₁} {h₂ = h₂} {Q = Q} one r d (sep {h₁ = k₁} {h₂ = k₂} d' r' q) e =
     let e₁ = one r' r (subst (k₁ ⊆_) e (subset-union-left k₁ k₂)) (subset-union-left h₁ h₂) in
     subst Q (union-cancel (subst (λ k → Disjoint k k₂) e₁ d') d (cong (_∪ k₂) (sym e₁) ∙ e)) q
 
-  -- 対の第一成分の場所の表現は、ヒープの中に一つしかない。
+  -- `A` が `Precise` なら、対の第一成分の場所の表現は、ヒープの中に一つしかない。
   at-precise : Precise A → ∀ {x x' h₁ h₂ H} → At p (λ w → pair w w₂) A x h₁ →
     At p (λ w → pair w w₂) A x' h₂ → h₁ ⊆ H → h₂ ⊆ H → h₁ ≡ h₂
   at-precise {A = A} {p = p} {w₂ = w₂} pA {x' = x'} (w , sep d pts r) (w' , sep d' pts r') s s' =
@@ -163,7 +163,7 @@ private
 Finite : Sem → Type
 Finite A = ∀ {x w h} → A .Rep x w h → Σ[ n ∈ Addr ] Fresh h n
 
--- 逆に、対 `(x' , y')` に戻るなら、残った第二成分は `B x'` の値 `y'` も表す。
+-- 逆に、冒頭の条件のもとで対 `(x' , y')` に戻るなら、残った第二成分は `B x'` の値 `y'` も表す。
 -- 領域全体を占める場所で、添字を `x` から `x'` に書き換えて返したときの対から、第二成分を取り出す。
 returns-keeps : {B : A .Pure → Sem} → Precise A → Represented bump A → ∀ {x x' y y' w} →
   Finite (B x) → Returns A B (x , y) (x' , y') w → B x .Rep y w ⊢ B x' .Rep y' w
@@ -254,7 +254,7 @@ module _ {B : X → Sem} (fB : ∀ x → Functional (B x)) (rB : ∀ x → Repre
   keep→lens .put-get (x , y) = cong (x ,_) (back-same y)
   keep→lens .put-put (_ , y) x' x'' = cong (x'' ,_) (back-back x' x'' y)
 
--- 添字を貸せるなら、型の族は添字に依存しない。
+-- 冒頭の条件のもとで添字を貸せるなら、型の族は添字に依存しない。
 lendable→constant : {B : A .Pure → Sem} → Precise A → Represented bump A →
   (∀ x → Functional (B x)) → (∀ x → Represented bump (B x)) → (∀ x → Finite (B x)) →
   Lendable A B → Constant B
@@ -278,7 +278,7 @@ lendable→weakly {A = A} {B = B} l .lend C w₁ w₂ (sep d q (sep d' r (_ , s)
     w , sep-mono (λ z → z) (λ { (pair r) → pair (sep-mono (λ z → z) (λ s → _ , s) r) }) t
 
 private
-  -- 弱い意味で貸せるなら、残った第二成分は、そのまま `B x'` の何かの値を表す。
+  -- 対象言語の型の添字を弱い意味で貸せて、`B x` が `Finite` なら、残った第二成分は `B x'` の値を表す。
   weakly-keeps : {B : ⟦ σ ⟧ → Sem} → WeaklyLendable ⌜ σ ⌝ B → ∀ {x x' y w} → Finite (B x) →
     B x .Rep y w ⊢ ex λ y' → B x' .Rep y' w
   weakly-keeps {σ = σ} {B = B} l finite r =
@@ -307,14 +307,6 @@ Array-not-lendable {A = A} l
 Padded : ⟦ sum u64 u64 ⟧ → Sem
 Padded (inl _) = Padding
 Padded (inr _) = ⌜ u64 ⌝
-
-Padded-precise : ∀ x → Precise (Padded x)
-Padded-precise (inl _) = Some-precise {A = ⌜ u64 ⌝} R-precise
-Padded-precise (inr _) = R-precise
-
-Padded-represented : ∀ x → Represented bump (Padded x)
-Padded-represented (inl _) = Some-represented bump (fromℕ 0) (⌜⌝-represented bump u64)
-Padded-represented (inr _) = ⌜⌝-represented bump u64
 
 -- どちらのタグでも、残った機械整数は、もう一方のタグの型の何かの値を表す。
 Padded-weakly-lendable : WeaklyLendable ⌜ sum u64 u64 ⌝ Padded
@@ -377,32 +369,25 @@ private
           e = just-inj w w' (sym (single-subset-inv {a = p} s₁) ∙ single-subset-inv s₁')
       in both r (subst (λ w → R a' v' w k) (sym e) r') s₂ s₂'
 
--- 対象言語の型の族で、どの添字の値の表現も、どの添字についても何かの値の表現であるなら、
--- 型は添字によらず同じである。
-types-constant : {τ : X → Ty} → (∀ {x x' v w} → R (τ x) v w ⊢ ex λ v' → R (τ x') v' w) →
-  ∀ x x' → τ x ≡ τ x'
-types-constant {τ = τ} H x x' = overlap→≡ (τ x) (τ x') λ v →
-  let (_ , h , _ , r , _) = R-exists (τ x) v start-valid
+-- 型 `σ` のどの値の表現も、型 `τ` の何かの値の表現であるなら、二つの型は等しい。
+types-equal : (∀ {v w} → R σ v w ⊢ ex λ v' → R τ v' w) → σ ≡ τ
+types-equal {σ = σ} {τ = τ} H = overlap→≡ σ τ λ v →
+  let (_ , h , _ , r , _) = R-exists σ v start-valid
       (_ , r') = H r
   in both r r' (subset-refl h) (subset-refl h)
 
 -- 添字の型も対象言語の型なら、弱い意味で貸せるだけで、型は添字によらず同じになる。
 types-lendable : {τ : ⟦ σ ⟧ → Ty} → WeaklyLendable ⌜ σ ⌝ (λ x → ⌜ τ x ⌝) → ∀ x x' → τ x ≡ τ x'
-types-lendable {τ = τ} l = types-constant (weakly-keeps {B = λ x → ⌜ τ x ⌝} l R-bounded)
+types-lendable {τ = τ} l _ _ = types-equal (weakly-keeps {B = λ x → ⌜ τ x ⌝} l R-bounded)
 
 -- 機械の上の書き換え
 
--- タグを変えずに、タグの中身を `0` に書き換え、古い中身を返す手続き。
-clearPayload : Cmd
-clearPayload = onSum (exchange (lit (fromℕ 0))) (exchange (lit (fromℕ 0)))
+-- タグを `inl` に、中身を `0` に書き換え、古いタグと中身を返す手続き。
+resetTag : Cmd
+resetTag = exchange (inl (lit (fromℕ 0)))
 
-clearPayload-typed : HasCmd [] [] (sum u64 u64) clearPayload u64
-clearPayload-typed = onSum (exchange (lit nil)) (exchange (lit nil))
-
--- `clearPayload` を添字に使ったあとの、対の純粋な値。第二成分は変わらない。
-cleared : (⌜ sum u64 u64 ⌝ ▸ MaybeBoxed) .Pure → (⌜ sum u64 u64 ⌝ ▸ MaybeBoxed) .Pure
-cleared (inl _ , y) = inl (fromℕ 0) , y
-cleared (inr _ , y) = inr (fromℕ 0) , y
+resetTag-typed : HasCmd [] [] (sum u64 u64) resetTag (sum u64 u64)
+resetTag-typed = exchange (inl (lit nil))
 
 -- 機械の計算についての主張。割り当て器 `L` は何でもよい。
 module _ (L : Allocator) where
@@ -433,17 +418,15 @@ module _ (L : Allocator) where
       (λ _ → sep-mono (λ g → g y' k) (λ q → q))
       .spec h f s (sep dj (sep dj' z r) hE)
 
-  -- `MaybeBoxed` はタグに依存する。それでも、タグを変えない `clearPayload` に添字を貸すと、対に戻る。
+  -- タグが `inr` のとき、`Padded` の添字を `resetTag` に貸すと、第二成分の値を忘れた対に戻る。
   -- 確保は一度もしない。
-  MaybeBoxed-rewrite : (v : (⌜ sum u64 u64 ⌝ ▸ MaybeBoxed) .Pure) (p : Addr) →
-    CountedTriple 0 (At p (λ w → w) (⌜ sum u64 u64 ⌝ ▸ MaybeBoxed) v ∗ emp)
-      (runCmd (onFst clearPayload) (p , []) [])
-      (λ r → At p (λ w → w) (⌜ sum u64 u64 ⌝ ▸ MaybeBoxed) (cleared v) ∗
-        R u64 (act clearPayload-typed (v .fst) tt .snd) r)
-  MaybeBoxed-rewrite (inl _ , _) p =
-    rewrite-index {B = MaybeBoxed} clearPayload-typed _ tt [] (λ r → r) p (λ w → w) hole-root
-  MaybeBoxed-rewrite (inr _ , _) p =
-    rewrite-index {B = MaybeBoxed} clearPayload-typed _ tt [] (λ r → r) p (λ w → w) hole-root
+  Padded-rewrite : ∀ {n y} (p : Addr) →
+    CountedTriple 0 (At p (λ w → w) (⌜ sum u64 u64 ⌝ ▸ Padded) (inr n , y) ∗ emp)
+      (runCmd (onFst resetTag) (p , []) [])
+      (λ r → At p (λ w → w) (⌜ sum u64 u64 ⌝ ▸ Padded) (inl (fromℕ 0) , tt) ∗
+        R (sum u64 u64) (inr n) r)
+  Padded-rewrite p =
+    rewrite-index {B = Padded} resetTag-typed _ tt [] (λ r → _ , r) p (λ w → w) hole-root
 
   -- 場所にある値を、その場で、ほかの値と取り替える。型は違ってもよい。
   -- 古い値が、もとの純粋な値を表して返る。

@@ -17,9 +17,8 @@
 -- 出力の型が入力の純粋な値に依存する計算でも、計算する純粋な関数は、あれば一つしかない
 -- (`dependent-unique`)。
 -- 使うのは、出力の表現が純粋な値をただ一つに決めること (`Functional`) と、
--- 入力のどの純粋な値にも表現があること (`Represented`) である。
--- 入力の型が `Ty` で、出力の型が `Ty` の族なら、`Descent` と同じ仮定から、その関数があることも言える
--- (`dependent-descent`)。
+-- 入力のどの純粋な値の表現も、何もないところから作れること (`Represented`) である。
+-- 入力の型が `Ty` で、出力の型が `Ty` の族なら、その関数があることも言える (`Descent` の `descent`)。
 --
 -- 成分が `Functional` でも、対が `Functional` とは限らない。依存しない対でも同じである
 -- (`Presence-pair-not-functional`)。
@@ -45,7 +44,6 @@ open import SankhataTheory.HProp hiding (⌜_⌝)
 open import SankhataTheory.Value
 open import SankhataTheory.Rep
 open import SankhataTheory.Allocator
-open import SankhataTheory.Renaming using (Renamable)
 
 -- 意味としての型。純粋な値の型と、その表現関係の組である。
 record Sem : Type₁ where
@@ -150,20 +148,10 @@ precise→functional pA {h = h} r r' = pA r r' (subset-refl h) (subset-refl h) .
     J (λ x' e → ∀ {y'} → B x .Rep y w h₁ → B x' .Rep y' w h₂ →
       h₁ ⊆ H → h₂ ⊆ H → PathP (λ i → B (e i) .Pure) y y' × (h₁ ≡ h₂)) (pB x)
 
-Some-precise : Precise A → Precise (Some A)
-Some-precise pA (_ , r) (_ , r') s s' = refl , pA r r' s s' .snd
-
-Vec-precise : Precise A → (n : ℕ) → Precise (Vec A n)
-Vec-precise pA zero = Some-precise {A = ⌜ u64 ⌝} R-precise
-Vec-precise pA (suc n) = ▸-precise pA λ _ → Vec-precise pA n
-
-Array-precise : Precise A → Precise (Array A)
-Array-precise pA = ▸-precise R-precise λ n → Vec-precise pA (toℕ n)
-
--- 領域を持つかどうかだけで純粋な値が決まる型。機械の値は、領域のアドレスを持たない。
+-- 領域を持つかどうかだけで純粋な値が決まる型。機械の値は何でもよい。
 Presence : Sem
 Presence .Pure = Bool
-Presence .Rep true w = ex λ p → p ↦ w
+Presence .Rep true _ = ex λ p → ex λ w → p ↦ w
 Presence .Rep false _ = emp
 
 private
@@ -178,14 +166,14 @@ private
 Presence-functional : Functional Presence
 Presence-functional {true} {true} _ _ = refl
 Presence-functional {false} {false} _ _ = refl
-Presence-functional {true} {false} (_ , q) e = ⊥.rec (cell≢emp q e)
-Presence-functional {false} {true} e (_ , q) = ⊥.rec (cell≢emp q e)
+Presence-functional {true} {false} (_ , _ , q) e = ⊥.rec (cell≢emp q e)
+Presence-functional {false} {true} e (_ , _ , q) = ⊥.rec (cell≢emp q e)
 
 -- 領域が一つだけある断片は、どちらの成分のものとも読める。
 Presence-pair-not-functional : ¬ Functional (Presence ▸ λ _ → Presence)
 Presence-pair-not-functional f = true≢false (cong fst (f {x = true , false} {x' = false , true}
-  (pair {w₁ = w} {w₂ = w} (sep-emp⁻ {P = Presence .Rep true w} (0 , pts)))
-  (pair (emp-sep⁻ (0 , pts)))))
+  (pair {w₁ = w} {w₂ = w} (sep-emp⁻ {P = Presence .Rep true w} (0 , w , pts)))
+  (pair (emp-sep⁻ (0 , w , pts)))))
   where
   w = int (fromℕ 0)
 
@@ -197,7 +185,6 @@ module _ (L : Allocator) where
   open import SankhataTheory.Triple L
   open import SankhataTheory.Adequacy L using (triple-free-own)
   open import SankhataTheory.Symbolic L using (layout; layout-triple)
-  open import SankhataTheory.Descent L using (descent-value)
   open M using (_>>=_)
 
   private variable
@@ -256,36 +243,20 @@ module _ (L : Allocator) where
   ⌜⌝-represented : (τ : Ty) → Represented ⌜ τ ⌝
   ⌜⌝-represented τ v = layout word64 τ v , cells τ v , layout-triple τ v
 
-  -- 成分のどの純粋な値にも表現があれば、依存する対のどの純粋な値にも表現がある。
+  -- 成分がどれも `Represented` なら、依存する対も `Represented` である。
   ▸-represented : {B : A .Pure → Sem} → Represented A → (∀ x → Represented (B x)) →
     Represented (A ▸ B)
   ▸-represented {A = A} {B = B} rA rB (x , y) =
     _ , _ , triple-pair {A = A} {B = B} emp-sep⁻ (rA x .snd .snd) (rB x y .snd .snd)
 
-  Some-represented : A .Pure → Represented A → Represented (Some A)
-  Some-represented x rA _ =
-    let (m , k , t) = rA x in m , k , triple-conseq (λ e → e) t λ _ r → x , r
-
-  Vec-represented : Represented A → (n : ℕ) → Represented (Vec A n)
-  Vec-represented rA zero = Some-represented (fromℕ 0) (⌜⌝-represented u64)
-  Vec-represented rA (suc n) = ▸-represented rA λ _ → Vec-represented rA n
-
-  Array-represented : Represented A → Represented (Array A)
-  Array-represented rA = ▸-represented (⌜⌝-represented u64) λ n → Vec-represented rA (toℕ n)
-
-  Presence-represented : Represented Presence
-  Presence-represented true =
-    _ , 1 , triple-then (triple-alloc (int (fromℕ 0))) λ p → triple-pure λ q → p , q
-  Presence-represented false = M.pure (int (fromℕ 0)) , 0 , triple-pure (λ e → e)
-
-  -- 割り当て器の状態がフレーム `f` に合っていれば、表現を `f` と交わらないところに置ける。
+  -- `A` が `Represented` で、割り当て器の状態がフレーム `f` に合えば、表現を `f` と交わらずに置ける。
   place : Represented A → (x : A .Pure) → ∀ {f s} → Valid f s →
     Σ[ w ∈ Val ] Σ[ h ∈ Heap Val ] Σ[ s' ∈ State ] A .Rep x w h × Disjoint h f × Valid (h ∪ f) s'
   place rA x {f} {s} hv =
     let (w , h , s' , _ , d , hv' , r , _) = rA x .snd .snd .spec ∅ f s ε (disjoint-empty-left f) hv
     in w , h , s' , r , d , hv'
 
-  -- 同じ計算が計算する二つの純粋な関数は等しい。出力の型は、入力の純粋な値に依存してよい。
+  -- `A` が `Represented` で、どの `B x` も `Functional` なら、同じ計算が計算する純粋な関数は等しい。
   dependent-unique : {B : A .Pure → Sem} → Represented A → (∀ x → Functional (B x)) →
     {m : Val → M Val} {f g : (x : A .Pure) → B x .Pure} →
     (∀ x w → Triple (A .Rep x w) (m w) (B x .Rep (f x))) →
@@ -297,22 +268,3 @@ module _ (L : Allocator) where
         e = sym e₂ ∙ e₁
     in fB x r₁ (subst2 (B x .Rep (g x)) (ok-inj-val e)
          (sym (union-empty h₂) ∙ cong heap (ok-inj-mem e) ∙ union-empty h₁) r₂)
-
-  module _ (E : Renamable L) where
-
-    open import SankhataTheory.Invariance L E using (AddrInvariant)
-
-    -- 降下も、出力の型が入力の純粋な値に依存する場合に成り立つ。
-    -- 不変な計算が、`σ` のどの値 `v` の表現も `τ v` の表現に移すなら、
-    -- それが計算する純粋な関数がちょうど一つある。
-    dependent-descent : {τ : ⟦ σ ⟧ → Ty} {m : Val → M Val} → AddrInvariant m →
-      (∀ v w → Triple (R σ v w) (m w) (λ r → ex λ y → R (τ v) y r)) →
-      Σ[ f ∈ ((v : ⟦ σ ⟧) → ⟦ τ v ⟧) ] (∀ v w → Triple (R σ v w) (m w) (R (τ v) (f v))) ×
-        (∀ g → (∀ v w → Triple (R σ v w) (m w) (R (τ v) (g v))) → g ≡ f)
-    dependent-descent {σ = σ} {τ = τ} {m = m} hinv hm =
-      (λ v → value v .fst) , (λ v → value v .snd) ,
-      λ _ hg → dependent-unique {A = ⌜ σ ⌝} {B = λ v → ⌜ τ v ⌝} (⌜⌝-represented σ)
-        (λ v → precise→functional {A = ⌜ τ v ⌝} R-precise) hg λ v → value v .snd
-      where
-      value : (v : ⟦ σ ⟧) → Σ[ y ∈ ⟦ τ v ⟧ ] (∀ w → Triple (R σ v w) (m w) (R (τ v) y))
-      value v = descent-value E hinv v (hm v)

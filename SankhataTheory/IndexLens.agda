@@ -6,8 +6,8 @@
 --
 -- `X` と `B x` が集合なら、このレンズがあるのは、どの `B x` とも同値な一つの型 `K` があるとき、
 -- そのときに限る (`lens→fixed`、`fixed→lens`)。
--- Capriotti ほか (2021) の高次のレンズについては、`get` のファイバーがどれも同値になること (補題 65) と、
--- 依存する対の `fst` のレンズがない例 (補題 50) が知られている。
+-- 三つの法則のレンズを持つ集合が、残りの型と `get` の行き先の積と同値になること (補題 17) と、
+-- 依存する対の `fst` のレンズがない例 (補題 50) は、Capriotti ほか (2021) で知られている。
 module SankhataTheory.IndexLens where
 
 open import Cubical.Foundations.Prelude
