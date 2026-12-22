@@ -55,3 +55,4 @@ import SankhataTheory.DependentBorrow
 import SankhataTheory.Inline
 import SankhataTheory.Steps
 import SankhataTheory.Freed
+import SankhataTheory.Credits
