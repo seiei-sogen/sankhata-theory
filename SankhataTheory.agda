@@ -28,6 +28,7 @@ import SankhataTheory.Coherence
 import SankhataTheory.Examples
 import SankhataTheory.Renaming
 import SankhataTheory.Simulation
+import SankhataTheory.NoReuse
 import SankhataTheory.Invariance
 import SankhataTheory.Descent
 import SankhataTheory.NotInvariant
