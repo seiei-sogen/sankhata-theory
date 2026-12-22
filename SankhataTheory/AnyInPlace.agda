@@ -8,7 +8,8 @@
 -- 足場の項については、これに、形ごとに一様であるという条件が加わる (`InPlace`)。
 -- その差は、項が機械整数の値で分岐できないことから来る。
 --
--- 割り当て器は、解放したアドレスを再利用しない `bump` とする。
+-- 割り当て器は、解放したアドレスを再利用しない `bump` とする。`bump` では、回数が次のアドレスを兼ねる。
+-- 回数を別に覚える割り当て器では、成り立たない (`NotInPlace.box-uncounted`)。
 module SankhataTheory.AnyInPlace where
 
 open import Cubical.Foundations.Prelude
