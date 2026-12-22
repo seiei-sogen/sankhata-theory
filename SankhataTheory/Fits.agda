@@ -56,11 +56,11 @@ tally≥ n k = indicator (≤Dec n k)
 atLeast : ℕ → (τ : Ty) → ⟦ τ ⟧[ N ] → ℕ
 atLeast n = weight λ a → tally≥ n (size a)
 
-private
-  tally≥-mono : (n : ℕ) {j k : ℕ} → j ≤ k → tally≥ n j ≤ tally≥ n k
-  tally≥-mono n {j} {k} p with ≤Dec n j
-  ... | yes q = indicator-yes (≤Dec n k) (≤-trans q p)
-  ... | no _ = zero-≤
+-- `tally≥ n` は単調である。
+tally≥-mono : (n : ℕ) {j k : ℕ} → j ≤ k → tally≥ n j ≤ tally≥ n k
+tally≥-mono n {j} {k} p with ≤Dec n j
+... | yes q = indicator-yes (≤Dec n k) (≤-trans q p)
+... | no _ = zero-≤
 
 -- 新しい中身が古い中身より大きくならない導出が、純粋な関数 `f` を計算し、どの入力でも確保しない。
 FitsInPlace : (B : Type) (σ τ : Ty) → (⟦ σ ⟧ → ⟦ τ ⟧) → Type

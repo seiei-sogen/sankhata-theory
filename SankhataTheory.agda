@@ -44,9 +44,11 @@ import SankhataTheory.AnyInPlace
 import SankhataTheory.NotInPlace
 import SankhataTheory.Conservation
 import SankhataTheory.TypePreserving
+import SankhataTheory.Capacity
 import SankhataTheory.ClassInPlace
 import SankhataTheory.Sized
 import SankhataTheory.Fits
+import SankhataTheory.Rooms
 import SankhataTheory.Dependent
 import SankhataTheory.IndexLens
 import SankhataTheory.DependentBorrow
