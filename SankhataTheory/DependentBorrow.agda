@@ -48,7 +48,7 @@ open import Cubical.Relation.Nullary using (¬_)
 open import SankhataTheory.Syntax
 open import SankhataTheory.Typing using (Usage; nil; HasCmd; lit; inl; exchange)
 open import SankhataTheory.Pure
-open import SankhataTheory.Cells using (costCmd)
+open import SankhataTheory.Cells using (allocsCmd)
 open import SankhataTheory.Heap
 open import SankhataTheory.HProp hiding (⌜_⌝)
 open import SankhataTheory.Value
@@ -405,7 +405,7 @@ module _ (L : Allocator) where
   rewrite-index : {B : ⟦ a ⟧ → Sem} (d : HasCmd Δ u a c τ) (x : ⟦ a ⟧) (γ : Env Δ) (ρ : List Val) →
     ∀ {y y'} → (∀ {w} → B x .Rep y w ⊢ B (act d x γ .fst) .Rep y' w) →
     (p : Addr) (C : Val → Val) → Hole o C →
-    CountedTriple (costCmd 1 0 d x γ) (At p C (⌜ a ⌝ ▸ B) (x , y) ∗ REnv Δ u γ ρ)
+    CountedTriple (allocsCmd d x γ) (At p C (⌜ a ⌝ ▸ B) (x , y) ∗ REnv Δ u γ ρ)
       (runCmd (onFst c) (p , o) ρ)
       (λ r → At p C (⌜ a ⌝ ▸ B) (act d x γ .fst , y') ∗ R τ (act d x γ .snd) r)
   rewrite-index {a = a} {B = B} d x γ ρ {y} {y'} k p C hC

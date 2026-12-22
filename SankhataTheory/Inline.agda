@@ -4,10 +4,10 @@
 -- 呼び出しを手で展開した項 `inline e₁ e₂` は、`e₂` の変数 `0` に `e₁` を置いたものである。
 -- 値に名前を付けるほかの構文 (`letPair`、`case`、`seq`) は、展開しない。
 --
--- 引数の型が `own` を含むなら、展開しても、純粋な意味も、確保と解放の回数も変わらない
--- (`inline-same`)。
+-- 引数の型が `own` を含むなら、展開しても、純粋な意味も、どの種類の命令の回数も変わらない
+-- (`inline-same`)。命令に数えないのは、変数と `letIn` だけである。
 -- プログラムの中のそのような呼び出しを、内側から順にすべて展開しても、変わらない (`expand-same`)。
--- 数えるのは合計である。引数を動かす時点が変わるので、同時に使う領域の数の最大は変わりうる。
+-- 回数は、型付けの導出の上で数えた合計である (`cost`)。引数を動かす時点が変わるので、同時に使う領域の数の最大は変わりうる。
 --
 -- 機械の上では、適合性が呼び出しに与える三つ組を、展開した項も満たす (`run-inline`)。
 -- 割り当て器は何でもよい。確保の順が入れ替わるので、返すアドレスまで同じとは限らない。
@@ -227,29 +227,29 @@ used-once : ¬ Copy σ → (d : HasType (σ ∷ Δ) (true ∷ u) e τ) (γ : Env
 used-once = uses-owned 0
 
 private
-  -- コスト。確保一回の値段と解放一回の値段から決まる。
+  -- コスト。命令の種類ごとの値段から決まる。
   Cost : Type
-  Cost = ℕ → ℕ → ℕ
+  Cost = Prices → ℕ
 
   none : Cost
-  none _ _ = 0
+  none _ = 0
 
   _⊕_ : Cost → Cost → Cost
-  (l ⊕ l') α φ = l α φ + l' α φ
+  (l ⊕ l') ω = l ω + l' ω
 
   -- 導出を動かしたときの、コストと純粋な値の組。
   measure : HasType Δ u e τ → Env Δ → Cost × ⟦ τ ⟧
-  measure d γ = (λ α φ → cost α φ d γ) , denote d γ
+  measure d γ = (λ ω → cost ω d γ) , denote d γ
 
   measureCmd : HasCmd Δ u a c τ → ⟦ a ⟧ → Env Δ → Cost × (⟦ a ⟧ × ⟦ τ ⟧)
-  measureCmd c x γ = (λ α φ → costCmd α φ c x γ) , act c x γ
+  measureCmd c x γ = (λ ω → costCmd ω c x γ) , act c x γ
 
   -- `w'` の値は `w` の値に等しく、`w'` のコストは `w` のコストに `p` を `n` 回足したものである。
   record Extra (p : Cost) (n : ℕ) (w' w : Cost × A) : Type where
     constructor extra
     field
       value : w' .snd ≡ w .snd
-      count : ∀ α φ → w' .fst α φ ≡ n · p α φ + w .fst α φ
+      count : ∀ ω → w' .fst ω ≡ n · p ω + w .fst ω
 
   open Extra
 
@@ -260,11 +260,16 @@ private
   distribute : (n n' p k k' : ℕ) → n · p + k + (n' · p + k') ≡ (n + n') · p + (k + k')
   distribute n n' p k k' = solveℕ!
 
-  -- コスト `l` を足し、値に `h` を当てる。
-  andAlso : (l : Cost) (h : A → B) → Extra p n w' w →
-    Extra p n (l ⊕ w' .fst , h (w' .snd)) (l ⊕ w .fst , h (w .snd))
-  andAlso {p = p} {n = n} l h q = extra (cong h (q .value))
-    λ α φ → cong (l α φ +_) (q .count α φ) ∙ swap-left (l α φ) (n · p α φ) _
+  -- 命令 `i` を一つ動かし、値に `h` を当てる。
+  andAlso : (i : Instr) (h : A → B) → Extra p n w' w →
+    Extra p n ((λ ω → ω i + w' .fst ω) , h (w' .snd)) ((λ ω → ω i + w .fst ω) , h (w .snd))
+  andAlso {p = p} {n = n} i h q = extra (cong h (q .value))
+    λ ω → cong (ω i +_) (q .count ω) ∙ swap-left (ω i) (n · p ω) _
+
+  -- 命令 `i` を一つ動かす。値は変えない。
+  tick : (i : Instr) → Extra p n w' w →
+    Extra p n ((λ ω → ω i + w' .fst ω) , w' .snd) ((λ ω → ω i + w .fst ω) , w .snd)
+  tick i = andAlso i λ v → v
 
   -- 二つの計算を順に動かす。二つ目の計算は、一つ目の値で決まる。
   andThen : {f' f : A → Cost × B} {n' : A → ℕ} (h : A → B → C) →
@@ -273,17 +278,17 @@ private
       (w .fst ⊕ f (w .snd) .fst , h (w .snd) (f (w .snd) .snd))
   andThen {p = p} {n = n} {f = f} {n' = n'} h q r = extra
     (cong₂ h (q .value) (r _ .value ∙ cong (λ x → f x .snd) (q .value)))
-    λ α φ → cong₂ _+_ (q .count α φ)
-        (r _ .count α φ ∙ cong (λ x → n' x · p α φ + f x .fst α φ) (q .value)) ∙
-      distribute n (n' _) (p α φ) _ _
+    λ ω → cong₂ _+_ (q .count ω)
+        (r _ .count ω ∙ cong (λ x → n' x · p ω + f x .fst ω) (q .value)) ∙
+      distribute n (n' _) (p ω) _ _
 
   -- 和の値で分岐する。
   branch : {f' f : A → Cost × C} {g' g : B → Cost × C} {n : A → ℕ} {n' : B → ℕ} →
     (∀ x → Extra p (n x) (f' x) (f x)) → (∀ y → Extra p (n' y) (g' y) (g y)) → (v : A ⊎ B) →
     Extra p (⊎.rec n n' v)
-      ((λ α φ → ⊎.rec (λ x → f' x .fst α φ) (λ y → g' y .fst α φ) v) ,
+      ((λ ω → ⊎.rec (λ x → f' x .fst ω) (λ y → g' y .fst ω) v) ,
         ⊎.rec (λ x → f' x .snd) (λ y → g' y .snd) v)
-      ((λ α φ → ⊎.rec (λ x → f x .fst α φ) (λ y → g y .fst α φ) v) ,
+      ((λ ω → ⊎.rec (λ x → f x .fst ω) (λ y → g y .fst ω) v) ,
         ⊎.rec (λ x → f x .snd) (λ y → g y .snd) v)
   branch q _ (inl x) = q x
   branch _ r (inr y) = r y
@@ -341,69 +346,70 @@ private
       Σ[ d' ∈ HasCmd Δ' u' a (substituteCmd θ k c) τ ]
         (∀ x γ → Extra (π γ) (usesCmd k d x (g γ)) (measureCmd d' x γ) (measureCmd d x (g γ)))
     typed r (var x) = leaf r x
-    typed r (lit d) = lit (discard r d) , λ _ → extra refl λ _ _ → refl
+    typed r (lit d) = lit (discard r d) , λ _ → extra refl λ _ → refl
     typed r (binop {op = op} s d₁ d₂) =
       let (halves s' r₁ r₂) = halve r s
           (d₁' , p) = typed r₁ d₁
           (d₂' , q) = typed r₂ d₂
-      in binop s' d₁' d₂' , λ γ → andThen (eval op) (p γ) λ _ → q γ
+      in binop s' d₁' d₂' , λ γ → tick binop (andThen (eval op) (p γ) λ _ → q γ)
     typed r (pair s d₁ d₂) =
       let (halves s' r₁ r₂) = halve r s
           (d₁' , p) = typed r₁ d₁
           (d₂' , q) = typed r₂ d₂
-      in pair s' d₁' d₂' , λ γ → andThen _,_ (p γ) λ _ → q γ
+      in pair s' d₁' d₂' , λ γ → tick pair (andThen _,_ (p γ) λ _ → q γ)
     typed r (letPair s d₁ d₂) =
       let (halves s' r₁ r₂) = halve r s
           (d₁' , p) = typed r₁ d₁
           (d₂' , q) = typed (bind (bind r₂)) d₂
-      in letPair s' d₁' d₂' , λ γ → andThen (λ _ v → v) (p γ) λ (x , y) → q (y , x , γ)
-    typed r (inl d) = let (d' , p) = typed r d in inl d' , λ γ → andAlso none inl (p γ)
-    typed r (inr d) = let (d' , p) = typed r d in inr d' , λ γ → andAlso none inr (p γ)
+      in letPair s' d₁' d₂' , λ γ →
+        tick letPair (andThen (λ _ v → v) (p γ) λ (x , y) → q (y , x , γ))
+    typed r (inl d) = let (d' , p) = typed r d in inl d' , λ γ → andAlso inl inl (p γ)
+    typed r (inr d) = let (d' , p) = typed r d in inr d' , λ γ → andAlso inr inr (p γ)
     typed r (case s d d₁ d₂) =
       let (halves s' r₁ r₂) = halve r s
           (d' , p) = typed r₁ d
           (d₁' , q₁) = typed (bind r₂) d₁
           (d₂' , q₂) = typed (bind r₂) d₂
       in case s' d' d₁' d₂' , λ γ →
-        andThen (λ _ v → v) (p γ) (branch (λ x → q₁ (x , γ)) λ y → q₂ (y , γ))
+        tick case (andThen (λ _ v → v) (p γ) (branch (λ x → q₁ (x , γ)) λ y → q₂ (y , γ)))
     typed r (letIn s d₁ d₂) =
       let (halves s' r₁ r₂) = halve r s
           (d₁' , p) = typed r₁ d₁
           (d₂' , q) = typed (bind r₂) d₂
       in letIn s' d₁' d₂' , λ γ → andThen (λ _ v → v) (p γ) λ x → q (x , γ)
     typed r (alloc d) =
-      let (d' , p) = typed r d in alloc d' , λ γ → andAlso (λ α _ → α) (λ v → v) (p γ)
+      let (d' , p) = typed r d in alloc d' , λ γ → tick alloc (p γ)
     typed r (free d) =
-      let (d' , p) = typed r d in free d' , λ γ → andAlso (λ _ φ → φ) (λ v → v) (p γ)
+      let (d' , p) = typed r d in free d' , λ γ → tick free (p γ)
     typed r (replace s d₁ d₂) =
       let (halves s' r₁ r₂) = halve r s
           (d₁' , p) = typed r₁ d₁
           (d₂' , q) = typed r₂ d₂
-      in replace s' d₁' d₂' , λ γ → andThen (λ x y → y , x) (p γ) λ _ → q γ
+      in replace s' d₁' d₂' , λ γ → tick replace (andThen (λ x y → y , x) (p γ) λ _ → q γ)
     typed r (borrow s d c) =
       let (halves s' r₁ r₂) = halve r s
           (d' , p) = typed r₁ d
           (c' , q) = typedCmd r₂ c
-      in borrow s' d' c' , λ γ → andThen (λ _ v → v) (p γ) λ x → q x γ
+      in borrow s' d' c' , λ γ → tick borrow (andThen (λ _ v → v) (p γ) λ x → q x γ)
     typedCmd r (exchange d) =
-      let (d' , p) = typed r d in exchange d' , λ x γ → andAlso none (_, x) (p γ)
-    typedCmd r (ret d) = let (d' , p) = typed r d in ret d' , λ x γ → andAlso none (x ,_) (p γ)
+      let (d' , p) = typed r d in exchange d' , λ x γ → andAlso exchange (_, x) (p γ)
+    typedCmd r (ret d) = let (d' , p) = typed r d in ret d' , λ x γ → andAlso ret (x ,_) (p γ)
     typedCmd r (seq s c₁ c₂) =
       let (halves s' r₁ r₂) = halve r s
           (c₁' , p) = typedCmd r₁ c₁
           (c₂' , q) = typedCmd (bind r₂) c₂
-      in seq s' c₁' c₂' , λ x γ → andThen (λ _ v → v) (p x γ) λ (y , v) → q y (v , γ)
+      in seq s' c₁' c₂' , λ x γ → tick seq (andThen (λ _ v → v) (p x γ) λ (y , v) → q y (v , γ))
     typedCmd r (onFst c) = let (c' , p) = typedCmd r c in
-      onFst c' , λ (x , y) γ → andAlso none (λ (x , v) → (x , y) , v) (p x γ)
+      onFst c' , λ (x , y) γ → andAlso onFst (λ (x , v) → (x , y) , v) (p x γ)
     typedCmd r (onSnd c) = let (c' , p) = typedCmd r c in
-      onSnd c' , λ (x , y) γ → andAlso none (λ (y , v) → (x , y) , v) (p y γ)
-    typedCmd r (onOwn c) = let (c' , p) = typedCmd r c in onOwn c' , p
+      onSnd c' , λ (x , y) γ → andAlso onSnd (λ (y , v) → (x , y) , v) (p y γ)
+    typedCmd r (onOwn c) = let (c' , p) = typedCmd r c in onOwn c' , λ x γ → tick onOwn (p x γ)
     typedCmd r (onSum c₁ c₂) =
       let (c₁' , p) = typedCmd r c₁
           (c₂' , q) = typedCmd r c₂
       in onSum c₁' c₂' , λ where
-        (inl x) γ → andAlso none (λ (x , v) → inl x , v) (p x γ)
-        (inr y) γ → andAlso none (λ (y , v) → inr y , v) (q y γ)
+        (inl x) γ → andAlso onSum (λ (x , v) → inl x , v) (p x γ)
+        (inr y) γ → andAlso onSum (λ (y , v) → inr y , v) (q y γ)
 
   -- `Δ` に変数を差し込むと `Δ'` になり、添字は `ρ` で付け替わる。
   -- `u'` は、`u` に、捨ててよい変数の所有を足したものである。
@@ -454,8 +460,8 @@ private
         let (halves s' w₁ w₂) = weaken-halve w s in halves s' (w₁ , z) (w₂ , z)
     ; discard = λ (w , _) → weaken-discard w
     ; leaf = λ {k = k} {i = i} (w , z) x → let (x' , q) = weaken-var w x in
-        var x' , λ γ → extra (q γ) λ α φ →
-          vanish (occurs k i) ∙ cong (λ p → occurs k i · p α φ + 0) (sym (z γ))
+        var x' , λ γ → extra (q γ) λ ω →
+          vanish (occurs k i) ∙ cong (λ p → occurs k i · p ω + 0) (sym (z γ))
     }
     where
     vanish : (n : ℕ) → 0 ≡ n · 0 + 0
@@ -564,11 +570,11 @@ private
         (∀ γ → Extra (π γ) n (measure d γ) (none , f γ))
     leaf-typed {k = k} (found {g = g} w) =
       let (d , q) = typed (weakening k) (w , λ _ → refl) d₁ in d , λ γ →
-        extra (q γ .value) λ α φ → q γ .count α φ ∙ once (uses 0 d₁ (g γ)) (cost α φ d₁ (g γ))
+        extra (q γ .value) λ ω → q γ .count ω ∙ once (uses 0 d₁ (g γ)) (cost ω d₁ (g γ))
       where
       once : (n k : ℕ) → n · 0 + k ≡ 1 · k + 0
       once n k = solveℕ!
-    leaf-typed (other x q) = var x , λ γ → extra (q γ) λ _ _ → refl
+    leaf-typed (other x q) = var x , λ γ → extra (q γ) λ _ → refl
 
     -- `inline` が使う置き換えの型付け。
     inlining : Replacement (λ k i → Maybe.rec (weaken k e₁) var (remove k i))
@@ -584,22 +590,22 @@ inline-cost : (s : Split Δ u u₁ u₂) (d₁ : HasType Δ u₁ e₁ σ)
   (d₂ : HasType (σ ∷ Δ) (true ∷ u₂) e₂ τ) → (Copy σ → Discard Δ u₁) →
   Σ[ d ∈ HasType Δ u (inline e₁ e₂) τ ]
     ((γ : Env Δ) → denote d γ ≡ denote (letIn s d₁ d₂) γ) ×
-    ((α φ : ℕ) (γ : Env Δ) → cost α φ d γ ≡
-      uses 0 d₂ (denote d₁ γ , γ) · cost α φ d₁ γ + cost α φ d₂ (denote d₁ γ , γ))
+    ((ω : Prices) (γ : Env Δ) → cost ω d γ ≡
+      uses 0 d₂ (denote d₁ γ , γ) · cost ω d₁ γ + cost ω d₂ (denote d₁ γ , γ))
 inline-cost s d₁ d₂ dup =
   let (d , q) = typed (inlining d₁ dup) (used s) d₂
-  in d , (λ γ → q γ .value) , λ α φ γ → q γ .count α φ
+  in d , (λ γ → q γ .value) , λ ω γ → q γ .count ω
 
 -- 引数の型が `own` を含むなら、展開しても、純粋な意味もコストも変わらない。
 inline-same : (s : Split Δ u u₁ u₂) (d₁ : HasType Δ u₁ e₁ σ)
   (d₂ : HasType (σ ∷ Δ) (true ∷ u₂) e₂ τ) → ¬ Copy σ →
   Σ[ d ∈ HasType Δ u (inline e₁ e₂) τ ]
     ((γ : Env Δ) → denote d γ ≡ denote (letIn s d₁ d₂) γ) ×
-    ((α φ : ℕ) (γ : Env Δ) → cost α φ d γ ≡ cost α φ (letIn s d₁ d₂) γ)
+    ((ω : Prices) (γ : Env Δ) → cost ω d γ ≡ cost ω (letIn s d₁ d₂) γ)
 inline-same s d₁ d₂ ¬copy =
   let (d , p , q) = inline-cost s d₁ d₂ λ c → ⊥.rec (¬copy c) in
-  d , p , λ α φ γ → q α φ γ ∙ cong (_+ cost α φ d₂ (denote d₁ γ , γ))
-    (cong (_· cost α φ d₁ γ) (used-once ¬copy d₂ _) ∙ ·-identityˡ (cost α φ d₁ γ))
+  d , p , λ ω γ → q ω γ ∙ cong (_+ cost ω d₂ (denote d₁ γ , γ))
+    (cong (_· cost ω d₁ γ) (used-once ¬copy d₂ _) ∙ ·-identityˡ (cost ω d₁ γ))
 
 private
   both? : Dec A → Dec B → Dec (A × B)
@@ -649,24 +655,24 @@ private
   expandCmd-typed : (d : HasCmd Δ u a c τ) →
     Σ[ d' ∈ HasCmd Δ u a (expandCmd d) τ ]
       (∀ x γ → Extra none 0 (measureCmd d' x γ) (measureCmd d x γ))
-  expand-typed (var x) = var x , λ _ → extra refl λ _ _ → refl
-  expand-typed (lit d) = lit d , λ _ → extra refl λ _ _ → refl
+  expand-typed (var x) = var x , λ _ → extra refl λ _ → refl
+  expand-typed (lit d) = lit d , λ _ → extra refl λ _ → refl
   expand-typed (binop {op = op} s d₁ d₂) =
     let (d₁' , p) = expand-typed d₁
         (d₂' , q) = expand-typed d₂
-    in binop s d₁' d₂' , λ γ → andThen (eval op) (p γ) λ _ → q γ
+    in binop s d₁' d₂' , λ γ → tick binop (andThen (eval op) (p γ) λ _ → q γ)
   expand-typed (pair s d₁ d₂) =
     let (d₁' , p) = expand-typed d₁
         (d₂' , q) = expand-typed d₂
-    in pair s d₁' d₂' , λ γ → andThen _,_ (p γ) λ _ → q γ
+    in pair s d₁' d₂' , λ γ → tick pair (andThen _,_ (p γ) λ _ → q γ)
   expand-typed (letPair s d₁ d₂) =
     let (d₁' , p) = expand-typed d₁
         (d₂' , q) = expand-typed d₂
-    in letPair s d₁' d₂' , λ γ → andThen (λ _ v → v) (p γ) λ (x , y) → q (y , x , γ)
+    in letPair s d₁' d₂' , λ γ → tick letPair (andThen (λ _ v → v) (p γ) λ (x , y) → q (y , x , γ))
   expand-typed (inl d) =
-    let (d' , p) = expand-typed d in inl d' , λ γ → andAlso none inl (p γ)
+    let (d' , p) = expand-typed d in inl d' , λ γ → andAlso inl inl (p γ)
   expand-typed (inr d) =
-    let (d' , p) = expand-typed d in inr d' , λ γ → andAlso none inr (p γ)
+    let (d' , p) = expand-typed d in inr d' , λ γ → andAlso inr inr (p γ)
   expand-typed (case s d d₁ d₂) =
     let (d' , p) = expand-typed d
         (d₁' , q₁) = expand-typed d₁
@@ -674,7 +680,7 @@ private
         e' = case s d' d₁' d₂'
     in e' , λ γ → subst (λ n → Extra none n (measure e' γ) (measure (case s d d₁ d₂) γ))
       (zeros (denote d γ))
-      (andThen (λ _ v → v) (p γ) (branch (λ x → q₁ (x , γ)) λ y → q₂ (y , γ)))
+      (tick case (andThen (λ _ v → v) (p γ) (branch (λ x → q₁ (x , γ)) λ y → q₂ (y , γ))))
     where
     zeros : (v : A ⊎ B) → ⊎.rec (λ _ → 0) (λ _ → 0) v ≡ 0
     zeros (inl _) = refl
@@ -686,46 +692,47 @@ private
     let (d , v , c) = inline-same s d₁' d₂' h
         r : ∀ γ → Extra none 0 (measure (letIn s d₁' d₂') γ) (measure (letIn s d₁ d₂) γ)
         r = λ γ → andThen (λ _ v → v) (p γ) λ x → q (x , γ)
-    in d , λ γ → extra (v γ ∙ r γ .value) λ α φ → c α φ γ ∙ r γ .count α φ
+    in d , λ γ → extra (v γ ∙ r γ .value) λ ω → c ω γ ∙ r γ .count ω
   expand-typed (alloc d) =
-    let (d' , p) = expand-typed d in alloc d' , λ γ → andAlso (λ α _ → α) (λ v → v) (p γ)
+    let (d' , p) = expand-typed d in alloc d' , λ γ → tick alloc (p γ)
   expand-typed (free d) =
-    let (d' , p) = expand-typed d in free d' , λ γ → andAlso (λ _ φ → φ) (λ v → v) (p γ)
+    let (d' , p) = expand-typed d in free d' , λ γ → tick free (p γ)
   expand-typed (replace s d₁ d₂) =
     let (d₁' , p) = expand-typed d₁
         (d₂' , q) = expand-typed d₂
-    in replace s d₁' d₂' , λ γ → andThen (λ x y → y , x) (p γ) λ _ → q γ
+    in replace s d₁' d₂' , λ γ → tick replace (andThen (λ x y → y , x) (p γ) λ _ → q γ)
   expand-typed (borrow s d c) =
     let (d' , p) = expand-typed d
         (c' , q) = expandCmd-typed c
-    in borrow s d' c' , λ γ → andThen (λ _ v → v) (p γ) λ x → q x γ
+    in borrow s d' c' , λ γ → tick borrow (andThen (λ _ v → v) (p γ) λ x → q x γ)
   expandCmd-typed (exchange d) =
-    let (d' , p) = expand-typed d in exchange d' , λ x γ → andAlso none (_, x) (p γ)
+    let (d' , p) = expand-typed d in exchange d' , λ x γ → andAlso exchange (_, x) (p γ)
   expandCmd-typed (ret d) =
-    let (d' , p) = expand-typed d in ret d' , λ x γ → andAlso none (x ,_) (p γ)
+    let (d' , p) = expand-typed d in ret d' , λ x γ → andAlso ret (x ,_) (p γ)
   expandCmd-typed (seq s c₁ c₂) =
     let (c₁' , p) = expandCmd-typed c₁
         (c₂' , q) = expandCmd-typed c₂
-    in seq s c₁' c₂' , λ x γ → andThen (λ _ v → v) (p x γ) λ (y , v) → q y (v , γ)
+    in seq s c₁' c₂' , λ x γ → tick seq (andThen (λ _ v → v) (p x γ) λ (y , v) → q y (v , γ))
   expandCmd-typed (onFst c) = let (c' , p) = expandCmd-typed c in
-    onFst c' , λ (x , y) γ → andAlso none (λ (x , v) → (x , y) , v) (p x γ)
+    onFst c' , λ (x , y) γ → andAlso onFst (λ (x , v) → (x , y) , v) (p x γ)
   expandCmd-typed (onSnd c) = let (c' , p) = expandCmd-typed c in
-    onSnd c' , λ (x , y) γ → andAlso none (λ (y , v) → (x , y) , v) (p y γ)
-  expandCmd-typed (onOwn c) = let (c' , p) = expandCmd-typed c in onOwn c' , p
+    onSnd c' , λ (x , y) γ → andAlso onSnd (λ (y , v) → (x , y) , v) (p y γ)
+  expandCmd-typed (onOwn c) = let (c' , p) = expandCmd-typed c in
+    onOwn c' , λ x γ → tick onOwn (p x γ)
   expandCmd-typed (onSum c₁ c₂) =
     let (c₁' , p) = expandCmd-typed c₁
         (c₂' , q) = expandCmd-typed c₂
     in onSum c₁' c₂' , λ where
-      (inl x) γ → andAlso none (λ (x , v) → inl x , v) (p x γ)
-      (inr y) γ → andAlso none (λ (y , v) → inr y , v) (q y γ)
+      (inl x) γ → andAlso onSum (λ (x , v) → inl x , v) (p x γ)
+      (inr y) γ → andAlso onSum (λ (y , v) → inr y , v) (q y γ)
 
 -- 引数の型が `own` を含む呼び出しをすべて展開しても、純粋な意味もコストも変わらない。
 expand-same : (d : HasType Δ u e τ) →
   Σ[ d' ∈ HasType Δ u (expand d) τ ]
     ((γ : Env Δ) → denote d' γ ≡ denote d γ) ×
-    ((α φ : ℕ) (γ : Env Δ) → cost α φ d' γ ≡ cost α φ d γ)
+    ((ω : Prices) (γ : Env Δ) → cost ω d' γ ≡ cost ω d γ)
 expand-same d =
-  let (d' , p) = expand-typed d in d' , (λ γ → p γ .value) , λ α φ γ → p γ .count α φ
+  let (d' , p) = expand-typed d in d' , (λ γ → p γ .value) , λ ω γ → p γ .count ω
 
 module _ (L : Allocator) where
   open SankhataTheory.Machine word64 L using (run)
@@ -744,7 +751,7 @@ module _ (L : Allocator) where
     let (d , p , q) = inline-same s d₁ d₂ ¬copy in
     fundamental (letIn s d₁ d₂) γ ρ ,
     subst2 (λ k v → CountedTriple k (REnv Δ u γ ρ) (run (inline e₁ e₂) ρ) (R τ v))
-      (q 1 0 γ) (p γ) (fundamental d γ ρ)
+      (q onAlloc γ) (p γ) (fundamental d γ ρ)
 
 -- 変数 `0` を二度使う項。
 twice : Tm

@@ -104,7 +104,7 @@ fundamental : (d : HasType Δ u e τ) (γ : Env Δ) (ρ : List Val) →
 -- 手続きは、場所にある純粋な値 `x` を `act d x γ` の第一成分に書き換え、第二成分を表す結果を作る。
 fundamentalCmd : (d : HasCmd Δ u a c τ) (x : ⟦ a ⟧) (γ : Env Δ) (ρ : List Val) (p : Addr)
   (C : Val → Val) → Hole o C →
-  CountedTriple (costCmd 1 0 d x γ) (At p C a x ∗ REnv Δ u γ ρ) (runCmd c (p , o) ρ)
+  CountedTriple (allocsCmd d x γ) (At p C a x ∗ REnv Δ u γ ρ) (runCmd c (p , o) ρ)
     (λ r → At p C a (act d x γ .fst) ∗ R τ (act d x γ .snd) r)
 
 fundamental (var {i = i} x) γ ρ .spec h f s hP hd hv =
@@ -173,7 +173,7 @@ fundamentalCmd {Δ = Δ} {u = u} (onOwn {a = a} {c = c} {τ = τ} d) x γ ρ p C
   triple-bind (triple-frame _ (triple-load-at C hC p)) go
   where
   go : (w : Val) →
-    CountedTriple (costCmd 1 0 d x γ) ((p ↦ C w ∗ R (own a) x w) ∗ REnv Δ u γ ρ)
+    CountedTriple (allocsCmd d x γ) ((p ↦ C w ∗ R (own a) x w) ∗ REnv Δ u γ ρ)
       (matchAddr w λ q → runCmd c (q , []) ρ)
       (λ r → At p C (own a) (act d x γ .fst) ∗ R τ (act d x γ .snd) r)
   go _ .spec h f s (sep dj (sep dj' z (own {w = w} {p = q} r)) hE) =
@@ -184,7 +184,7 @@ fundamentalCmd {Δ = Δ} {u = u} {o = o}
   triple-bind (triple-frame _ (triple-load-at C hC p)) (go v)
   where
   go : (v : ⟦ sum a b ⟧) (w : Val) →
-    CountedTriple (costCmd 1 0 (onSum d₁ d₂) v γ) ((p ↦ C w ∗ R (sum a b) v w) ∗ REnv Δ u γ ρ)
+    CountedTriple (allocsCmd (onSum d₁ d₂) v γ) ((p ↦ C w ∗ R (sum a b) v w) ∗ REnv Δ u γ ρ)
       (matchSum w (λ _ → runCmd c₁ (p , ι₁ ∷ o) ρ) (λ _ → runCmd c₂ (p , ι₂ ∷ o) ρ))
       (λ r → At p C (sum a b) (act (onSum d₁ d₂) v γ .fst) ∗ R τ (act (onSum d₁ d₂) v γ .snd) r)
   go (inl x) _ .spec h f s (sep dj (sep dj' z (inl {w = w} r)) hE) =

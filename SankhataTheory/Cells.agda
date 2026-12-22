@@ -1,10 +1,11 @@
--- セルの数と、確保と解放の回数
+-- セルの数と、命令の回数
 --
 -- `cells τ v` は、純粋な値 `v` の表現が所有する領域の数である。純粋な値と型だけで決まる。
 -- 領域に重さを付けて足す `weight` の、どの重さも `1` とした場合に当たる。
--- `allocs` と `frees` は、型付けの導出を動かしたときの、確保と解放の回数である。
--- どちらも純粋な値の上で定義し、機械を使わない。
--- 機械が実際に行う回数に等しいことは、`Adequacy` と `Freed` で示す。
+-- `cost ω d γ` は、型付けの導出 `d` を動かしたときに動く命令の、値段の和である。
+-- 値段 `ω` は、命令の種類ごとに決める。確保だけを数えれば `allocs`、解放だけを数えれば `frees` になる。
+-- どれも純粋な値の上で定義し、機械を使わない。
+-- 確保と解放の回数が、機械が実際に行う回数に等しいことは、`Adequacy` と `Freed` で示す。
 -- `alloc` を含まない項は、どの入力でも一度も確保しない (`no-alloc`)。
 module SankhataTheory.Cells where
 
@@ -47,45 +48,68 @@ cellsEnv (τ ∷ Δ) (true ∷ u) (x , γ) = cells τ x + cellsEnv Δ u γ
 cellsEnv (_ ∷ Δ) (false ∷ u) (_ , γ) = cellsEnv Δ u γ
 cellsEnv _ _ _ = 0
 
--- 導出を環境 `γ` で動かしたときのコスト。確保を一回 `α`、解放を一回 `φ` と数える。
-cost : (α φ : ℕ) → HasType Δ u e τ → Env Δ → ℕ
+-- 数える命令の種類。項と手続きの構文のうち、変数と `letIn` のほかのものである。
+-- 変数と `letIn` は、値に名前を付けて使うだけなので、数えない。
+data Instr : Type where
+  lit binop pair letPair inl inr case alloc free replace borrow : Instr
+  exchange ret seq onFst onSnd onOwn onSum : Instr
+
+-- 命令の種類ごとの値段。
+Prices : Type
+Prices = Instr → ℕ
+
+-- 導出を環境 `γ` で動かしたときのコスト。動かす命令の値段の和である。
+cost : Prices → HasType Δ u e τ → Env Δ → ℕ
 
 -- 借りた場所を使う手続きのコスト。
-costCmd : (α φ : ℕ) → HasCmd Δ u a c τ → ⟦ a ⟧ → Env Δ → ℕ
+costCmd : Prices → HasCmd Δ u a c τ → ⟦ a ⟧ → Env Δ → ℕ
 
-cost α φ (var _) _ = 0
-cost α φ (lit _) _ = 0
-cost α φ (binop _ d₁ d₂) γ = cost α φ d₁ γ + cost α φ d₂ γ
-cost α φ (pair _ d₁ d₂) γ = cost α φ d₁ γ + cost α φ d₂ γ
-cost α φ (letPair _ d₁ d₂) γ =
-  cost α φ d₁ γ + cost α φ d₂ (denote d₁ γ .snd , denote d₁ γ .fst , γ)
-cost α φ (inl d) γ = cost α φ d γ
-cost α φ (inr d) γ = cost α φ d γ
-cost α φ (case _ d d₁ d₂) γ =
-  cost α φ d γ + ⊎.rec (λ x → cost α φ d₁ (x , γ)) (λ y → cost α φ d₂ (y , γ)) (denote d γ)
-cost α φ (letIn _ d₁ d₂) γ = cost α φ d₁ γ + cost α φ d₂ (denote d₁ γ , γ)
-cost α φ (alloc d) γ = α + cost α φ d γ
-cost α φ (free d) γ = φ + cost α φ d γ
-cost α φ (replace _ d₁ d₂) γ = cost α φ d₁ γ + cost α φ d₂ γ
-cost α φ (borrow _ d c) γ = cost α φ d γ + costCmd α φ c (denote d γ) γ
+cost ω (var _) _ = 0
+cost ω (lit _) _ = ω lit
+cost ω (binop _ d₁ d₂) γ = ω binop + (cost ω d₁ γ + cost ω d₂ γ)
+cost ω (pair _ d₁ d₂) γ = ω pair + (cost ω d₁ γ + cost ω d₂ γ)
+cost ω (letPair _ d₁ d₂) γ =
+  ω letPair + (cost ω d₁ γ + cost ω d₂ (denote d₁ γ .snd , denote d₁ γ .fst , γ))
+cost ω (inl d) γ = ω inl + cost ω d γ
+cost ω (inr d) γ = ω inr + cost ω d γ
+cost ω (case _ d d₁ d₂) γ =
+  ω case + (cost ω d γ + ⊎.rec (λ x → cost ω d₁ (x , γ)) (λ y → cost ω d₂ (y , γ)) (denote d γ))
+cost ω (letIn _ d₁ d₂) γ = cost ω d₁ γ + cost ω d₂ (denote d₁ γ , γ)
+cost ω (alloc d) γ = ω alloc + cost ω d γ
+cost ω (free d) γ = ω free + cost ω d γ
+cost ω (replace _ d₁ d₂) γ = ω replace + (cost ω d₁ γ + cost ω d₂ γ)
+cost ω (borrow _ d c) γ = ω borrow + (cost ω d γ + costCmd ω c (denote d γ) γ)
 
-costCmd α φ (exchange d) _ γ = cost α φ d γ
-costCmd α φ (ret d) _ γ = cost α φ d γ
-costCmd α φ (seq _ c₁ c₂) x γ =
-  costCmd α φ c₁ x γ + costCmd α φ c₂ (act c₁ x γ .fst) (act c₁ x γ .snd , γ)
-costCmd α φ (onFst c) (x , _) γ = costCmd α φ c x γ
-costCmd α φ (onSnd c) (_ , y) γ = costCmd α φ c y γ
-costCmd α φ (onOwn c) x γ = costCmd α φ c x γ
-costCmd α φ (onSum c₁ _) (inl x) γ = costCmd α φ c₁ x γ
-costCmd α φ (onSum _ c₂) (inr y) γ = costCmd α φ c₂ y γ
+costCmd ω (exchange d) _ γ = ω exchange + cost ω d γ
+costCmd ω (ret d) _ γ = ω ret + cost ω d γ
+costCmd ω (seq _ c₁ c₂) x γ =
+  ω seq + (costCmd ω c₁ x γ + costCmd ω c₂ (act c₁ x γ .fst) (act c₁ x γ .snd , γ))
+costCmd ω (onFst c) (x , _) γ = ω onFst + costCmd ω c x γ
+costCmd ω (onSnd c) (_ , y) γ = ω onSnd + costCmd ω c y γ
+costCmd ω (onOwn c) x γ = ω onOwn + costCmd ω c x γ
+costCmd ω (onSum c₁ _) (inl x) γ = ω onSum + costCmd ω c₁ x γ
+costCmd ω (onSum _ c₂) (inr y) γ = ω onSum + costCmd ω c₂ y γ
+
+-- 確保だけを一回と数える値段と、解放だけを一回と数える値段。
+onAlloc onFree : Prices
+onAlloc alloc = 1
+onAlloc _ = 0
+onFree free = 1
+onFree _ = 0
 
 -- 確保の回数。
 allocs : HasType Δ u e τ → Env Δ → ℕ
-allocs = cost 1 0
+allocs = cost onAlloc
+
+allocsCmd : HasCmd Δ u a c τ → ⟦ a ⟧ → Env Δ → ℕ
+allocsCmd = costCmd onAlloc
 
 -- 解放の回数。
 frees : HasType Δ u e τ → Env Δ → ℕ
-frees = cost 0 1
+frees = cost onFree
+
+freesCmd : HasCmd Δ u a c τ → ⟦ a ⟧ → Env Δ → ℕ
+freesCmd = costCmd onFree
 
 -- 項と手続きが `alloc` を含まない。
 NoAlloc : Tm → Type
@@ -112,7 +136,7 @@ NoAllocCmd (onOwn c) = NoAllocCmd c
 NoAllocCmd (onSum c₁ c₂) = NoAllocCmd c₁ × NoAllocCmd c₂
 
 no-alloc : (d : HasType Δ u e τ) (γ : Env Δ) → NoAlloc e → allocs d γ ≡ 0
-no-allocCmd : (d : HasCmd Δ u a c τ) (x : ⟦ a ⟧) (γ : Env Δ) → NoAllocCmd c → costCmd 1 0 d x γ ≡ 0
+no-allocCmd : (d : HasCmd Δ u a c τ) (x : ⟦ a ⟧) (γ : Env Δ) → NoAllocCmd c → allocsCmd d x γ ≡ 0
 no-alloc (var _) _ _ = refl
 no-alloc (lit _) _ _ = refl
 no-alloc (binop _ d₁ d₂) γ (n₁ , n₂) = cong₂ _+_ (no-alloc d₁ γ n₁) (no-alloc d₂ γ n₂)

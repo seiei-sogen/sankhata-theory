@@ -302,7 +302,7 @@ module _ (w : ℕ → ℕ) where
 
   -- 借りた場所を使う手続きでも同じである。場所にある値が所有する領域も、前と後の両方で数える。
   boundedCmd : (d : HasCmd Δ u a c τ) (x : ⟦ a ⟧) (γ : Env Δ) (r : Room a x) (ρ : RoomEnv Δ γ)
-    (s : StaysCmd d x γ r ρ) → costCmd 1 0 d x γ ≡ 0 →
+    (s : StaysCmd d x γ r ρ) → allocsCmd d x γ ≡ 0 →
     weightRoom (prod a τ) (act d x γ) (roomsCmd d x γ r ρ .snd s) ≤
       weightRoom a x r + weightRoomEnv Δ u γ ρ
 
@@ -349,7 +349,7 @@ module _ (w : ℕ → ℕ) where
     ≤-trans (0 , +-comm _ (weightRoom a x r)) (≤-k+ (bounded d γ ρ s z))
   boundedCmd (ret d) _ γ _ ρ (s , _) z = ≤-k+ (bounded d γ ρ s z)
   boundedCmd {a = a} (seq s c₁ c₂) x γ r ρ (s₁ , s₂) z =
-    let (z₁ , z₂) = m+n≡0→m≡0×n≡0 {costCmd 1 0 c₁ x γ} z
+    let (z₁ , z₂) = m+n≡0→m≡0×n≡0 {allocsCmd c₁ x γ} z
     in ≤-trans (boundedCmd c₂ _ _ _ _ s₂ z₂) (≤-trans (0 , +-assoc (weightRoom a _ _) _ _)
          (≤-trans (≤-+k (boundedCmd c₁ x γ r ρ s₁ z₁))
            (0 , sym (+-assoc (weightRoom a x r) _ _) ∙

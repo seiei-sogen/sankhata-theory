@@ -327,4 +327,4 @@ expand-frees {Δ = Δ} {u = u} {τ = τ} d γ ρ =
   run-frees d γ ρ ,
   counted-frees (expand d) (REnv-size Δ u γ ρ) R-size (conservation d γ)
     (subst2 (λ k v → CountedTriple k (REnv Δ u γ ρ) (Plain.run (expand d) ρ) (R τ v))
-      (q 1 0 γ) (p γ) (fundamental d' γ ρ))
+      (q onAlloc γ) (p γ) (fundamental d' γ ρ))

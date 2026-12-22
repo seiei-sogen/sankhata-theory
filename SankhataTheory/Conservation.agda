@@ -113,8 +113,8 @@ private
     Balance (cells τ (denote d γ)) (frees d γ) (cellsEnv Δ u γ) (allocs d γ)
 
   balancedCmd : (d : HasCmd Δ u a c τ) (x : ⟦ a ⟧) (γ : Env Δ) →
-    Balance (cells a (act d x γ .fst) + cells τ (act d x γ .snd)) (costCmd 0 1 d x γ)
-      (cells a x + cellsEnv Δ u γ) (costCmd 1 0 d x γ)
+    Balance (cells a (act d x γ .fst) + cells τ (act d x γ .snd)) (freesCmd d x γ)
+      (cells a x + cellsEnv Δ u γ) (allocsCmd d x γ)
 
   balanced (var x) γ = balance (cong (_+ 0) (var-cells x γ))
   balanced (lit d) γ = balance (cong (_+ 0) (sym (discard-cells d γ)))
@@ -169,8 +169,8 @@ conservation d γ = balanced d γ .equation
 
 -- 借りた場所を使う手続きの保存則。場所にある値が所有する領域も、前と後の両方で数える。
 conservationCmd : (d : HasCmd Δ u a c τ) (x : ⟦ a ⟧) (γ : Env Δ) →
-  cells a (act d x γ .fst) + cells τ (act d x γ .snd) + costCmd 0 1 d x γ ≡
-    cells a x + cellsEnv Δ u γ + costCmd 1 0 d x γ
+  cells a (act d x γ .fst) + cells τ (act d x γ .snd) + freesCmd d x γ ≡
+    cells a x + cellsEnv Δ u γ + allocsCmd d x γ
 conservationCmd d x γ = balancedCmd d x γ .equation
 
 -- 確保しない項は、領域の数を増やせない。
