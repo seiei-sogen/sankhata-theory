@@ -31,9 +31,10 @@ open import SankhataTheory.Optimal
 open import SankhataTheory.Allocator
 open import SankhataTheory.Machine word64 bump
 open import SankhataTheory.Triple bump
-open import SankhataTheory.Invariance
+open import SankhataTheory.Renaming
+open import SankhataTheory.Invariance bump bump-renamable
 open import SankhataTheory.InPlace bump
-open import SankhataTheory.Coherence using (R-exists)
+open import SankhataTheory.Coherence bump using (R-exists)
 open import SankhataTheory.LowerBound bump using (Covers; _∉_; R-size; size-≤-length; Size)
 
 open M using (_>>=_)

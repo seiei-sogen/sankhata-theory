@@ -24,8 +24,14 @@ import SankhataTheory.Reference
 import SankhataTheory.FirstClass
 import SankhataTheory.Coherence
 import SankhataTheory.Examples
+import SankhataTheory.Renaming
+import SankhataTheory.Simulation
 import SankhataTheory.Invariance
 import SankhataTheory.Descent
+import SankhataTheory.NotInvariant
+import SankhataTheory.Reuse
+import SankhataTheory.Placement
+import SankhataTheory.Transfer
 import SankhataTheory.Symbolic
 import SankhataTheory.Code
 import SankhataTheory.Optimal

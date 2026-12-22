@@ -32,7 +32,7 @@ open import SankhataTheory.Heap
 open import SankhataTheory.HProp
 open import SankhataTheory.Value
 open import SankhataTheory.Rep
-open import SankhataTheory.Invariance using (MaybeRel)
+open import SankhataTheory.Renaming using (MaybeRel)
 import SankhataTheory.Machine
 
 open Allocator L
@@ -426,8 +426,11 @@ computes-uniform {σ = σ} {τ = τ} {e = e} {f = f} he =
     f (plug σ s ι) ≡ mapPure τ (value ι) (output s .fst)
   agree s ι = just-inj _ _ (sym (assigned s ι) ∙ cong (map-Maybe _) (output s .snd))
 
+-- 型の付いた項は、導出の純粋な意味を計算する。
+denote-computes : (d : HasType (σ ∷ []) (true ∷ []) e τ) → Computes σ τ e (λ v → denote d (v , tt))
+denote-computes d v w =
+  forget (triple-conseq sep-emp⁻ (fundamental d (v , tt) (w ∷ [])) (λ _ r → r))
+
 -- 型の付いた項の純粋な意味は、形ごとに一様である。
 denote-uniform : (d : HasType (σ ∷ []) (true ∷ []) e τ) → Uniform σ τ (λ v → denote d (v , tt))
-denote-uniform {e = e} d =
-  computes-uniform {e = e} λ v w →
-    forget (triple-conseq sep-emp⁻ (fundamental d (v , tt) (w ∷ [])) (λ _ r → r))
+denote-uniform {e = e} d = computes-uniform {e = e} (denote-computes d)

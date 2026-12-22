@@ -24,7 +24,8 @@ open import SankhataTheory.Cells
 open import SankhataTheory.Value
 open import SankhataTheory.Allocator
 open import SankhataTheory.Machine word64 bump using (M)
-open import SankhataTheory.Invariance using (AddrInvariant)
+open import SankhataTheory.Renaming using (bump-renamable)
+open import SankhataTheory.Invariance bump bump-renamable using (AddrInvariant)
 open import SankhataTheory.AnyInPlace using (Computes₀; any-in-place⁻)
 import SankhataTheory.Symbolic
 import SankhataTheory.InPlace
