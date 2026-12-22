@@ -7,7 +7,8 @@ import SankhataTheory.Cells
 import SankhataTheory.Uniform
 import SankhataTheory.Natural
 import SankhataTheory.Prophecy
-import SankhataTheory.Reborrow
+import SankhataTheory.Dependency
+import SankhataTheory.Lifetimes
 import SankhataTheory.Heap
 import SankhataTheory.HProp
 import SankhataTheory.Value
