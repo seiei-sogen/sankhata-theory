@@ -7,6 +7,7 @@
 --
 -- この場合も、どの呼び出し側とも矛盾しない予言の関係は、ちょうど後方関数の組のグラフである
 -- (`callee-consistent`、`consistent-callee`)。
+-- `consistent-callee` は、条件 `Decided` を仮定する。
 module SankhataTheory.Signature where
 
 open import Cubical.Foundations.Prelude
