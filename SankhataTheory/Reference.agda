@@ -70,7 +70,7 @@ Return : (l : Place) → Around l → (a : Ty) (l' : Place) → Around l' → (b
 Return l C a l' C' b k = all λ y → Points l' C' b y −∗ Points l C a (k y)
 
 -- 計算 `m` は、型 `a` の場所を借りて、型 `b` の場所を返し、後方関数の組 `c` のとおりに動く。
--- 一度も確保しない。
+-- 割り当て器が数える確保の回数は、計算の前後で変わらない。
 Reborrows : (a b : Ty) → (Place → M Place) → Lens ⟦ a ⟧ ⟦ b ⟧ → Type
 Reborrows a b m c = ∀ l C x → CountedTriple 0 (Points l C a x) (m l) λ l' →
   ex λ C' → Points l' C' b (c x .fst) ∗ Return l C a l' C' b (c x .snd)

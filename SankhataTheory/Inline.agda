@@ -17,7 +17,8 @@
 -- 型が `own` を含む変数は、どの道筋でも、ちょうど一度だけ使う (`used-once`)。
 --
 -- 引数の型が `own` を含まないなら、変数を使う回数は決まらない。
--- 二度使う本体で展開すると、確保の回数が増えたり、同じ領域を二度解放したりする。例を最後に置く。
+-- 二度使う本体で展開すると、確保の回数が増えたり、同じ領域を二度解放したりする。
+-- 一度も使わない本体で展開すると、引数の確保がなくなる。例を最後に置く。
 -- 引数が領域を持ち、本体がその値をちょうど一度使うときにも変わらないかどうかは、証明していない。
 module SankhataTheory.Inline where
 
@@ -784,6 +785,13 @@ module _ (n : Word64) where
 
   inline-allocs : (d : HasType [] [] (inline (free (alloc (lit n))) twice) τ) → allocs d tt ≡ 2
   inline-allocs (binop _ (free (alloc (lit _))) (free (alloc (lit _)))) = refl
+
+  -- 変数を一度も使わない本体でも、呼び出しは引数を動かす。展開すると、引数がなくなる。
+  letIn-unused : (d : HasType [] [] (letIn (free (alloc (lit n))) (lit n)) τ) → allocs d tt ≡ 1
+  letIn-unused (letIn _ (free (alloc (lit _))) (lit _)) = refl
+
+  inline-unused : (d : HasType [] [] (inline (free (alloc (lit n))) (lit n)) τ) → allocs d tt ≡ 0
+  inline-unused (lit _) = refl
 
   -- 受け取った領域を解放する引数で展開した項は、機械 `bump` で、同じ領域を二度解放してエラーになる。
   inline-free-error : run (inline (free (var 0)) twice) (addr 0 ∷ []) (mem (single 0 (int n)) 1) ≡
