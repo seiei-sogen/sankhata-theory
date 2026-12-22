@@ -6,8 +6,12 @@
 --
 -- 後方関数の組は、`Signature.reference-lens` と `Signature.optional-lens` の言うレンズである。
 -- 計算をつなぐと、後方関数はレンズとして合成される (`reborrow-then`)。
--- どの呼び出し側とも矛盾しない条件については、予言による仕様と、後方関数の組による仕様とは、
--- 機械の計算に同じことを求める (`reborrows-foresees`、`foresees-reborrows`)。
+--
+-- 予言による仕様は二つある。もとの場所の最後の値についての条件が、`Prophesies` では計算が返した時点で分かり、
+-- `Foresees` では、返された場所を使い終わってから分かる。
+-- どの呼び出し側とも矛盾しない条件については、この二つと、後方関数の組による仕様とは、
+-- 機械の計算に同じことを求める
+-- (`reborrows-prophesies`、`prophesies-foresees`、`foresees-reborrows`)。
 --
 -- 対の成分と `own` の指す先への参照を返す計算と、和の中身への参照を返すことのある計算を、例に挙げる。
 open import SankhataTheory.Allocator
@@ -134,23 +138,32 @@ reborrow-then {a = a} {b = b} {d = d} {c = c} {c' = c'} h h' l C x =
 
 -- 予言による仕様。
 -- 借りた時点の値 `x`、返された場所の値 `y`、そこの最後の値 `y'`、もとの場所の最後の値 `x'` が、条件 `R` を満たす。
-Foresees : (a b : Ty) → (Place → M Place) → (Play (reference ⟦ a ⟧ ⟦ b ⟧) → Type) → Type
+-- `Prophesies` では、計算が返した時点で、どの `y'` についても、`x'` が決まっていて条件が成り立つ。
+-- `Foresees` では、`y'` を入れた場所を返したあとで、`x'` と条件が手に入る。
+Prophesies Foresees :
+  (a b : Ty) → (Place → M Place) → (Play (reference ⟦ a ⟧ ⟦ b ⟧) → Type) → Type
+Prophesies a b m R = ∀ l C x → CountedTriple 0 (Points l C a x) (m l) λ l' →
+  ex λ C' → ex λ y → Points l' C' b y ∗
+    all λ y' → ex λ x' → ⌜ R (x , y , y' , x' , tt) ⌝ ∗ (Points l' C' b y' −∗ Points l C a x')
 Foresees a b m R = ∀ l C x → CountedTriple 0 (Points l C a x) (m l) λ l' →
   ex λ C' → ex λ y → Points l' C' b y ∗
     all λ y' → Points l' C' b y' −∗ ex λ x' → ⌜ R (x , y , y' , x' , tt) ⌝ ∗ Points l C a x'
 
+prophesies-foresees : ∀ {m R} → Prophesies a b m R → Foresees a b m R
+prophesies-foresees h l C x = triple-conseq (λ r → r) (h l C x) λ _ → λ where
+  (C' , y , sep dj r k) → C' , y , sep dj r λ y' dj' p →
+    let (x' , q) = k y' ; (e , z) = lift-sep q in x' , lift-sep⁻ e (z dj' p)
+
+-- 純粋な値の等しさは決定できる。
+discrete⟦_⟧ : (τ : Ty) → Discrete ⟦ τ ⟧
+discrete⟦ u64 ⟧ n k with discreteℕ (toℕ n) (toℕ k)
+... | yes e = yes (eqToPath (primWord64ToNatInjective n k (pathToEq e)))
+... | no ne = no λ e → ne (cong toℕ e)
+discrete⟦ prod a b ⟧ = discreteΣ discrete⟦ a ⟧ λ _ → discrete⟦ b ⟧
+discrete⟦ sum a b ⟧ = discrete⊎ discrete⟦ a ⟧ discrete⟦ b ⟧
+discrete⟦ own a ⟧ = discrete⟦ a ⟧
+
 private
-  discreteWord64 : Discrete Word64
-  discreteWord64 n k with discreteℕ (toℕ n) (toℕ k)
-  ... | yes e = yes (eqToPath (primWord64ToNatInjective n k (pathToEq e)))
-  ... | no ne = no λ e → ne (cong toℕ e)
-
-  discrete⟦_⟧ : (τ : Ty) → Discrete ⟦ τ ⟧
-  discrete⟦ u64 ⟧ = discreteWord64
-  discrete⟦ prod a b ⟧ = discreteΣ discrete⟦ a ⟧ λ _ → discrete⟦ b ⟧
-  discrete⟦ sum a b ⟧ = discrete⊎ discrete⟦ a ⟧ discrete⟦ b ⟧
-  discrete⟦ own a ⟧ = discrete⟦ a ⟧
-
   decided : Decided (reference ⟦ a ⟧ ⟦ b ⟧)
   decided {a} {b} _ = discrete⟦ b ⟧ , λ y → (y , λ _ → tt) , λ _ → discrete⟦ a ⟧ , λ _ → tt , tt
 
@@ -158,12 +171,13 @@ private
   unmoved : {A B : Type} (k : B → A × Unit) (y : B) → transport refl k y .fst ≡ k y .fst
   unmoved k y = cong (λ k → k y .fst) (transportRefl k)
 
--- 後方関数の組による仕様は、そのグラフについての、予言による仕様である。
-reborrows-foresees : ∀ {m} (c : Lens ⟦ a ⟧ ⟦ b ⟧) → Reborrows a b m c →
-  Foresees a b m (graph (reference _ _) (invEq (reference-lens _ _) c))
-reborrows-foresees c h l C x = triple-conseq (λ r → r) (h l C x) λ _ → λ where
-  (C' , sep dj r k) → C' , c x .fst , sep dj r λ y' dj' p →
-    c x .snd y' , lift-sep⁻ (refl , unmoved (λ y → c x .snd y , tt) y' , tt) (k y' dj' p)
+-- 後方関数の組による仕様は、そのグラフを含むどの条件についても、予言による仕様である。
+reborrows-prophesies : ∀ {m R} (c : Lens ⟦ a ⟧ ⟦ b ⟧) →
+  (∀ p → graph (reference _ _) (invEq (reference-lens _ _) c) p → R p) →
+  Reborrows a b m c → Prophesies a b m R
+reborrows-prophesies c f h l C x = triple-conseq (λ r → r) (h l C x) λ _ → λ where
+  (C' , sep dj r k) → C' , c x .fst , sep dj r λ y' → c x .snd y' ,
+    lift-sep⁻ (f _ (refl , unmoved (λ y → c x .snd y , tt) y' , tt)) (k y')
 
 -- 条件 `R` がどの呼び出し側とも矛盾しなければ、逆も成り立つ。
 -- `R` についての予言による仕様を満たす計算は、`R` の決める後方関数の組のとおりに動く。

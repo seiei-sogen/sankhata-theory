@@ -11,6 +11,7 @@
 --
 -- 関数 `f` の純粋な意味 `⟦ f ⟧ᶠ` は、前向きの関数と後方関数の組である。
 -- 後方関数は、結果の中の参照が返す値から、引数の中の参照が返す値を決める。
+-- どの呼び出し側とも矛盾しない予言の関係も、この組を決める (`consistent-mor`)。
 -- 機械での実行 `exec` は、この組のとおりに動く (`runs`)。
 -- ライフタイムを終えるときに、機械は何もしない。
 open import SankhataTheory.Allocator
@@ -18,13 +19,16 @@ open import SankhataTheory.Allocator
 module SankhataTheory.FirstClass (L : Allocator) where
 
 open import Cubical.Foundations.Prelude
+open import Cubical.Foundations.Equiv using (_≃_; equivFun; invEq)
+open import Cubical.Foundations.Isomorphism using (iso; isoToEquiv)
 open import Cubical.Data.Bool using (true)
 open import Cubical.Data.List using ([]; _∷_)
 open import Cubical.Data.Maybe as Maybe using (Maybe; nothing; just; map-Maybe)
 open import Cubical.Data.Nat using (ℕ; _+_)
-open import Cubical.Data.Sigma using (Σ-syntax; _×_; _,_; fst; snd)
-open import Cubical.Data.Sum using (_⊎_; inl; inr)
+open import Cubical.Data.Sigma using (Σ-syntax; _×_; _,_; fst; snd; discreteΣ)
+open import Cubical.Data.Sum using (_⊎_; inl; inr; discrete⊎)
 open import Cubical.Data.Unit using (Unit; tt)
+open import Cubical.Relation.Nullary using (Discrete; yes)
 open import SankhataTheory.Syntax using (Ty; u64; prod; sum; own; Tm; Copy; word64; fromℕ)
 open import SankhataTheory.Typing
 open import SankhataTheory.Pure
@@ -37,7 +41,10 @@ open import SankhataTheory.Machine word64 L
 open import SankhataTheory.Triple L
 open import SankhataTheory.Borrow L
 open import SankhataTheory.Adequacy L
-open import SankhataTheory.Reference L using (Around; Points; Reborrows; at-fst; at-snd; at-own)
+open import SankhataTheory.Reference L
+  using (Around; Points; Reborrows; at-fst; at-snd; at-own; discrete⟦_⟧)
+open import SankhataTheory.Signature
+  using (Signature; turn; end; Play; Callee; Consistent; Decided; graph; consistent-callee)
 
 open M using (_>>=_)
 
@@ -112,6 +119,52 @@ data Fn : RTy → RTy → Type where
 -- 前向きの関数と後方関数の組。
 Mor : RTy → RTy → Type
 Mor σ τ = (x : gives σ) → Σ[ y ∈ gives τ ] (owes τ y → owes σ x)
+
+-- 関数のやりとり。`σ` の値を渡して `τ` の値を受け取り、ライフタイムの終わりに、値を返して受け取る。
+signature : RTy → RTy → Signature
+signature σ τ = turn (gives σ) (λ _ → gives τ) λ x y →
+  turn (owes τ y) (λ _ → owes σ x) λ _ _ → end
+
+callee-mor : Callee (signature σ τ) ≃ Mor σ τ
+callee-mor = isoToEquiv (iso (λ c x → c x .fst , λ q → c x .snd q .fst)
+  (λ m x → m x .fst , λ q → m x .snd q , tt) (λ _ → refl) (λ _ → refl))
+
+private
+  gives-discrete : (σ : RTy) → Discrete (gives σ)
+  gives-discrete (val a) = discrete⟦ a ⟧
+  gives-discrete (ref a) = discrete⟦ a ⟧
+  gives-discrete (σ ⊗ τ) = discreteΣ (gives-discrete σ) λ _ → gives-discrete τ
+  gives-discrete (σ ⊕ τ) = discrete⊎ (gives-discrete σ) (gives-discrete τ)
+  gives-discrete (box σ) = gives-discrete σ
+
+  owes-discrete : (σ : RTy) (x : gives σ) → Discrete (owes σ x)
+  owes-discrete (val _) _ _ _ = yes refl
+  owes-discrete (ref a) _ = discrete⟦ a ⟧
+  owes-discrete (σ ⊗ τ) (x , y) = discreteΣ (owes-discrete σ x) λ _ → owes-discrete τ y
+  owes-discrete (σ ⊕ _) (inl x) = owes-discrete σ x
+  owes-discrete (_ ⊕ τ) (inr y) = owes-discrete τ y
+  owes-discrete (box σ) x = owes-discrete σ x
+
+  -- 中身を変えずに返す。
+  unchanged : (σ : RTy) (x : gives σ) → owes σ x
+  unchanged (val _) _ = tt
+  unchanged (ref _) x = x
+  unchanged (σ ⊗ τ) (x , y) = unchanged σ x , unchanged τ y
+  unchanged (σ ⊕ _) (inl x) = unchanged σ x
+  unchanged (_ ⊕ τ) (inr y) = unchanged τ y
+  unchanged (box σ) x = unchanged σ x
+
+-- どの呼び出し側とも矛盾しない予言の関係は、前向きの関数と後方関数の組のグラフである。
+consistent-mor : {R : Play (signature σ τ) → Type} → Consistent (signature σ τ) R →
+  Σ[ m ∈ Mor σ τ ]
+    ((p : Play (signature σ τ)) → R p ≃ graph (signature σ τ) (invEq (callee-mor {σ} {τ}) m) p)
+consistent-mor {σ = σ} {τ = τ} c =
+  let (f , h) = consistent-callee (signature σ τ) decided c in
+  equivFun (callee-mor {σ} {τ}) f , h
+  where
+  decided : Decided (signature σ τ)
+  decided x = gives-discrete τ , λ y →
+    (unchanged τ y , λ _ → tt) , λ _ → owes-discrete σ x , λ _ → tt , tt
 
 ⟦_⟧ᶠ : Fn σ τ → Mor σ τ
 ⟦ tm _ d ⟧ᶠ x = denote d (x , tt) , λ _ → tt

@@ -10,15 +10,13 @@
 -- 順を足すのは、中身の分からない関数が、それまでの呼び出しに左右されてよいからである。
 --
 -- 受け入れられる方では、`f`、`g`、`h` が何であっても、値が一つに決まる (`accepted-determined`)。
--- 拒まれる方では、そうならない (`rejected-not-determined`)。
+-- 拒まれる方では、値の組が一つもない `f` と `g` と `h` がある (`rejected-not-determined`)。
 module SankhataTheory.BorrowCheck where
 
 open import Cubical.Foundations.Prelude
-open import Cubical.Data.Empty using (⊥)
-open import Cubical.Data.Nat using (ℕ)
-open import Cubical.Data.Sigma using (_,_)
-open import Cubical.Data.Sum using (_⊎_; inl; inr)
-open import Cubical.Induction.WellFounded using (Acc; acc)
+open import Cubical.Data.Nat using (ℕ; suc)
+open import Cubical.Data.Nat.Order using (¬m<m)
+open import Cubical.Data.Sigma using (Σ-syntax; _,_)
 open import Cubical.Relation.Nullary using (¬_)
 open import SankhataTheory.Dependency
 
@@ -63,14 +61,13 @@ accepted-determined = scheduled→determined Accepted time λ where
   time return = 2
   time use = 3
 
-rejected-not-determined :
-  ¬ ({V : Event → Type₁} → ((e : Event) → isSet (V e)) → (f : Boxes Rejected V) →
-    isProp (Values Rejected f))
-rejected-not-determined unique = use-loops (determined→wellFounded Rejected unique use)
+-- `h` に渡した値に `1` を足して書く `g` と、値を写すだけの `f` を入れると、値の組が一つもない。
+rejected-not-determined : Σ[ f ∈ Boxes Rejected (λ _ → ℕ) ] ¬ Values Rejected f
+rejected-not-determined = f , λ (v , says) →
+  ¬m<m (0 , cong suc (sym (says return) ∙ sym (says use)) ∙ sym (says write))
   where
-  use-loops : ¬ Acc Rejected use
-  return-loops : ¬ Acc Rejected return
-  write-loops : ¬ Acc Rejected write
-  use-loops (acc r) = return-loops (r return (flow read))
-  return-loops (acc r) = write-loops (r write (flow last))
-  write-loops (acc r) = use-loops (r use use-write)
+  f : Boxes Rejected λ _ → ℕ
+  f call _ = 0
+  f write v = suc (v use use-write)
+  f return v = v write (flow last)
+  f use v = v return (flow read)

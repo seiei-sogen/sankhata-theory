@@ -3,11 +3,16 @@
 -- プログラムを、値が決まる出来事の集まりと読む。
 -- 出来事は、関数の呼び出しと、そこで終わるライフタイムの組である。
 -- 出来事 `e` の値が、出来事 `d` の値を使って決まりうるとき、`d ≺ e` と書く。
+-- どの値をどれに使うかは、値を見ずに決めておく。
 -- それぞれの出来事で使う関数は、型だけが分かっていて、中身は分からない。
 --
--- どんな関数を入れても値の組が一つに決まることは、`≺` が整礎であることと同値である。
--- 出来事が有限個で、`≺` が決定できるなら、これは時刻の割り当てがあることとも同値である。
+-- 値の型と関数をどう選んでも値の組が一つに決まることは、`≺` が整礎であることと同値である
+-- (`wellFounded→determined`、`determined→wellFounded`)。
+--
 -- 時刻の割り当てとは、`d ≺ e` ならいつも `d` が `e` より前になるように、出来事に自然数を付けることである。
+-- 時刻の割り当てがあれば、値の組は一つに決まる (`scheduled→determined`)。
+-- 出来事が有限個で、`≺` が決定できるなら、逆に、自然数を返す関数だけを調べれば、
+-- 時刻の割り当てがあるかどうかが分かる (`clocked→scheduled`)。
 module SankhataTheory.Dependency where
 
 open import Cubical.Foundations.Prelude
@@ -73,7 +78,8 @@ module _ {E : Type} (_≺_ : E → E → Type) where
     go e (acc r) = acc λ d p → go d (r (time d) (later d e p))
 
   -- 出来事が有限個で、`≺` が決定できるとする。
-  -- どんな関数を入れても値の組が高々一つなら、時刻の割り当てがある。
+  -- 自然数を返すどんな関数を入れても値の組があるなら、時刻の割り当てがある。
+  -- 使う値のどれよりも大きい値を返す関数を入れると、その値の組が時刻になる。
   module _ (_≺?_ : (d e : E) → Dec (d ≺ e))
     {n : ℕ} (event : Fin n → E) (number : (e : E) → Σ[ k ∈ Fin n ] event k ≡ e) where
 
@@ -86,27 +92,19 @@ module _ {E : Type} (_≺_ : E → E → Type) where
       ≤-latest t zero = left-≤-max
       ≤-latest t (suc k) = ≤-trans (≤-latest (λ k → t (suc k)) k) right-≤-max
 
-      -- 使う値がすべて決まった、次の時刻。
-      after : (e : E) → Acc _≺_ e → ℕ
-      after e (acc r) =
-        suc (latest λ k → decRec (λ p → after (event k) (r _ p)) (λ _ → 0) (event k ≺? e))
+      clock : Boxes λ _ → ℕ
+      clock e v = suc (latest λ k → decRec (v (event k)) (λ _ → 0) (event k ≺? e))
 
-      after-later : ∀ {d e} (a : Acc _≺_ d) (b : Acc _≺_ e) → d ≺ e → after d a < after e b
-      after-later {d} {e} a (acc r) p = suc-≤-suc (subst (_≤ latest t) same (≤-latest t k))
-        where
-        k = number d .fst
-        t : Fin n → ℕ
-        t k = decRec (λ p → after (event k) (r _ p)) (λ _ → 0) (event k ≺? e)
-        same : t k ≡ after d a
-        same with event k ≺? e
-        ... | yes q = λ i → after (number d .snd i)
-          (isProp→PathP (λ i → isPropAcc (number d .snd i)) (r _ q) a i)
-        ... | no ¬q = ⊥.rec (¬q (subst (_≺ e) (sym (number d .snd)) p))
-
-    determined→scheduled :
-      ({V : E → Type₁} → ((e : E) → isSet (V e)) → (f : Boxes V) → isProp (Values f)) →
+    clocked→scheduled : ((f : Boxes λ _ → ℕ) → Values f) →
       Σ[ time ∈ (E → ℕ) ] ((d e : E) → d ≺ e → time d < time e)
-    determined→scheduled unique =
-      (λ e → after e (wf e)) , λ d e → after-later (wf d) (wf e)
+    clocked→scheduled values = time , λ d e p →
+      subst (time d <_) (sym (values clock .snd e))
+        (suc-≤-suc (subst (_≤ latest (used e)) (same p) (≤-latest (used e) (number d .fst))))
       where
-      wf = determined→wellFounded unique
+      time = values clock .fst
+      used : E → Fin n → ℕ
+      used e k = decRec (λ _ → time (event k)) (λ _ → 0) (event k ≺? e)
+      same : ∀ {d e} → d ≺ e → used e (number d .fst) ≡ time d
+      same {d} {e} p with event (number d .fst) ≺? e
+      ... | yes _ = cong time (number d .snd)
+      ... | no ¬q = ⊥.rec (¬q (subst (_≺ e) (sym (number d .snd)) p))

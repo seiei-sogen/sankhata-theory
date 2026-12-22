@@ -126,7 +126,7 @@ private
   fibre-prop sA {P} h a p q =
     subst (λ r → PathP (λ i → P (r i)) p q) (sA _ _ _ refl) (cong snd (h (a , p) (a , q)))
 
--- どの呼び出し側とも矛盾しない条件は、ちょうど一つの関数のグラフである。
+-- どの呼び出し側とも矛盾しない条件は、ある関数のグラフである。
 consistent-callee : (s : Signature) → Decided s → {R : Play s → Type} → Consistent s R →
   Σ[ c ∈ Callee s ] ((p : Play s) → R p ≃ graph s c p)
 consistent-callee end _ c = tt , λ _ → isContr→Equiv (c tt) isContrUnit
