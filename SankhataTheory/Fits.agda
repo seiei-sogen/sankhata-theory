@@ -17,7 +17,7 @@
 -- だから、小さい中身を入れたあとに、もとの大きさの中身を入れ直すことは、領域には入るが、認めない。
 --
 -- `Sized` と同じく、この定理も、導出とその純粋な意味についてのものである。
--- 導出の項が機械の上でも確保しないことは、`fits-runs` で示す。
+-- 導出の項が機械の上でも確保しないことは、`InPlace.typed-in-place` で示す。
 module SankhataTheory.Fits where
 
 open import Cubical.Foundations.Prelude
@@ -37,8 +37,6 @@ open import SankhataTheory.Pure
 open import SankhataTheory.Cells
 open import SankhataTheory.Uniform
 open import SankhataTheory.Conservation using (swap-left)
-open import SankhataTheory.Allocator
-open import SankhataTheory.InPlace using (InPlace; typed-in-place)
 open import SankhataTheory.ClassInPlace using (typed-in-place-bounded)
 open import SankhataTheory.Sized
 
@@ -73,7 +71,7 @@ FitsInPlace B = TypedInPlace B Fits
 fits-in-place : {f : ⟦ σ ⟧ → ⟦ τ ⟧} → FitsInPlace B σ τ f →
   Uniform σ τ f × ((n : ℕ) (v : ⟦ σ ⟧) → atLeast n τ (f v) ≤ atLeast n σ v)
 fits-in-place p =
-  let (u , le) = typed-in-place-bounded _ sizes p in u , λ n → le _ (tally≥-mono n)
+  let (u , le) = typed-in-place-bounded _ p in u , λ n → le _ (tally≥-mono n)
 
 module _ {B : Type} where
   open import SankhataTheory.Code B Fits
@@ -130,14 +128,10 @@ module _ {B : Type} where
     ((n : ℕ) (v : ⟦ σ ⟧) → atLeast n τ (f v) ≤ atLeast n σ v) → FitsInPlace B σ τ f
   fits-in-place⁻ = assemble-in-place tally≥ λ ks ms → adjust _ ks ms refl
 
--- このような導出の項は、どの割り当て器のもとでも、機械の上で確保せずに `f` を計算する。
-fits-runs : {f : ⟦ σ ⟧ → ⟦ τ ⟧} (L : Allocator) → FitsInPlace B σ τ f → InPlace L σ τ f
-fits-runs L (_ , d , _ , spec) = typed-in-place L d spec
-
 -- 大きさを保つ導出で計算できる関数は、どれも、入る中身だけを入れ直す導出で計算できる。
 sized-fits : {f : ⟦ σ ⟧ → ⟦ τ ⟧} → SizedInPlace B σ τ f → FitsInPlace B σ τ f
 sized-fits p =
-  let (u , le) = typed-in-place-bounded _ sizes p
+  let (u , le) = typed-in-place-bounded _ p
   in fits-in-place⁻ u λ n → le _ λ q → 0 , cong (tally≥ n) (sym q)
 
 -- 二語の領域にある対の一つ目だけを残すことは、確保しないで計算できる。

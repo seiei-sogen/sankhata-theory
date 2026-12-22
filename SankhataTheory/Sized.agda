@@ -7,12 +7,13 @@
 -- どの大きさの領域の数も増やさない関数である (`sized-in-place`、`sized-in-place⁻`)。
 --
 -- 大きさを等しく保つことは、大きさの決まった領域に要る条件より強い。小さい中身なら入るからである。
+-- 等しく保てば、領域の大きさを、いつも中身の型から読み取れる。
 -- 大きくならないことだけを課したときの特徴づけは、`Fits` で述べる。
--- 等しく保つ条件は、領域を大きさの区分ごとに管理し、返すときに区分を中身の型から決める割り当て器に合う。
 --
 -- この定理は、導出とその純粋な意味についてのものである。
 -- 機械の領域には大きさがないので、大きさの条件は、機械ではなく導出に課す。
--- 機械について言えるのは、導出の項が、確保せずに同じ関数を計算することである (`sized-runs`)。
+-- 機械について言えるのは、導出の項が、確保せずに同じ関数を計算することである
+-- (`InPlace.typed-in-place`)。
 --
 -- 大きさを保つことは、中身の型を保つことと、何も課さないことの間にある。
 -- 機械整数を複製して一つの領域に入れる関数は、大きさを問わなければ確保せずに計算でき、
@@ -34,7 +35,7 @@ open import SankhataTheory.Class
 open import SankhataTheory.Pure
 open import SankhataTheory.Uniform
 open import SankhataTheory.Allocator
-open import SankhataTheory.InPlace using (InPlace; in-place⁻; typed-in-place)
+open import SankhataTheory.InPlace using (InPlace; in-place⁻)
 open import SankhataTheory.ClassInPlace using (ClassInPlace; class-in-place; class-in-place⁻)
 
 private variable
@@ -101,10 +102,6 @@ sized-in-place = class-in-place _ sizes
 sized-in-place⁻ : {f : ⟦ σ ⟧ → ⟦ τ ⟧} → Uniform σ τ f →
   ((n : ℕ) (v : ⟦ σ ⟧) → cellsOf n τ (f v) ≤ cellsOf n σ v) → SizedInPlace B σ τ f
 sized-in-place⁻ = class-in-place⁻ _ sizes
-
--- 大きさを保ち、確保しない導出の項は、どの割り当て器のもとでも、機械の上で確保せずに `f` を計算する。
-sized-runs : {f : ⟦ σ ⟧ → ⟦ τ ⟧} (L : Allocator) → SizedInPlace B σ τ f → InPlace L σ τ f
-sized-runs L (_ , d , _ , spec) = typed-in-place L d spec
 
 -- 領域に入った機械整数を複製し、対にして一つの領域に入れる。
 twice : ⟦ own u64 ⟧ → ⟦ own (prod u64 u64) ⟧

@@ -15,12 +15,12 @@ open import Cubical.Foundations.Prelude
 open import Cubical.Data.Bool using (true)
 open import Cubical.Data.List using ([]; _∷_)
 open import Cubical.Data.Sum using (inl; inr)
-open import Cubical.Data.Nat using (_∸_)
 open import Cubical.Data.Nat.Order using (_≤_; n∸m≡0)
 open import Cubical.Data.Sigma using (Σ-syntax; _×_; _,_; fst; snd)
 open import Cubical.Data.Unit using (tt)
 open import SankhataTheory.Syntax
 open import SankhataTheory.Typing
+open import SankhataTheory.Class using (TypedInPlace)
 open import SankhataTheory.Pure
 open import SankhataTheory.Cells
 open import SankhataTheory.Uniform
@@ -57,9 +57,9 @@ typed-triple {τ} {σ} {e} d v w (p , q) =
     (triple-conseq sep-emp⁻ (fundamental d (v , tt) (w ∷ [])) (λ _ r → r))
 
 -- どの入力でも確保せずに純粋な関数 `f` を計算する導出の項は、機械の上でも、確保せずに `f` を計算する。
-typed-in-place : {f : ⟦ σ ⟧ → ⟦ τ ⟧} (d : HasType (σ ∷ []) (true ∷ []) e τ) →
-  ((v : ⟦ σ ⟧) → (denote d (v , tt) ≡ f v) × (allocs d (v , tt) ≡ 0)) → InPlace σ τ f
-typed-in-place {e = e} d spec = e , λ v w → typed-triple d v w (spec v)
+typed-in-place : {B : Type} {P : Ty → Ty → Type} {f : ⟦ σ ⟧ → ⟦ τ ⟧} (p : TypedInPlace B P σ τ f)
+  (v : ⟦ σ ⟧) (w : Val) → CountedTriple 0 (R σ v w) (run (p .fst) (w ∷ [])) (R τ (f v))
+typed-in-place (_ , d , _ , spec) v w = typed-triple d v w (spec v)
 
 -- `uniform-optimal` の項は、出力の領域の数が入力を超えない入力では、確保しない。
 optimal-in-place : {f : ⟦ σ ⟧ → ⟦ τ ⟧} (u : Uniform σ τ f) (v : ⟦ σ ⟧) (w : Val) →

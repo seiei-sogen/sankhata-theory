@@ -17,7 +17,7 @@
 open import Cubical.Foundations.Prelude
 open import SankhataTheory.Class
 
-module SankhataTheory.ClassInPlace (B : Type) (C : Classification) where
+module SankhataTheory.ClassInPlace (B : Type) where
 
 open import Cubical.Data.Empty as ⊥ using ()
 open import Cubical.Data.List using (List; []; _∷_)
@@ -36,10 +36,6 @@ open import SankhataTheory.Uniform
 open import SankhataTheory.Conservation
 open import SankhataTheory.Allocator using (bump)
 open import SankhataTheory.Symbolic bump using (denote-uniform)
-
-open Classification C
-open import SankhataTheory.Code B SameClass
-open import SankhataTheory.Assemble B C SameClass (λ p → p)
 
 private variable
   N : Type
@@ -137,29 +133,34 @@ typed-in-place-bounded {σ = σ} {τ = τ} (_ , d , kept , spec) =
     subst2 (λ x n → weight w τ x ≤ n) (spec v .fst) (+-zero _)
       (bounded shrink d kept (v , tt) (spec v .snd))
 
-private
-  -- どの種類の領域も足りていれば、空いた領域の並びを、確保せずに変えられる。
-  adjust : (ks ms : List Class) →
-    ((k : Class) → total (tally k) ms ≤ total (tally k) ks) → Refit ks ms 0
-  adjust ks [] _ = release ks
-  adjust ks (m ∷ ms) enough =
-    let some = ≤-trans (≤-trans (indicator-yes (m ≟ m) refl) ≤SumLeft) (enough m)
-        (k , ks' , k≡m , same , _ , c) = find (_≟ m) ks some
-        rest = λ j → ≤-k+-cancel {k = tally j m}
-          (subst (_ ≤_) (same _ ∙ cong (λ k → total (tally j) (k ∷ ks')) k≡m) (enough j))
-    in _ , c ⨾ relabel (cong (λ k → class (blank k)) k≡m) .snd ⨾ second (adjust ks' ms rest .snd)
+module _ (C : Classification) where
+  open Classification C
+  open import SankhataTheory.Code B SameClass
+  open import SankhataTheory.Assemble B C SameClass (λ p → p)
 
--- 領域の種類を保つ導出が、純粋な関数 `f` を計算し、どの入力でも確保しない。
-ClassInPlace : (σ τ : Ty) → (⟦ σ ⟧ → ⟦ τ ⟧) → Type
-ClassInPlace = TypedInPlace B SameClass
+  private
+    -- どの種類の領域も足りていれば、空いた領域の並びを、確保せずに変えられる。
+    adjust : (ks ms : List Class) →
+      ((k : Class) → total (tally k) ms ≤ total (tally k) ks) → Refit ks ms 0
+    adjust ks [] _ = release ks
+    adjust ks (m ∷ ms) enough =
+      let some = ≤-trans (≤-trans (indicator-yes (m ≟ m) refl) ≤SumLeft) (enough m)
+          (k , ks' , k≡m , same , _ , c) = find (_≟ m) ks some
+          rest = λ j → ≤-k+-cancel {k = tally j m}
+            (subst (_ ≤_) (same _ ∙ cong (λ k → total (tally j) (k ∷ ks')) k≡m) (enough j))
+      in _ , subst (λ k → Refit ks (k ∷ ks') 0) k≡m (_ , c) .snd ⨾ second (adjust ks' ms rest .snd)
 
--- 領域の種類を保ち、確保しない導出が計算する関数は、形ごとに一様で、どの種類の領域の数も増やさない。
-class-in-place : {f : ⟦ σ ⟧ → ⟦ τ ⟧} → ClassInPlace σ τ f →
-  Uniform σ τ f × ((k : Class) (v : ⟦ σ ⟧) → cellsOf k τ (f v) ≤ cellsOf k σ v)
-class-in-place p =
-  let (u , le) = typed-in-place-bounded p in u , λ k → le _ λ q → 0 , cong (tally k) (sym q)
+  -- 領域の種類を保つ導出が、純粋な関数 `f` を計算し、どの入力でも確保しない。
+  ClassInPlace : (σ τ : Ty) → (⟦ σ ⟧ → ⟦ τ ⟧) → Type
+  ClassInPlace = TypedInPlace B SameClass
 
--- 逆に、そのような関数には、それを計算する、領域の種類を保ち、確保しない導出がある。
-class-in-place⁻ : {f : ⟦ σ ⟧ → ⟦ τ ⟧} → Uniform σ τ f →
-  ((k : Class) (v : ⟦ σ ⟧) → cellsOf k τ (f v) ≤ cellsOf k σ v) → ClassInPlace σ τ f
-class-in-place⁻ = assemble-in-place tally adjust
+  -- 領域の種類を保ち、確保しない導出が計算する関数は、形ごとに一様で、どの種類の領域の数も増やさない。
+  class-in-place : {f : ⟦ σ ⟧ → ⟦ τ ⟧} → ClassInPlace σ τ f →
+    Uniform σ τ f × ((k : Class) (v : ⟦ σ ⟧) → cellsOf k τ (f v) ≤ cellsOf k σ v)
+  class-in-place p =
+    let (u , le) = typed-in-place-bounded p in u , λ k → le _ λ q → 0 , cong (tally k) (sym q)
+
+  -- 逆に、そのような関数には、それを計算する、領域の種類を保ち、確保しない導出がある。
+  class-in-place⁻ : {f : ⟦ σ ⟧ → ⟦ τ ⟧} → Uniform σ τ f →
+    ((k : Class) (v : ⟦ σ ⟧) → cellsOf k τ (f v) ≤ cellsOf k σ v) → ClassInPlace σ τ f
+  class-in-place⁻ = assemble-in-place tally adjust
