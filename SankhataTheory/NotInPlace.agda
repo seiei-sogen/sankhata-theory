@@ -20,6 +20,7 @@ open import Cubical.Relation.Nullary using (¬_)
 open import SankhataTheory.Syntax
 open import SankhataTheory.Pure
 open import SankhataTheory.Uniform
+open import SankhataTheory.Natural using (parts-map)
 open import SankhataTheory.Cells
 open import SankhataTheory.Value
 open import SankhataTheory.Allocator
@@ -31,15 +32,7 @@ import SankhataTheory.Symbolic
 import SankhataTheory.InPlace
 
 private variable
-  N N' : Type
   σ τ : Ty
-
-shape-map : (τ : Ty) (g : N → N') (v : ⟦ τ ⟧[ N ]) → shape τ (mapPure τ g v) ≡ shape τ v
-shape-map u64 _ _ = refl
-shape-map (prod a b) g (x , y) = cong₂ _,_ (shape-map a g x) (shape-map b g y)
-shape-map (sum a b) g (inl x) = cong inl (shape-map a g x)
-shape-map (sum a b) g (inr y) = cong inr (shape-map b g y)
-shape-map (own a) g x = shape-map a g x
 
 -- 一様な関数では、出力の形は入力の形だけで決まる。
 uniform-shape : {f : ⟦ σ ⟧ → ⟦ τ ⟧} → Uniform σ τ f → (v v' : ⟦ σ ⟧) →
@@ -48,7 +41,7 @@ uniform-shape {σ = σ} {τ = τ} {f = f} (φ , e) v v' p =
   go v ∙ cong (λ s → shape τ (φ s)) p ∙ sym (go v')
   where
   go : ∀ v → shape τ (f v) ≡ shape τ (φ (shape σ v))
-  go v = cong (shape τ) (e v) ∙ shape-map τ _ _
+  go v = cong (shape τ) (e v) ∙ cong fst (parts-map τ _ _)
 
 -- 機械整数が `0` なら左に、そうでなければ右に入れて返す。
 isZero : ⟦ u64 ⟧ → ⟦ sum u64 u64 ⟧

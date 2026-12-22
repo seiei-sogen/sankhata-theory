@@ -33,15 +33,17 @@ open import SankhataTheory.Heap
 open import SankhataTheory.HProp
 open import SankhataTheory.Value
 open import SankhataTheory.Rep
+open import SankhataTheory.Renaming using (Ren; ValRel-refl; ValRels-refl)
 open import SankhataTheory.Machine word64 L
 open import SankhataTheory.Triple L
+open import SankhataTheory.Simulation L L
 open import SankhataTheory.Symbolic L using (Computes; layout-triple)
 
 open Allocator L
-open M using (_>>=_)
+open Closed
 
 private variable
-  A B : Type
+  A : Type
   σ τ : Ty
   a p : Addr
   w w' : Val
@@ -62,146 +64,59 @@ a ∉ x ∷ xs = (¬ x ≡ a) × (a ∉ xs)
 ∉-++ (_ ∷ xs) (ne , out) = let (out₁ , out₂) = ∉-++ xs out in (ne , out₁) , out₂
 
 -- 計算が、ヒープ `H` と状態 `s` から始めて結果を返したとする。
--- このとき、確保の回数と同じ長さの並び `xs` がある。
+-- このとき、結果は `T` を満たし、確保の回数と同じ長さの並び `xs` がある。
 -- 計算のあとに領域があるアドレスには、始めから領域があったか、そのアドレスが `xs` に現れる。
 -- エラーで止まる計算には、何も課さない。
-Grows : Heap Val → State → Res A → Type
-Grows H s (ok _ (mem H' s')) = Σ[ xs ∈ List Addr ]
-  (count s' ≡ length xs + count s) × (∀ a → a ∉ xs → H a ≡ nothing → H' a ≡ nothing)
-Grows _ _ (error _) = Unit
+Grows : (A → Type) → Heap Val → State → Res A → Type
+Grows T H s (ok x (mem H' s')) = T x × (Σ[ xs ∈ List Addr ]
+  (count s' ≡ length xs + count s) × (∀ a → a ∉ xs → H a ≡ nothing → H' a ≡ nothing))
+Grows _ _ _ (error _) = Unit
 
--- 計算 `m` が増やす領域の数は、どのメモリから始めても、確保の回数を超えない。
--- レコードで包むのは、計算を型検査器が推論できるようにするためである。
-record Bounded (m : M A) : Type where
-  field
-    grows : ∀ H s → Grows H s (m (mem H s))
+private
+  -- 項についての帰納法は、`Simulation` のものを使う。
+  -- 並べる相手は使わないので、付け替えは、どの二つのアドレスも結ぶものにする。
+  anyLink : Ren
+  anyLink _ _ = Unit
 
-open Bounded public
+  Bounded : (Ren → A → A → Type) → Unit → M A → M A → Type
+  Bounded {A = A} T _ m _ = ∀ H s → Grows (λ x → Σ[ y ∈ A ] T anyLink x y) H s (m (mem H s))
 
-bounded-pure : {x : A} → Bounded (M.pure x)
-bounded-pure .grows _ _ = [] , refl , λ _ _ e → e
-
-bounded-fail : {e : Err} → Bounded {A = A} (M.fail e)
-bounded-fail .grows _ _ = tt
-
--- 逐次合成では、確保したアドレスの並びをつなぐ。
-bounded-bind : {m : M A} {k : A → M B} → Bounded m → (∀ x → Bounded (k x)) → Bounded (m >>= k)
-bounded-bind {m = m} {k} hm hk .grows H s with m (mem H s) | hm .grows H s
-... | error _ | _ = tt
-... | ok x (mem H₁ s₁) | xs , c , g with k x (mem H₁ s₁) | hk x .grows H₁ s₁
-... | error _ | _ = tt
-... | ok _ _ | ys , c' , g' =
-  ys ++ xs ,
-  c' ∙ cong (length ys +_) c ∙ +-assoc (length ys) (length xs) (count s) ∙
-    cong (_+ count s) (sym (length++ ys xs)) ,
-  λ a out e → let (out₁ , out₂) = ∉-++ ys out in g' a out₁ (g a out₂ e)
-
-bounded-alloc : Bounded (M.alloc w)
-bounded-alloc {w = w} .grows H s =
-  pick s ∷ [] , count-taken s , λ _ (ne , _) e → insert-diff H w ne ∙ e
-
-bounded-free : Bounded (M.free p)
-bounded-free {p = p} .grows H s with H p
-... | nothing = tt
-... | just _ = [] , count-released p s , go
-  where
-  go : ∀ a → a ∉ [] → H a ≡ nothing → erase H p a ≡ nothing
-  go a _ e with discreteℕ p a
-  ... | yes _ = refl
-  ... | no _ = e
-
-bounded-load : (q : Place) → Bounded (M.load q)
-bounded-load (p , o) .grows H s with H p
-... | nothing = tt
-... | just r with focusAt o r
-... | nothing = tt
-... | just _ = [] , refl , λ _ _ e → e
-
--- 書き換えるアドレスには、始めから領域がある。
-bounded-swap : (q : Place) → Bounded (M.swap q w)
-bounded-swap {w = w} (p , o) .grows H s with H p | inspect H p
-... | nothing | _ = tt
-... | just r | [ live ]ᵢ with focusAt o r
-... | nothing = tt
-... | just (_ , k) = [] , refl , λ a _ e →
-  insert-diff H (k w) (λ pa → ¬just≡nothing (sym live ∙ cong H pa ∙ e)) ∙ e
-
-bounded-matchInt : (w : Val) {k : Word64 → M A} → (∀ n → Bounded (k n)) → Bounded (matchInt w k)
-bounded-matchInt (int n) hk = hk n
-bounded-matchInt (pair _ _) _ = bounded-fail
-bounded-matchInt (inl _) _ = bounded-fail
-bounded-matchInt (inr _) _ = bounded-fail
-bounded-matchInt (addr _) _ = bounded-fail
-
-bounded-matchPair : (w : Val) {k : Val → Val → M A} → (∀ w₁ w₂ → Bounded (k w₁ w₂)) →
-  Bounded (matchPair w k)
-bounded-matchPair (pair w₁ w₂) hk = hk w₁ w₂
-bounded-matchPair (int _) _ = bounded-fail
-bounded-matchPair (inl _) _ = bounded-fail
-bounded-matchPair (inr _) _ = bounded-fail
-bounded-matchPair (addr _) _ = bounded-fail
-
-bounded-matchSum : (w : Val) {k₁ k₂ : Val → M A} → (∀ w → Bounded (k₁ w)) → (∀ w → Bounded (k₂ w)) →
-  Bounded (matchSum w k₁ k₂)
-bounded-matchSum (inl w) hk₁ _ = hk₁ w
-bounded-matchSum (inr w) _ hk₂ = hk₂ w
-bounded-matchSum (int _) _ _ = bounded-fail
-bounded-matchSum (pair _ _) _ _ = bounded-fail
-bounded-matchSum (addr _) _ _ = bounded-fail
-
-bounded-matchAddr : (w : Val) {k : Addr → M A} → (∀ p → Bounded (k p)) → Bounded (matchAddr w k)
-bounded-matchAddr (addr p) hk = hk p
-bounded-matchAddr (int _) _ = bounded-fail
-bounded-matchAddr (pair _ _) _ = bounded-fail
-bounded-matchAddr (inl _) _ = bounded-fail
-bounded-matchAddr (inr _) _ = bounded-fail
-
--- どの項の実行でも、増える領域の数は確保の回数を超えない。項に型が付く必要はない。
-run-bounded : (e : Tm) (ρ : List Val) → Bounded (run e ρ)
-
--- 借りた場所を使う手続きの実行も同じである。
-runCmd-bounded : (c : Cmd) (q : Place) (ρ : List Val) → Bounded (runCmd c q ρ)
-
-run-bounded (var i) ρ with lookup ρ i
-... | nothing = bounded-fail
-... | just _ = bounded-pure
-run-bounded (lit _) _ = bounded-pure
-run-bounded (binop _ e₁ e₂) ρ =
-  bounded-bind (run-bounded e₁ ρ) λ w₁ → bounded-bind (run-bounded e₂ ρ) λ w₂ →
-    bounded-matchInt w₁ λ _ → bounded-matchInt w₂ λ _ → bounded-pure
-run-bounded (pair e₁ e₂) ρ =
-  bounded-bind (run-bounded e₁ ρ) λ _ → bounded-bind (run-bounded e₂ ρ) λ _ → bounded-pure
-run-bounded (letPair e₁ e₂) ρ =
-  bounded-bind (run-bounded e₁ ρ) λ w → bounded-matchPair w λ w₁ w₂ → run-bounded e₂ (w₂ ∷ w₁ ∷ ρ)
-run-bounded (inl e) ρ = bounded-bind (run-bounded e ρ) λ _ → bounded-pure
-run-bounded (inr e) ρ = bounded-bind (run-bounded e ρ) λ _ → bounded-pure
-run-bounded (case e e₁ e₂) ρ =
-  bounded-bind (run-bounded e ρ) λ w →
-    bounded-matchSum w (λ w' → run-bounded e₁ (w' ∷ ρ)) (λ w' → run-bounded e₂ (w' ∷ ρ))
-run-bounded (letIn e₁ e₂) ρ = bounded-bind (run-bounded e₁ ρ) λ w → run-bounded e₂ (w ∷ ρ)
-run-bounded (alloc e) ρ =
-  bounded-bind (run-bounded e ρ) λ _ → bounded-bind bounded-alloc λ p → bounded-pure {x = addr p}
-run-bounded (free e) ρ =
-  bounded-bind (run-bounded e ρ) λ w → bounded-matchAddr w λ _ → bounded-free
-run-bounded (replace e₁ e₂) ρ =
-  bounded-bind (run-bounded e₁ ρ) λ w₁ → bounded-bind (run-bounded e₂ ρ) λ _ →
-    bounded-matchAddr w₁ λ p → bounded-bind (bounded-swap (p , [])) λ _ → bounded-pure
-run-bounded (borrow e c) ρ =
-  bounded-bind (run-bounded e ρ) λ w →
-    bounded-matchAddr w λ p → bounded-bind (runCmd-bounded c (p , []) ρ) λ _ → bounded-pure
-
-runCmd-bounded (exchange e) q ρ = bounded-bind (run-bounded e ρ) λ _ → bounded-swap q
-runCmd-bounded (ret e) _ ρ = run-bounded e ρ
-runCmd-bounded (seq c₁ c₂) q ρ =
-  bounded-bind (runCmd-bounded c₁ q ρ) λ w → runCmd-bounded c₂ q (w ∷ ρ)
-runCmd-bounded (onFst c) (p , o) ρ = runCmd-bounded c (p , π₁ ∷ o) ρ
-runCmd-bounded (onSnd c) (p , o) ρ = runCmd-bounded c (p , π₂ ∷ o) ρ
-runCmd-bounded (onOwn c) q ρ =
-  bounded-bind (bounded-load q) λ w → bounded-matchAddr w λ p → runCmd-bounded c (p , []) ρ
-runCmd-bounded (onSum c₁ c₂) (p , o) ρ =
-  bounded-bind (bounded-load (p , o)) λ w →
-    bounded-matchSum w (λ _ → runCmd-bounded c₁ (p , ι₁ ∷ o) ρ)
-      (λ _ → runCmd-bounded c₂ (p , ι₂ ∷ o) ρ)
+  closed : Closed (λ (_ : Unit) → anyLink) Bounded
+  closed .pure-rel t _ _ = (_ , t) , [] , refl , λ _ _ e → e
+  closed .fail-rel _ _ = tt
+  -- 逐次合成では、確保したアドレスの並びをつなぐ。
+  closed .bind-rel {m = m} {k = k} hm hk H s with m (mem H s) | hm H s
+  ... | error _ | _ = tt
+  ... | ok x (mem H₁ s₁) | (_ , t) , xs , c , g
+      with k x (mem H₁ s₁) | hk (λ _ _ _ → tt) t H₁ s₁
+  ... | error _ | _ = tt
+  ... | ok _ _ | t' , ys , c' , g' =
+    t' , ys ++ xs ,
+    c' ∙ cong (length ys +_) c ∙ +-assoc (length ys) (length xs) (count s) ∙
+      cong (_+ count s) (sym (length++ ys xs)) ,
+    λ a out e → let (out₁ , out₂) = ∉-++ ys out in g' a out₁ (g a out₂ e)
+  closed .alloc-rel {w = w} _ H s =
+    (0 , tt) , pick s ∷ [] , count-taken s , λ _ (ne , _) e → insert-diff H w ne ∙ e
+  closed .free-rel {a = p} _ H s with H p
+  ... | nothing = tt
+  ... | just w = (w , ValRel-refl (λ _ → tt) w) , [] , count-released p s , go
+    where
+    go : ∀ a → a ∉ [] → H a ≡ nothing → erase H p a ≡ nothing
+    go a _ e with discreteℕ p a
+    ... | yes _ = refl
+    ... | no _ = e
+  closed .load-rel {a = p} o _ H s with H p
+  ... | nothing = tt
+  ... | just r with focusAt o r
+  ... | nothing = tt
+  ... | just (w , _) = (w , ValRel-refl (λ _ → tt) w) , [] , refl , λ _ _ e → e
+  -- 書き換えるアドレスには、始めから領域がある。
+  closed .swap-rel {a = p} {w = w} o _ _ H s with H p | inspect H p
+  ... | nothing | _ = tt
+  ... | just r | [ live ]ᵢ with focusAt o r
+  ... | nothing = tt
+  ... | just (old , k) = (old , ValRel-refl (λ _ → tt) old) , [] , refl , λ a _ e →
+    insert-diff H (k w) (λ pa → ¬just≡nothing (sym live ∙ cong H pa ∙ e)) ∙ e
 
 -- 並び `xs` は断片 `h` を覆う。`h` に領域があるアドレスは、どれも `xs` に現れる。
 Covers : List Addr → Heap Val → Type
@@ -279,7 +194,8 @@ run-size : (e : Tm) (ρ : List Val) → Size m h → Size n h' → Disjoint h' f
   run e ρ (mem (h ∪ f) s) ≡ ok w' (mem (h' ∪ f) s') →
   Σ[ k ∈ ℕ ] (count s' ≡ k + count s) × (n ≤ m + k)
 run-size {h = h} {h' = h'} {f = f} {s = s} e ρ z z' d eq =
-  let (xs , c , g) = subst (Grows (h ∪ f) s) eq (run-bounded e ρ .grows (h ∪ f) s)
+  let (_ , xs , c , g) = subst (Grows _ (h ∪ f) s) eq
+        (run-rel closed e (ValRels-refl (λ _ → tt) ρ) (h ∪ f) s)
       (ys , l , cov) = z .cover
       cov' : Covers (ys ++ xs) h'
       cov' a out = let (out₁ , out₂) = ∉-++ ys out in ⊎.rec (λ q → q)

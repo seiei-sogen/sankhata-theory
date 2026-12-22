@@ -102,6 +102,14 @@ ValRel-mono (inl h) l = inl (ValRel-mono h l)
 ValRel-mono (inr h) l = inr (ValRel-mono h l)
 ValRel-mono (addr h) l = addr (l _ _ h)
 
+-- どのアドレスも自分自身に結ぶ付け替えでは、どの値も自分自身に移る。
+ValRel-refl : (∀ a → β a a) → (w : Val) → ValRel β w w
+ValRel-refl r (int _) = int
+ValRel-refl r (pair w₁ w₂) = pair (ValRel-refl r w₁) (ValRel-refl r w₂)
+ValRel-refl r (inl w) = inl (ValRel-refl r w)
+ValRel-refl r (inr w) = inr (ValRel-refl r w)
+ValRel-refl r (addr a) = addr (r a)
+
 -- 二つの部分的な値は、ともに無いか、ともにあって `r` で対応する。
 MaybeRel : (A → B → Type) → Maybe A → Maybe B → Type
 MaybeRel r (just a) (just b) = r a b
@@ -168,6 +176,10 @@ ValRels-mono l [] [] _ = tt
 ValRels-mono l (_ ∷ ρ₁) (_ ∷ ρ₂) (hw , hρ) = ValRel-mono hw l , ValRels-mono l ρ₁ ρ₂ hρ
 ValRels-mono l [] (_ ∷ _) ()
 ValRels-mono l (_ ∷ _) [] ()
+
+ValRels-refl : (∀ a → β a a) → (ρ : List Val) → ValRels β ρ ρ
+ValRels-refl r [] = tt
+ValRels-refl r (w ∷ ρ) = ValRel-refl r w , ValRels-refl r ρ
 
 ValRels-lookup : (ρ₁ ρ₂ : List Val) (i : _) → ValRels β ρ₁ ρ₂ →
   MaybeRel (ValRel β) (lookup ρ₁ i) (lookup ρ₂ i)

@@ -43,7 +43,8 @@ open import SankhataTheory.Heap
 open import SankhataTheory.HProp
 open import SankhataTheory.Value
 open import SankhataTheory.Rep
-open import SankhataTheory.Renaming using (Ren; ValRel; ValRels; int; pair; inl; inr; addr)
+open import SankhataTheory.Renaming
+  using (Ren; ValRel; int; pair; inl; inr; addr; ValRel-refl; ValRels-refl)
 open import SankhataTheory.Triple L
 open import SankhataTheory.Adequacy L using (fundamental)
 open import SankhataTheory.LowerBound L
@@ -117,17 +118,6 @@ private
   ValRel-≡ (inl p) = cong inl (ValRel-≡ p)
   ValRel-≡ (inr p) = cong inr (ValRel-≡ p)
   ValRel-≡ (addr p) = cong addr p
-
-  ValRel-refl : (w : Val) → ValRel _≡_ w w
-  ValRel-refl (int _) = int
-  ValRel-refl (pair w₁ w₂) = pair (ValRel-refl w₁) (ValRel-refl w₂)
-  ValRel-refl (inl w) = inl (ValRel-refl w)
-  ValRel-refl (inr w) = inr (ValRel-refl w)
-  ValRel-refl (addr _) = addr refl
-
-  ValRels-refl : (ρ : List Val) → ValRels _≡_ ρ ρ
-  ValRels-refl [] = tt
-  ValRels-refl (w ∷ ρ) = ValRel-refl w , ValRels-refl ρ
 
   -- アドレス `a` に領域がある断片は、その領域と残りとの合併である。
   cut : (h : Heap Val) → h a ≡ just w → h ≡ single a w ∪ erase h a
@@ -223,7 +213,7 @@ private
       go : Follows ValRel tt (M.free a) (Plain.M.free a)
       go (mem h (s , i)) with h a | inspect h a
       ... | nothing | _ = refl
-      ... | just w | [ e ]ᵢ = ValRel-refl w , refl , λ b →
+      ... | just w | [ e ]ᵢ = ValRel-refl (λ _ → refl) w , refl , λ b →
         let (v , q) = subst (λ h → Balanced (mem h (s , i))) (cut h e) b in
         released-valid a w (apart a w h) v , and₂ (λ {N} lt q →
           cong (_+ count s₀) (+-suc _ i) ∙
@@ -237,7 +227,7 @@ private
       ... | nothing = refl
       ... | just c with focusAt o c
       ... | nothing = refl
-      ... | just (w , _) = ValRel-refl w , refl , λ b → b
+      ... | just (w , _) = ValRel-refl (λ _ → refl) w , refl , λ b → b
     closed .swap-rel {a = a} {w = w} o p hw = subst2
       (λ b w' → Follows ValRel tt (M.swap (a , o) w) (Plain.M.swap (b , o) w')) p (ValRel-≡ hw) go
       where
@@ -246,7 +236,7 @@ private
       ... | nothing | _ = refl
       ... | just c | [ e ]ᵢ with focusAt o c
       ... | nothing = refl
-      ... | just (old , g) = ValRel-refl old , refl , λ b →
+      ... | just (old , g) = ValRel-refl (λ _ → refl) old , refl , λ b →
         let (v , q) = subst (λ h → Balanced (mem h (s , i))) (cut h e) b in
         subst (λ h → Balanced (mem h (s , i)))
           (sym (cong (λ h → insert h a (g w)) (cut h e) ∙ insert-single-union a c (g w) _))
@@ -255,7 +245,7 @@ private
             (beyond a) q)
 
     follows : (e : Tm) (ρ : List Val) → Follows ValRel tt (run e ρ) (Plain.run e ρ)
-    follows e ρ = run-rel closed e (ValRels-refl ρ)
+    follows e ρ = run-rel closed e (ValRels-refl (λ _ → refl) ρ)
 
 -- 解放の回数を数えても、機械の動きは変わらない。エラーで止まる実行も同じである。
 -- 項に型が付く必要も、割り当て器の状態がヒープに合っている必要もない。

@@ -27,13 +27,14 @@ open import Cubical.Relation.Nullary using (Dec; yes; no)
 open import SankhataTheory.Pure
 open import SankhataTheory.Cells
 open import SankhataTheory.Uniform
+open import SankhataTheory.Natural using (parts-map)
 open import SankhataTheory.Conservation using (swap-left)
 
 open Classification C
 open import SankhataTheory.Code B P
 
 private variable
-  N N' : Type
+  N : Type
   a σ τ : Ty
 
 -- 空いた領域を並べて持つ型。`ks` は領域の種類の並びである。領域の中身と、末尾の機械整数は使わない。
@@ -221,16 +222,6 @@ private
     grow-total w a x _ ∙ +-assoc (weight _ a x) (w (class a)) _ ∙
     cong (_+ total w ks) (+-comm (weight _ a x) _)
 
-  -- 領域の重さは、値が持つ機械整数によらない。
-  weight-mapPure : (w : Ty → ℕ) (τ : Ty) (g : N → N') (v : ⟦ τ ⟧[ N ]) →
-    weight w τ (mapPure τ g v) ≡ weight w τ v
-  weight-mapPure w u64 _ _ = refl
-  weight-mapPure w (prod a b) g (x , y) =
-    cong₂ _+_ (weight-mapPure w a g x) (weight-mapPure w b g y)
-  weight-mapPure w (sum a b) g (inl x) = weight-mapPure w a g x
-  weight-mapPure w (sum a b) g (inr y) = weight-mapPure w b g y
-  weight-mapPure w (own a) g x = cong (w a +_) (weight-mapPure w a g x)
-
 -- 値の形が決める領域の並びは、値の表現が所有する領域と、同じ重さを持つ。
 owned-total : (w : Class → ℕ) (τ : Ty) (v : ⟦ τ ⟧[ N ]) →
   total w (owned τ (shape τ v)) ≡ weight (λ a → w (class a)) τ v
@@ -239,9 +230,10 @@ owned-total w τ v = grow-total w τ v [] ∙ +-zero _
 -- 一様な関数では、入力の形が決める出力の領域の並びも、出力の表現が所有する領域と、同じ重さを持つ。
 output-total : (w : Class → ℕ) (σ τ : Ty) {f : ⟦ σ ⟧ → ⟦ τ ⟧} ((φ , _) : Uniform σ τ f)
   (v : ⟦ σ ⟧) → total w (owned τ (shape τ (φ (shape σ v)))) ≡ weight (λ a → w (class a)) τ (f v)
-output-total w σ τ (φ , e) v =
-  owned-total w τ (φ (shape σ v)) ∙ sym (weight-mapPure _ τ _ (φ (shape σ v))) ∙
-  cong (weight _ τ) (sym (e v))
+output-total w σ τ {f} (φ , e) v =
+  cong (λ s → total w (owned τ s))
+    (sym (cong fst (parts-map τ _ (φ (shape σ v)))) ∙ cong (shape τ) (sym (e v))) ∙
+  owned-total w τ (f v)
 
 -- 種類 `k` ごとに重さ `w k` があり、どの `w k` で量っても足りている並びは、確保せずに変えられるとする。
 -- このとき、一様で、どの `w k` で量っても領域の重さの和を増やさない関数を、確保しない導出で計算できる。
