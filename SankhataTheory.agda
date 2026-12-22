@@ -45,3 +45,6 @@ import SankhataTheory.Conservation
 import SankhataTheory.TypePreserving
 import SankhataTheory.ClassInPlace
 import SankhataTheory.Sized
+import SankhataTheory.Dependent
+import SankhataTheory.IndexLens
+import SankhataTheory.DependentBorrow
