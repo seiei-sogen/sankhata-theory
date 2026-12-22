@@ -1,18 +1,23 @@
 -- 抽象化の展開
 --
--- 対象言語の抽象化は `letIn e₁ e₂` だけである。
--- 本体が `e₂` で引数が `e₁` の、一引数の手続きの呼び出しと読める。
+-- `letIn e₁ e₂` は、本体が `e₂` で引数が `e₁` の、一引数の手続きの呼び出しと読める。
 -- 呼び出しを手で展開した項 `inline e₁ e₂` は、`e₂` の変数 `0` に `e₁` を置いたものである。
+-- 値に名前を付けるほかの構文 (`letPair`、`case`、`seq`) は、展開しない。
 --
 -- 引数の型が `own` を含むなら、展開しても、純粋な意味も、確保と解放の回数も変わらない
 -- (`inline-same`)。
--- 機械の上でも、二つの項は同じ三つ組を満たす。割り当て器は何でもよい (`run-inline`)。
+-- プログラムの中のそのような呼び出しを、内側から順にすべて展開しても、変わらない (`expand-same`)。
+-- 数えるのは合計である。引数を動かす時点が変わるので、同時に使う領域の数の最大は変わりうる。
+--
+-- 機械の上では、適合性が呼び出しに与える三つ組を、展開した項も満たす (`run-inline`)。
+-- 割り当て器は何でもよい。確保の順が入れ替わるので、返すアドレスまで同じとは限らない。
 --
 -- 呼び出しは引数を一度だけ動かす。展開した項は、変数を使うたびに引数を動かす (`inline-cost`)。
 -- 型が `own` を含む変数は、どの道筋でも、ちょうど一度だけ使う (`used-once`)。
 --
--- 引数の型が `own` を含まないなら、変数を二度使えるので、いつも同じことが言えるわけではない。
--- 展開すると確保の回数が増える例と、展開すると同じ領域を二度解放する例を、最後に置く。
+-- 引数の型が `own` を含まないなら、変数を使う回数は決まらない。
+-- 二度使う本体で展開すると、確保の回数が増えたり、同じ領域を二度解放したりする。例を最後に置く。
+-- 引数が領域を持ち、本体がその値をちょうど一度使うときにも変わらないかどうかは、証明していない。
 module SankhataTheory.Inline where
 
 open import Cubical.Foundations.Prelude
@@ -24,7 +29,7 @@ open import Cubical.Data.Nat using (ℕ; zero; suc; _+_; _·_; ·-identityˡ)
 open import Cubical.Data.Sigma using (Σ-syntax; _×_; _,_; fst; snd)
 open import Cubical.Data.Sum as ⊎ using (_⊎_; inl; inr)
 open import Cubical.Data.Unit using (tt)
-open import Cubical.Relation.Nullary using (¬_)
+open import Cubical.Relation.Nullary using (¬_; Dec; yes; no)
 open import Cubical.Tactics.NatSolver using (solveℕ!)
 open import SankhataTheory.Syntax
 open import SankhataTheory.Typing
@@ -598,12 +603,138 @@ inline-same s d₁ d₂ ¬copy =
   d , p , λ α φ γ → q α φ γ ∙ cong (_+ cost α φ d₂ (denote d₁ γ , γ))
     (cong (_· cost α φ d₁ γ) (used-once ¬copy d₂ _) ∙ ·-identityˡ (cost α φ d₁ γ))
 
+private
+  both? : Dec A → Dec B → Dec (A × B)
+  both? (yes x) (yes y) = yes (x , y)
+  both? (no h) _ = no λ c → h (c .fst)
+  both? _ (no h) = no λ c → h (c .snd)
+
+  expandCall : Dec (Copy σ) → Tm → Tm → Tm
+  expandCall (yes _) = letIn
+  expandCall (no _) = inline
+
+-- 型が `own` を含まないかどうかは、決定できる。
+copy? : (τ : Ty) → Dec (Copy τ)
+copy? u64 = yes tt
+copy? (prod a b) = both? (copy? a) (copy? b)
+copy? (sum a b) = both? (copy? a) (copy? b)
+copy? (own _) = no λ ()
+
+-- プログラムの中の呼び出しのうち、引数の型が `own` を含むものを、内側から順にすべて展開した項。
+-- 引数の型は項に書いていないので、導出から読む。
+expand : HasType Δ u e τ → Tm
+expandCmd : HasCmd Δ u a c τ → Cmd
+expand (var {i = i} _) = var i
+expand (lit {n = n} _) = lit n
+expand (binop {op = op} _ d₁ d₂) = binop op (expand d₁) (expand d₂)
+expand (pair _ d₁ d₂) = pair (expand d₁) (expand d₂)
+expand (letPair _ d₁ d₂) = letPair (expand d₁) (expand d₂)
+expand (inl d) = inl (expand d)
+expand (inr d) = inr (expand d)
+expand (case _ d d₁ d₂) = case (expand d) (expand d₁) (expand d₂)
+expand (letIn {σ = σ} _ d₁ d₂) = expandCall (copy? σ) (expand d₁) (expand d₂)
+expand (alloc d) = alloc (expand d)
+expand (free d) = free (expand d)
+expand (replace _ d₁ d₂) = replace (expand d₁) (expand d₂)
+expand (borrow _ d c) = borrow (expand d) (expandCmd c)
+expandCmd (exchange d) = exchange (expand d)
+expandCmd (ret d) = ret (expand d)
+expandCmd (seq _ c₁ c₂) = seq (expandCmd c₁) (expandCmd c₂)
+expandCmd (onFst c) = onFst (expandCmd c)
+expandCmd (onSnd c) = onSnd (expandCmd c)
+expandCmd (onOwn c) = onOwn (expandCmd c)
+expandCmd (onSum c₁ c₂) = onSum (expandCmd c₁) (expandCmd c₂)
+
+private
+  expand-typed : (d : HasType Δ u e τ) →
+    Σ[ d' ∈ HasType Δ u (expand d) τ ] (∀ γ → Extra none 0 (measure d' γ) (measure d γ))
+  expandCmd-typed : (d : HasCmd Δ u a c τ) →
+    Σ[ d' ∈ HasCmd Δ u a (expandCmd d) τ ]
+      (∀ x γ → Extra none 0 (measureCmd d' x γ) (measureCmd d x γ))
+  expand-typed (var x) = var x , λ _ → extra refl λ _ _ → refl
+  expand-typed (lit d) = lit d , λ _ → extra refl λ _ _ → refl
+  expand-typed (binop {op = op} s d₁ d₂) =
+    let (d₁' , p) = expand-typed d₁
+        (d₂' , q) = expand-typed d₂
+    in binop s d₁' d₂' , λ γ → andThen (eval op) (p γ) λ _ → q γ
+  expand-typed (pair s d₁ d₂) =
+    let (d₁' , p) = expand-typed d₁
+        (d₂' , q) = expand-typed d₂
+    in pair s d₁' d₂' , λ γ → andThen _,_ (p γ) λ _ → q γ
+  expand-typed (letPair s d₁ d₂) =
+    let (d₁' , p) = expand-typed d₁
+        (d₂' , q) = expand-typed d₂
+    in letPair s d₁' d₂' , λ γ → andThen (λ _ v → v) (p γ) λ (x , y) → q (y , x , γ)
+  expand-typed (inl d) =
+    let (d' , p) = expand-typed d in inl d' , λ γ → andAlso none inl (p γ)
+  expand-typed (inr d) =
+    let (d' , p) = expand-typed d in inr d' , λ γ → andAlso none inr (p γ)
+  expand-typed (case s d d₁ d₂) =
+    let (d' , p) = expand-typed d
+        (d₁' , q₁) = expand-typed d₁
+        (d₂' , q₂) = expand-typed d₂
+        e' = case s d' d₁' d₂'
+    in e' , λ γ → subst (λ n → Extra none n (measure e' γ) (measure (case s d d₁ d₂) γ))
+      (zeros (denote d γ))
+      (andThen (λ _ v → v) (p γ) (branch (λ x → q₁ (x , γ)) λ y → q₂ (y , γ)))
+    where
+    zeros : (v : A ⊎ B) → ⊎.rec (λ _ → 0) (λ _ → 0) v ≡ 0
+    zeros (inl _) = refl
+    zeros (inr _) = refl
+  expand-typed (letIn {σ = σ} s d₁ d₂) with copy? σ | expand-typed d₁ | expand-typed d₂
+  ... | yes _ | d₁' , p | d₂' , q =
+    letIn s d₁' d₂' , λ γ → andThen (λ _ v → v) (p γ) λ x → q (x , γ)
+  ... | no h | d₁' , p | d₂' , q =
+    let (d , v , c) = inline-same s d₁' d₂' h
+        r : ∀ γ → Extra none 0 (measure (letIn s d₁' d₂') γ) (measure (letIn s d₁ d₂) γ)
+        r = λ γ → andThen (λ _ v → v) (p γ) λ x → q (x , γ)
+    in d , λ γ → extra (v γ ∙ r γ .value) λ α φ → c α φ γ ∙ r γ .count α φ
+  expand-typed (alloc d) =
+    let (d' , p) = expand-typed d in alloc d' , λ γ → andAlso (λ α _ → α) (λ v → v) (p γ)
+  expand-typed (free d) =
+    let (d' , p) = expand-typed d in free d' , λ γ → andAlso (λ _ φ → φ) (λ v → v) (p γ)
+  expand-typed (replace s d₁ d₂) =
+    let (d₁' , p) = expand-typed d₁
+        (d₂' , q) = expand-typed d₂
+    in replace s d₁' d₂' , λ γ → andThen (λ x y → y , x) (p γ) λ _ → q γ
+  expand-typed (borrow s d c) =
+    let (d' , p) = expand-typed d
+        (c' , q) = expandCmd-typed c
+    in borrow s d' c' , λ γ → andThen (λ _ v → v) (p γ) λ x → q x γ
+  expandCmd-typed (exchange d) =
+    let (d' , p) = expand-typed d in exchange d' , λ x γ → andAlso none (_, x) (p γ)
+  expandCmd-typed (ret d) =
+    let (d' , p) = expand-typed d in ret d' , λ x γ → andAlso none (x ,_) (p γ)
+  expandCmd-typed (seq s c₁ c₂) =
+    let (c₁' , p) = expandCmd-typed c₁
+        (c₂' , q) = expandCmd-typed c₂
+    in seq s c₁' c₂' , λ x γ → andThen (λ _ v → v) (p x γ) λ (y , v) → q y (v , γ)
+  expandCmd-typed (onFst c) = let (c' , p) = expandCmd-typed c in
+    onFst c' , λ (x , y) γ → andAlso none (λ (x , v) → (x , y) , v) (p x γ)
+  expandCmd-typed (onSnd c) = let (c' , p) = expandCmd-typed c in
+    onSnd c' , λ (x , y) γ → andAlso none (λ (y , v) → (x , y) , v) (p y γ)
+  expandCmd-typed (onOwn c) = let (c' , p) = expandCmd-typed c in onOwn c' , p
+  expandCmd-typed (onSum c₁ c₂) =
+    let (c₁' , p) = expandCmd-typed c₁
+        (c₂' , q) = expandCmd-typed c₂
+    in onSum c₁' c₂' , λ where
+      (inl x) γ → andAlso none (λ (x , v) → inl x , v) (p x γ)
+      (inr y) γ → andAlso none (λ (y , v) → inr y , v) (q y γ)
+
+-- プログラムの中の呼び出しをすべて展開しても、純粋な意味もコストも変わらない。
+expand-same : (d : HasType Δ u e τ) →
+  Σ[ d' ∈ HasType Δ u (expand d) τ ]
+    ((γ : Env Δ) → denote d' γ ≡ denote d γ) ×
+    ((α φ : ℕ) (γ : Env Δ) → cost α φ d' γ ≡ cost α φ d γ)
+expand-same d =
+  let (d' , p) = expand-typed d in d' , (λ γ → p γ .value) , λ α φ γ → p γ .count α φ
+
 module _ (L : Allocator) where
   open SankhataTheory.Machine word64 L using (run)
   open SankhataTheory.Triple L using (CountedTriple)
   open SankhataTheory.Adequacy L using (fundamental)
 
-  -- 引数の型が `own` を含むなら、機械の上で、呼び出しと展開した項は、同じ三つ組を満たす。
+  -- 適合性が呼び出しに与える三つ組を、展開した項も満たす。
   -- 同じ事前条件から始めて、同じ回数だけ確保し、同じ純粋な値の表現を返す。
   run-inline : (s : Split Δ u u₁ u₂) (d₁ : HasType Δ u₁ e₁ σ)
     (d₂ : HasType (σ ∷ Δ) (true ∷ u₂) e₂ τ) → ¬ Copy σ → (γ : Env Δ) (ρ : List Val) →
@@ -620,6 +751,15 @@ module _ (L : Allocator) where
 -- 変数 `0` を二度使う項。
 twice : Tm
 twice = binop add (var 0) (var 0)
+
+-- 引数が、受け取った領域を解放するなら、呼び出しに型が付いても、展開した項には型が付かない。
+letIn-free-typed : HasType (own u64 ∷ []) (true ∷ []) (letIn (free (var 0)) twice) u64
+letIn-free-typed = letIn (left nil) (free (var (here nil)))
+  (binop (both tt (skip nil)) (var (here (skip nil))) (var (here (skip nil))))
+
+inline-free-untypable : ¬ HasType (own u64 ∷ []) (true ∷ []) (inline (free (var 0)) twice) τ
+inline-free-untypable (binop (left _) _ (free (var ())))
+inline-free-untypable (binop (right _) (free (var ())) _)
 
 module _ (n : Word64) where
   open SankhataTheory.Machine word64 bump
@@ -639,16 +779,7 @@ module _ (n : Word64) where
   inline-allocs : (d : HasType [] [] (inline (free (alloc (lit n))) twice) τ) → allocs d tt ≡ 2
   inline-allocs (binop _ (free (alloc (lit _))) (free (alloc (lit _)))) = refl
 
-  -- 引数が、受け取った領域を解放するなら、呼び出しに型が付いても、展開した項には型が付かない。
-  letIn-free-typed : HasType (own u64 ∷ []) (true ∷ []) (letIn (free (var 0)) twice) u64
-  letIn-free-typed = letIn (left nil) (free (var (here nil)))
-    (binop (both tt (skip nil)) (var (here (skip nil))) (var (here (skip nil))))
-
-  inline-free-untypable : ¬ HasType (own u64 ∷ []) (true ∷ []) (inline (free (var 0)) twice) τ
-  inline-free-untypable (binop (left _) _ (free (var ())))
-  inline-free-untypable (binop (right _) (free (var ())) _)
-
-  -- 割り当て器 `bump` の機械で動かすと、同じ領域を二度解放して、エラーになる。
+  -- 受け取った領域を解放する引数で展開した項は、機械 `bump` で、同じ領域を二度解放してエラーになる。
   inline-free-error : run (inline (free (var 0)) twice) (addr 0 ∷ []) (mem (single 0 (int n)) 1) ≡
     error (invalidFree 0)
   inline-free-error = refl

@@ -11,6 +11,7 @@ import SankhataTheory.Prophecy
 import SankhataTheory.Dependency
 import SankhataTheory.BorrowCheck
 import SankhataTheory.Lifetimes
+import SankhataTheory.Partner
 import SankhataTheory.Signature
 import SankhataTheory.Heap
 import SankhataTheory.HProp
