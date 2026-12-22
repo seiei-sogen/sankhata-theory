@@ -721,7 +721,7 @@ private
       (inl x) γ → andAlso none (λ (x , v) → inl x , v) (p x γ)
       (inr y) γ → andAlso none (λ (y , v) → inr y , v) (q y γ)
 
--- プログラムの中の呼び出しをすべて展開しても、純粋な意味もコストも変わらない。
+-- 引数の型が `own` を含む呼び出しをすべて展開しても、純粋な意味もコストも変わらない。
 expand-same : (d : HasType Δ u e τ) →
   Σ[ d' ∈ HasType Δ u (expand d) τ ]
     ((γ : Env Δ) → denote d' γ ≡ denote d γ) ×

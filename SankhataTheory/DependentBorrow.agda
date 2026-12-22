@@ -4,52 +4,57 @@
 -- 命令なしで対の表現に戻せるかを調べる。
 -- 貸す形は、対象言語の対についての補題 (`Borrow` の `lend-fst` と `lend-snd`) と同じにする。
 --
--- 第二成分と、対の全体は、いつでも貸せる (`lend-snd`、`lend-whole`)。
+-- 第二成分は、いつでも貸せる (`lend-snd`)。
 -- 第一成分は、第二成分の型 `B x` を決める添字である。添字を貸すあいだ、第二成分は動かない。
--- だから、新しい添字 `x'` を返せるのは、残った第二成分が `B x'` の値も表すときに限る
--- (`lend-fst`、`lendable-keeps`)。
 -- 借り手が添字を読むだけなら、いつでも貸せる (`lend-fst-read`)。
 --
--- 借り手がどの新しい添字を返してもよいのは、`B` が添字に依存しないとき、そのときに限る
--- (`lendable→constant`、`constant→lendable`)。
--- `lendable→constant` は、`A` と `B x` の表現についての条件を使う。
--- 対象言語の型は、どれもその条件を満たす。
--- 札で決まる値 `MaybeBoxed` と、長さを隣に持つ配列では、そのような借用はできない
+-- 添字を一度書き換えたあとで対に戻せるのは、残った第二成分が新しい型の値も表すとき、
+-- そのときに限る (`keeps-returns`、`returns-keeps`)。
+-- `returns-keeps` は、`A` が `Precise` かつ `Represented bump` で、もとの型 `B x` が `Finite` であることを使う。
+--
+-- どの新しい添字が返ってきても対に戻せるのは、`B` が添字に依存しないとき、そのときに限る
+-- (`constant→lendable`、`lendable→constant`)。
+-- `lendable→constant` は、`A` が `Precise` かつ `Represented bump` で、
+-- どの `B x` も `Functional` かつ `Represented bump` かつ `Finite` であることを使う。
+--
+-- ここで貸せるというのは、戻した対の第二成分の純粋な値が、貸す前の純粋な値と新しい添字だけで
+-- 決まることも含む (`back`)。
+-- 何かの値を表していればよいとする弱い意味 (`WeaklyLendable`) でなら、`B` が添字に依存していても
+-- 貸せることがある (`Padded-weakly-lendable`、`Padded-not-constant`)。
+-- タグで決まる値 `MaybeBoxed` と、長さを隣に持つ配列では、弱い意味でも添字を貸せない
 -- (`MaybeBoxed-not-lendable`、`Array-not-lendable`)。
+-- その `MaybeBoxed` にも、純粋な値の上には、三つの法則を満たす添字へのレンズがある (`MaybeBoxed-lens`)。
+-- 添字の型も `B x` も対象言語の型なら、弱い意味で貸せるだけで、型 `B x` は添字によらず同じになる
+-- (`types-lendable`)。
 --
--- 残った第二成分がどの添字の値も表すなら、純粋な値の上に、三つの法則を満たすレンズもある
--- (`keep→lens`)。
--- 逆は成り立たない。`MaybeBoxed` の添字は貸せないが、そのレンズはある (`MaybeBoxed-lens`)。
---
--- ここで貸せるというのは、返したあとの第二成分の純粋な値が、貸す前の純粋な値だけで決まることも含む。
--- 残った第二成分が `B x'` の何かの値を表しさえすればよいとすると、
--- `B` が添字に依存していても貸せることがある (`Padded-rereads`、`Padded-not-constant`)。
--- `B x` が対象言語の型なら、この弱い条件からでも、型 `B x` は添字によらず同じになる
--- (`types-constant`)。
---
--- 述べるのはヒープ述語の含意なので、割り当て器によらない。
--- 証明で表現の置き場所を選ぶときにだけ、割り当て器 `bump` を使う。
+-- 機械の上では、割り当て器が何でも、次の二つが成り立つ。
+-- 型の付いた手続きに添字を貸し、残った第二成分が新しい型の値も表すなら、
+-- 貸し借りのための命令も確保もなしに、対に戻る (`rewrite-index`)。
+-- 対の全体は、添字の違う対とその場で取り替えられる (`swap-at`)。
 module SankhataTheory.DependentBorrow where
 
 open import Cubical.Foundations.Prelude
 open import Cubical.Foundations.Equiv using (_≃_; equivFun; secEq; idEquiv)
 open import Cubical.Foundations.Isomorphism using (iso; isoToEquiv)
 open import Cubical.Data.Empty as ⊥ using ()
+open import Cubical.Data.List using (List; [])
 open import Cubical.Data.Maybe using (Maybe; nothing; just; just-inj; ¬just≡nothing)
-open import Cubical.Data.Nat using (suc; _+_; znots)
-open import Cubical.Data.Nat.Order using (≤-refl; ≤SumLeft; ≤SumRight)
+open import Cubical.Data.Nat using (znots)
+open import Cubical.Data.Nat.Order using (≤-refl)
 open import Cubical.Data.Sigma using (Σ-syntax; _×_; _,_; fst; snd)
 open import Cubical.Data.Sum using (_⊎_; inl; inr)
 open import Cubical.Data.Unit using (Unit; tt)
 open import Cubical.Relation.Nullary using (¬_)
 open import SankhataTheory.Syntax
+open import SankhataTheory.Typing using (Usage; nil; HasCmd; lit; exchange; onSum)
 open import SankhataTheory.Pure
+open import SankhataTheory.Cells using (costCmd)
 open import SankhataTheory.Heap
 open import SankhataTheory.HProp hiding (⌜_⌝)
 open import SankhataTheory.Value
 open import SankhataTheory.Rep
+open import SankhataTheory.Placement using (R-bounded)
 open import SankhataTheory.Allocator using (Allocator; bump)
-open import SankhataTheory.Triple bump using (triple-conseq)
 open import SankhataTheory.Coherence bump using (R-exists)
 open import SankhataTheory.Dependent
 open import SankhataTheory.IndexLens
@@ -59,12 +64,15 @@ open Allocator bump using (start-valid; taken-valid)
 private variable
   X : Type
   A : Sem
-  τ : Ty
-  p n : Addr
+  Δ : List Ty
+  u : Usage
+  a σ τ : Ty
+  c : Cmd
+  p : Addr
+  o : Offset
   w w₁ w₂ : Val
   h h₁ h₂ H : Heap Val
   P Q : HProp Val
-  C : Val → Val
 
 -- 場所にある値が、`A` の純粋な値 `x` を表す。`Borrow` の `At` を、意味としての型に広げたものである。
 At : Addr → (Val → Val) → (A : Sem) → A .Pure → HProp Val
@@ -92,42 +100,25 @@ lend-fst C w₁ w₂ r = sep-mono (λ s → w₁ , s)
       (sep-left-comm (sep d r₂ s)))
   (sep-assoc⁻ r)
 
--- 添字を読むだけの借用。もとと同じ純粋な値を返すなら、どの型の族でも対に戻せる。
-lend-fst-read : {B : A .Pure → Sem} (C : Val → Val) (w₁ w₂ : Val) → ∀ {x y} →
+-- 添字の一度の書き換え
+
+-- 添字を貸し、`x` から `x'` に書き換わって返ってくると、対 `(x , y)` のあった場所は、
+-- 対 `(x' , y')` の表現に戻る。第二成分の機械の値 `w₂` は、もとの場所に残る。
+-- 第二成分の新しい純粋な値 `y'` を問わない場合は、`B x` の代わりに `Some (B x)` をとる。
+Returns : (A : Sem) (B : A .Pure → Sem) → (A ▸ B) .Pure → (A ▸ B) .Pure → Val → Type
+Returns A B (x , y) (x' , y') w₂ = (C : Val → Val) (w₁ : Val) → ∀ {p} →
   p ↦ C (pair w₁ w₂) ∗ (A .Rep x w₁ ∗ B x .Rep y w₂) ⊢
     At p (λ w → C (pair w w₂)) A x ∗
-      (At p (λ w → C (pair w w₂)) A x −∗ At p C (A ▸ B) (x , y))
-lend-fst-read {A = A} {B = B} C w₁ w₂ r =
-  sep-mono (λ z → z) (λ k → k _ _ (λ z → z)) (lend-fst {A = A} {B = B} C w₁ w₂ r)
+      (At p (λ w → C (pair w w₂)) A x' −∗ At p C (A ▸ B) (x' , y'))
 
--- 対の全体の借用。借り手は、添字と第二成分をまとめて書き換える。どの型 `A` でも成り立つ。
-lend-whole : ∀ {x} → At p C A x ⊢ At p C A x ∗ all λ x' → At p C A x' −∗ At p C A x'
-lend-whole r = sep-comm (sep (disjoint-empty-left _) (λ _ _ s → s) r)
+-- 残った第二成分が `B x'` の値 `y'` も表すなら、対 `(x' , y')` に戻る。
+keeps-returns : {B : A .Pure → Sem} → ∀ {x x' y y' w} →
+  (B x .Rep y w ⊢ B x' .Rep y' w) → Returns A B (x , y) (x' , y') w
+keeps-returns {B = B} k C w₁ r = sep-mono (λ z → z) (λ g → g _ _ k) (lend-fst {B = B} C w₁ _ r)
 
--- 添字を貸せる。どの新しい添字 `x'` が返ってきても、対に戻せる。
--- 戻した対の第二成分の純粋な値は、貸す前の純粋な値 `y` から `back` で決まる。
-record Lendable (A : Sem) (B : A .Pure → Sem) : Type where
-  field
-    back : ∀ {x} x' → B x .Pure → B x' .Pure
-    lend : (C : Val → Val) (w₁ w₂ : Val) → ∀ {p x y} →
-      p ↦ C (pair w₁ w₂) ∗ (A .Rep x w₁ ∗ B x .Rep y w₂) ⊢
-        At p (λ w → C (pair w w₂)) A x ∗
-          all λ x' → At p (λ w → C (pair w w₂)) A x' −∗ At p C (A ▸ B) (x' , back x' y)
-
-open Lendable public
-
--- 型の族が添字に依存しない。
--- どの二つの添字でも、純粋な値の型は同値で、対応する純粋な値を、同じ機械の値と断片が表す。
-Constant : (X → Sem) → Type
-Constant B = ∀ x x' → Σ[ t ∈ B x .Pure ≃ B x' .Pure ] ∀ {y w h} →
-  (B x .Rep y w h → B x' .Rep (equivFun t y) w h) ×
-    (B x' .Rep (equivFun t y) w h → B x .Rep y w h)
-
--- 型の族が添字に依存しなければ、添字を貸せる。
-constant→lendable : {B : A .Pure → Sem} → Constant B → Lendable A B
-constant→lendable c .back x' = equivFun (c _ x' .fst)
-constant→lendable {B = B} c .lend C w₁ w₂ r =
-  sep-mono (λ z → z) (λ k x' → k x' _ (c _ x' .snd .fst)) (lend-fst {B = B} C w₁ w₂ r)
+-- 添字を読むだけの借用。もとと同じ純粋な値を返すなら、どの型の族でも、もとの対に戻る。
+lend-fst-read : {B : A .Pure → Sem} → ∀ {v w} → Returns A B v v w
+lend-fst-read {A = A} {B = B} = keeps-returns {A = A} {B = B} λ r → r
 
 private
   union-cancel : Disjoint h h₁ → Disjoint h h₂ → h ∪ h₁ ≡ h ∪ h₂ → h₁ ≡ h₂
@@ -168,18 +159,22 @@ private
         (sym (subset-union-left (single p (pair u₁ u₂)) k p _ (single-same p (pair u₁ u₂))) ∙ e)))
       (sep-mono (λ s → u₁ , s) (λ s → s) (sep-assoc⁻ (sep d pts r)))
 
--- 添字を貸せるなら、第二成分の機械の値と断片は、どの添字 `x'` についても、そのまま `B x'` の値を表す。
+-- どの表現の断片も、有限個のアドレスしか使わない。対象言語の型では、`R-bounded` がこれを示す。
+Finite : Sem → Type
+Finite A = ∀ {x w h} → A .Rep x w h → Σ[ n ∈ Addr ] Fresh h n
+
+-- 逆に、対 `(x' , y')` に戻るなら、残った第二成分は `B x'` の値 `y'` も表す。
 -- 領域全体を占める場所で、添字を `x` から `x'` に書き換えて返したときの対から、第二成分を取り出す。
-lendable-keeps : {B : A .Pure → Sem} → Precise A → Represented bump A → (l : Lendable A B) →
-  ∀ {x y w h n} x' → Fresh h n → B x .Rep y w h → B x' .Rep (l .back x' y) w h
-lendable-keeps {A = A} {B = B} pA rA l {y = y} {w₂} {h₂} x' hn r₂ =
-  let (w₁ , h₁ , p , r₁ , d₁₂ , hn₁) = place bump rA _ hn
+returns-keeps : {B : A .Pure → Sem} → Precise A → Represented bump A → ∀ {x x' y y' w} →
+  Finite (B x) → Returns A B (x , y) (x' , y') w → B x .Rep y w ⊢ B x' .Rep y' w
+returns-keeps {A = A} {B = B} pA rA {x' = x'} {w = w₂} finite l {h₂} r₂ =
+  let (w₁ , h₁ , p , r₁ , d₁₂ , hn₁) = place bump rA _ (finite r₂ .snd)
       free = hn₁ p ≤-refl
       (free₁ , free₂) = orElse≡nothing (h₁ p) (h₂ p) free
       c = single p (pair w₁ w₂)
       rebuild = cancel (at-precise pA) (w₁ , sep (disjoint-single-left free₁) pts r₁)
         (disjoint-union-left (disjoint-single-left free₂) d₁₂)
-        (l .lend (λ w → w) w₁ w₂ {y = y} (sep (disjoint-single-left free) pts (sep d₁₂ r₁ r₂)))
+        (l (λ w → w) w₁ (sep (disjoint-single-left free) pts (sep d₁₂ r₁ r₂)))
         (sym (union-assoc c h₁ h₂))
       (w₁' , h₁' , _ , r₁' , d' , _) = place bump rA x' (taken-valid (pair w₁ w₂) hn₁)
       (d₁ , d₂) = disjoint-union-right-inv {f₁ = c} d'
@@ -192,28 +187,43 @@ lendable-keeps {A = A} {B = B} pA rA l {y = y} {w₂} {h₂} x' hn r₂ =
   in cancel (at-precise pA) focus d
        (open-pair {A = A} {B = B} (cong (λ H → H p) e ∙
            cong (λ o → orElse (orElse o (h₁' p)) (h₂ p)) (single-same p (pair w₁' w₂)))
-         (rebuild x' (disjoint-sym d) focus)) e
+         (rebuild (disjoint-sym d) focus)) e
 
--- どの表現の断片も、有限個のアドレスしか使わない。
-Finite : Sem → Type
-Finite A = ∀ {x w h} → A .Rep x w h → Σ[ n ∈ Addr ] Fresh h n
+-- 添字の借用
 
--- 対象言語の型は、どれも `Finite` である。
-R-finite : Finite ⌜ τ ⌝
-R-finite (u64 ε) = 0 , fresh-empty 0
-R-finite (prod (sep _ r₁ r₂)) =
-  let (n₁ , f₁) = R-finite r₁
-      (n₂ , f₂) = R-finite r₂
-  in n₁ + n₂ , fresh-union (fresh-mono f₁ ≤SumLeft) (fresh-mono f₂ ≤SumRight)
-R-finite (inl r) = R-finite r
-R-finite (inr r) = R-finite r
-R-finite (own {w = w} {p = p} (sep _ pts r)) =
-  let (n , f) = R-finite r in
-  suc p + n ,
-  fresh-union (fresh-mono (fresh-single {a = p} {w = w} ≤-refl) ≤SumLeft) (fresh-mono f ≤SumRight)
+-- 添字を貸せる。どの新しい添字 `x'` が返ってきても、対に戻せる。
+-- 戻した対の第二成分の純粋な値は、二つの添字と、貸す前の純粋な値 `y` から、`back` で決まる。
+record Lendable (A : Sem) (B : A .Pure → Sem) : Type where
+  field
+    back : ∀ {x} x' → B x .Pure → B x' .Pure
+    lend : (C : Val → Val) (w₁ w₂ : Val) → ∀ {p x y} →
+      p ↦ C (pair w₁ w₂) ∗ (A .Rep x w₁ ∗ B x .Rep y w₂) ⊢
+        At p (λ w → C (pair w w₂)) A x ∗
+          all λ x' → At p (λ w → C (pair w w₂)) A x' −∗ At p C (A ▸ B) (x' , back x' y)
 
--- 残った第二成分が、どの添字 `x'` についても `B x'` の値を表し、
--- その純粋な値が、もとの純粋な値から `back` で決まるとする。
+open Lendable public
+
+-- 添字を貸せるなら、どの新しい添字 `x'` についても、一度の書き換えのあとで対に戻る。
+lendable→returns : {B : A .Pure → Sem} (l : Lendable A B) → ∀ {x y w} x' →
+  Returns A B (x , y) (x' , l .back x' y) w
+lendable→returns l x' C w₁ r = sep-mono (λ z → z) (λ g → g x') (l .lend C w₁ _ r)
+
+-- 型の族が添字に依存しない。
+-- どの二つの添字でも、純粋な値の型は同値で、対応する純粋な値を、同じ機械の値と断片が表す。
+Constant : (X → Sem) → Type
+Constant B = ∀ x x' → Σ[ t ∈ B x .Pure ≃ B x' .Pure ] ∀ {y w h} →
+  (B x .Rep y w h → B x' .Rep (equivFun t y) w h) ×
+    (B x' .Rep (equivFun t y) w h → B x .Rep y w h)
+
+-- 型の族が添字に依存しなければ、添字を貸せる。
+constant→lendable : {B : A .Pure → Sem} → Constant B → Lendable A B
+constant→lendable c .back x' = equivFun (c _ x' .fst)
+constant→lendable {B = B} c .lend C w₁ w₂ r =
+  sep-mono (λ z → z) (λ k x' → k x' _ (c _ x' .snd .fst)) (lend-fst {B = B} C w₁ w₂ r)
+
+-- どの `B x` も `Functional` かつ `Represented bump` であるとする。
+-- さらに、`B x` の値の表現は、どの添字 `x'` についても `B x'` の値の表現でもあり、
+-- その純粋な値が `back` で決まるとする。
 module _ {B : X → Sem} (fB : ∀ x → Functional (B x)) (rB : ∀ x → Represented bump (B x))
   (back : ∀ {x} x' → B x .Pure → B x' .Pure)
   (keep : ∀ {x y w h} x' → B x .Rep y w h → B x' .Rep (back x' y) w h) where
@@ -222,7 +232,7 @@ module _ {B : X → Sem} (fB : ∀ x → Functional (B x)) (rB : ∀ x → Repre
   back-same : ∀ {x} (y : B x .Pure) → back x y ≡ y
   back-same y = let (_ , _ , _ , r , _) = place bump (rB _) y start-valid in fB _ (keep _ r) r
 
-  -- 続けて二度変えると、あとの添字だけが残る。
+  -- `x'` を経て `x''` に変えても、直接 `x''` に変えても、純粋な値は同じである。
   back-back : ∀ {x} x' x'' (y : B x .Pure) → back x'' (back x' y) ≡ back x'' y
   back-back x' x'' y =
     let (_ , _ , _ , r , _) = place bump (rB _) y start-valid in
@@ -248,69 +258,73 @@ module _ {B : X → Sem} (fB : ∀ x → Functional (B x)) (rB : ∀ x → Repre
 lendable→constant : {B : A .Pure → Sem} → Precise A → Represented bump A →
   (∀ x → Functional (B x)) → (∀ x → Represented bump (B x)) → (∀ x → Finite (B x)) →
   Lendable A B → Constant B
-lendable→constant pA rA fB rB finite l =
-  keep→constant fB rB (l .back) λ x' r → lendable-keeps pA rA l x' (finite _ r .snd) r
+lendable→constant {B = B} pA rA fB rB finite l = keep→constant fB rB (l .back) λ x' →
+  returns-keeps {B = B} pA rA (finite _) (lendable→returns l x')
 
--- 貸せない例
+-- 弱い意味での添字の借用
 
--- 機械の値も断片もそのままで、どの添字 `x'` についても `B x'` の何かの値を表す。
--- 断片は、有限個のアドレスしか使わないものに限る。
-Rereads : (X → Sem) → Type
-Rereads B = ∀ x x' {y w h n} → Fresh h n → B x .Rep y w h → ex (λ y' → B x' .Rep y' w) h
+-- 弱い意味で添字を貸せる。第二成分の純粋な値を忘れた族 `Some (B x)` で、添字を貸せることである。
+-- だから、戻した対の第二成分は、`B x'` の何かの値を表していればよい。
+WeaklyLendable : (A : Sem) → (A .Pure → Sem) → Type
+WeaklyLendable A B = Lendable A λ x → Some (B x)
 
-lendable→rereads : {B : A .Pure → Sem} → Precise A → Represented bump A → Lendable A B → Rereads B
-lendable→rereads pA rA l _ x' hn r = _ , lendable-keeps pA rA l x' hn r
+lendable→weakly : {B : A .Pure → Sem} → Lendable A B → WeaklyLendable A B
+lendable→weakly _ .back _ _ = tt
+lendable→weakly {A = A} {B = B} l .lend C w₁ w₂ (sep d q (sep d' r (_ , s))) =
+  sep-mono (λ z → z) (λ g x' d t → drop (g x' d t)) (l .lend C w₁ w₂ (sep d q (sep d' r s)))
+  where
+  drop : ∀ {p x y} → At p C (A ▸ B) (x , y) ⊢ At p C (A ▸ λ x → Some (B x)) (x , tt)
+  drop (w , t) =
+    w , sep-mono (λ z → z) (λ { (pair r) → pair (sep-mono (λ z → z) (λ s → _ , s) r) }) t
 
--- 札を `inr` から `inl` に書き換えると、残った機械整数は、領域を所有する値にならない。
-MaybeBoxed-not-rereads : ¬ Rereads MaybeBoxed
-MaybeBoxed-not-rereads H
-  with H (inr (fromℕ 0)) (inl (fromℕ 0)) {y = fromℕ 0} (fresh-empty 0) (u64 ε)
+private
+  -- 弱い意味で貸せるなら、残った第二成分は、そのまま `B x'` の何かの値を表す。
+  weakly-keeps : {B : ⟦ σ ⟧ → Sem} → WeaklyLendable ⌜ σ ⌝ B → ∀ {x x' y w} → Finite (B x) →
+    B x .Rep y w ⊢ ex λ y' → B x' .Rep y' w
+  weakly-keeps {σ = σ} {B = B} l finite r =
+    returns-keeps {A = ⌜ σ ⌝} {B = λ x → Some (B x)} R-precise (⌜⌝-represented bump σ)
+      (λ (_ , r) → finite r) (lendable→returns l _) (_ , r)
+
+-- タグを `inr` から `inl` に書き換えると、残った機械整数は、領域を所有する値にならない。
+MaybeBoxed-not-lendable : ¬ WeaklyLendable ⌜ sum u64 u64 ⌝ MaybeBoxed
+MaybeBoxed-not-lendable l
+  with weakly-keeps {B = MaybeBoxed} l {x = inr (fromℕ 0)} {x' = inl (fromℕ 0)} {y = fromℕ 0}
+    R-bounded (u64 ε)
 ... | _ , ()
 
-MaybeBoxed-not-lendable : ¬ Lendable ⌜ sum u64 u64 ⌝ MaybeBoxed
-MaybeBoxed-not-lendable l =
-  MaybeBoxed-not-rereads (lendable→rereads R-precise (⌜⌝-represented bump _) l)
-
--- `MaybeBoxed` の純粋な値の型は、札によらず同じである。だから、純粋な値の上のレンズはある。
+-- `MaybeBoxed` の純粋な値の型は、タグによらず同じである。だから、純粋な値の上のレンズはある。
 MaybeBoxed-lens : IndexLens (λ x → MaybeBoxed x .Pure)
-MaybeBoxed-lens = factors→lens
-  ((λ _ → Word64) , λ { (inl _) → idEquiv Word64 ; (inr _) → idEquiv Word64 })
+MaybeBoxed-lens = fixed→lens Word64 λ { (inl _) → idEquiv Word64 ; (inr _) → idEquiv Word64 }
 
 -- 長さを `0` から `1` に書き換えると、残った空の配列は、長さ `1` の配列にならない。
-Vec-not-rereads : ¬ Rereads (λ n → Vec A (toℕ n))
-Vec-not-rereads H with H (fromℕ 0) (fromℕ 1) {y = fromℕ 0} (fresh-empty 0) (u64 ε)
+Array-not-lendable : ¬ WeaklyLendable ⌜ u64 ⌝ (λ n → Vec A (toℕ n))
+Array-not-lendable {A = A} l
+  with weakly-keeps {B = λ n → Vec A (toℕ n)} l {x = fromℕ 0} {x' = fromℕ 1} {y = tt}
+    (λ (_ , r) → R-bounded r) (fromℕ 0 , u64 ε)
 ... | _ , ()
 
-Array-not-lendable : ¬ Lendable ⌜ u64 ⌝ (λ n → Vec A (toℕ n))
-Array-not-lendable l = Vec-not-rereads (lendable→rereads R-precise (⌜⌝-represented bump _) l)
-
--- 何かの値を表すという条件
-
--- 機械整数で場所を埋めるだけの型。どの機械整数も、ただ一つの純粋な値を表す。
-Padding : Sem
-Padding .Pure = Unit
-Padding .Rep _ w = ex λ n → R u64 n w
-
--- 札が `inl` なら機械整数の値を忘れ、`inr` なら覚えておく。
+-- タグが `inl` なら機械整数の値を忘れ、`inr` なら覚えておく。
 Padded : ⟦ sum u64 u64 ⟧ → Sem
 Padded (inl _) = Padding
 Padded (inr _) = ⌜ u64 ⌝
 
 Padded-precise : ∀ x → Precise (Padded x)
-Padded-precise (inl _) (_ , r) (_ , r') s s' = refl , R-precise r r' s s' .snd
+Padded-precise (inl _) = Some-precise {A = ⌜ u64 ⌝} R-precise
 Padded-precise (inr _) = R-precise
 
 Padded-represented : ∀ x → Represented bump (Padded x)
-Padded-represented (inl _) _ =
-  let (m , k , t) = ⌜⌝-represented bump u64 (fromℕ 0) in
-  m , k , triple-conseq (λ e → e) t λ _ r → _ , r
+Padded-represented (inl _) = Some-represented bump (fromℕ 0) (⌜⌝-represented bump u64)
 Padded-represented (inr _) = ⌜⌝-represented bump u64
 
-Padded-rereads : Rereads Padded
-Padded-rereads (inl _) (inl _) _ r = tt , r
-Padded-rereads (inl _) (inr _) _ r = r
-Padded-rereads (inr _) (inl _) _ r = tt , _ , r
-Padded-rereads (inr _) (inr _) _ r = _ , r
+-- どちらのタグでも、残った機械整数は、もう一方のタグの型の何かの値を表す。
+Padded-weakly-lendable : WeaklyLendable ⌜ sum u64 u64 ⌝ Padded
+Padded-weakly-lendable = constant→lendable λ x x' → idEquiv Unit , move x x' , move x' x
+  where
+  move : ∀ x x' {w} → Some (Padded x) .Rep tt w ⊢ Some (Padded x') .Rep tt w
+  move (inl _) (inl _) r = r
+  move (inl _) (inr _) (_ , r) = r
+  move (inr _) (inl _) r = tt , r
+  move (inr _) (inr _) r = r
 
 -- 純粋な値の型は、`inl` では元が一つしかなく、`inr` では二つ以上あるので、同値でない。
 Padded-not-constant : ¬ Constant Padded
@@ -363,9 +377,81 @@ private
           e = just-inj w w' (sym (single-subset-inv {a = p} s₁) ∙ single-subset-inv s₁')
       in both r (subst (λ w → R a' v' w k) (sym e) r') s₂ s₂'
 
--- 対象言語の型の族なら、何かの値を表すという条件だけで、型は添字によらず同じになる。
-types-constant : {τ : X → Ty} → Rereads (λ x → ⌜ τ x ⌝) → ∀ x x' → τ x ≡ τ x'
+-- 対象言語の型の族で、どの添字の値の表現も、どの添字についても何かの値の表現であるなら、
+-- 型は添字によらず同じである。
+types-constant : {τ : X → Ty} → (∀ {x x' v w} → R (τ x) v w ⊢ ex λ v' → R (τ x') v' w) →
+  ∀ x x' → τ x ≡ τ x'
 types-constant {τ = τ} H x x' = overlap→≡ (τ x) (τ x') λ v →
-  let (_ , h , _ , r , _ , hn) = R-exists (τ x) v (fresh-empty 0)
-      (_ , r') = H x x' (fresh-union-inv {h₁ = h} hn .fst) r
+  let (_ , h , _ , r , _) = R-exists (τ x) v start-valid
+      (_ , r') = H r
   in both r r' (subset-refl h) (subset-refl h)
+
+-- 添字の型も対象言語の型なら、弱い意味で貸せるだけで、型は添字によらず同じになる。
+types-lendable : {τ : ⟦ σ ⟧ → Ty} → WeaklyLendable ⌜ σ ⌝ (λ x → ⌜ τ x ⌝) → ∀ x x' → τ x ≡ τ x'
+types-lendable {τ = τ} l = types-constant (weakly-keeps {B = λ x → ⌜ τ x ⌝} l R-bounded)
+
+-- 機械の上の書き換え
+
+-- タグを変えずに、タグの中身を `0` に書き換え、古い中身を返す手続き。
+clearPayload : Cmd
+clearPayload = onSum (exchange (lit (fromℕ 0))) (exchange (lit (fromℕ 0)))
+
+clearPayload-typed : HasCmd [] [] (sum u64 u64) clearPayload u64
+clearPayload-typed = onSum (exchange (lit nil)) (exchange (lit nil))
+
+-- `clearPayload` を添字に使ったあとの、対の純粋な値。第二成分は変わらない。
+cleared : (⌜ sum u64 u64 ⌝ ▸ MaybeBoxed) .Pure → (⌜ sum u64 u64 ⌝ ▸ MaybeBoxed) .Pure
+cleared (inl _ , y) = inl (fromℕ 0) , y
+cleared (inr _ , y) = inr (fromℕ 0) , y
+
+-- 機械の計算についての主張。割り当て器 `L` は何でもよい。
+module _ (L : Allocator) where
+
+  open import SankhataTheory.Machine word64 L using (module M; runCmd)
+  open import SankhataTheory.Triple L
+  open import SankhataTheory.Borrow L using (triple-lend; hole-root; hole-part)
+  open import SankhataTheory.Adequacy L using (fundamentalCmd)
+
+  -- 型の付いた手続き `c` に、依存する対の添字を貸す。
+  -- `c` は、添字を `x` から `act d x γ .fst` に書き換える。残った第二成分が新しい型の値 `y'` も表すなら、
+  -- `c` が終わったとき、場所の表現は、新しい添字と `y'` の対に戻っている。
+  -- `onFst c` の実行は、定義により、第一成分の場所での `c` の実行である。貸し借りのための命令はない。
+  -- 確保の回数は、`c` の確保の回数である。
+  rewrite-index : {B : ⟦ a ⟧ → Sem} (d : HasCmd Δ u a c τ) (x : ⟦ a ⟧) (γ : Env Δ) (ρ : List Val) →
+    ∀ {y y'} → (∀ {w} → B x .Rep y w ⊢ B (act d x γ .fst) .Rep y' w) →
+    (p : Addr) (C : Val → Val) → Hole o C →
+    CountedTriple (costCmd 1 0 d x γ) (At p C (⌜ a ⌝ ▸ B) (x , y) ∗ REnv Δ u γ ρ)
+      (runCmd (onFst c) (p , o) ρ)
+      (λ r → At p C (⌜ a ⌝ ▸ B) (act d x γ .fst , y') ∗ R τ (act d x γ .snd) r)
+  rewrite-index {a = a} {B = B} d x γ ρ {y} {y'} k p C hC
+      .spec h f s (sep dj (_ , sep dj' z (pair {w₁ = w₁} {w₂ = w₂} r)) hE) =
+    triple-conseq (λ q → q)
+      (triple-lend {G = λ x' → all λ y' → all λ (_ : B x .Rep y w₂ ⊢ B x' .Rep y' w₂) →
+          At p C (⌜ a ⌝ ▸ B) (x' , y')}
+        (λ q → sep-mono (λ t → t) (λ g x' d t y' e → g x' y' e d t) (lend-fst {B = B} C w₁ w₂ q))
+        (fundamentalCmd d x γ ρ p _ (hole-part C π₁ (λ w → pair w w₂) (λ _ → refl) hC)))
+      (λ _ → sep-mono (λ g → g y' k) (λ q → q))
+      .spec h f s (sep dj (sep dj' z r) hE)
+
+  -- `MaybeBoxed` はタグに依存する。それでも、タグを変えない `clearPayload` に添字を貸すと、対に戻る。
+  -- 確保は一度もしない。
+  MaybeBoxed-rewrite : (v : (⌜ sum u64 u64 ⌝ ▸ MaybeBoxed) .Pure) (p : Addr) →
+    CountedTriple 0 (At p (λ w → w) (⌜ sum u64 u64 ⌝ ▸ MaybeBoxed) v ∗ emp)
+      (runCmd (onFst clearPayload) (p , []) [])
+      (λ r → At p (λ w → w) (⌜ sum u64 u64 ⌝ ▸ MaybeBoxed) (cleared v) ∗
+        R u64 (act clearPayload-typed (v .fst) tt .snd) r)
+  MaybeBoxed-rewrite (inl _ , _) p =
+    rewrite-index {B = MaybeBoxed} clearPayload-typed _ tt [] (λ r → r) p (λ w → w) hole-root
+  MaybeBoxed-rewrite (inr _ , _) p =
+    rewrite-index {B = MaybeBoxed} clearPayload-typed _ tt [] (λ r → r) p (λ w → w) hole-root
+
+  -- 場所にある値を、その場で、ほかの値と取り替える。型は違ってもよい。
+  -- 古い値が、もとの純粋な値を表して返る。
+  -- `A` と `B` を同じ依存する対にすれば、対の全体を、添字の違う対と取り替える規則になる。
+  swap-at : (A B : Sem) (C : Val → Val) → Hole o C → (p : Addr) (w : Val) → ∀ {x y} →
+    CountedTriple 0 (At p C A x ∗ B .Rep y w) (M.swap (p , o) w) (λ r → At p C B y ∗ A .Rep x r)
+  swap-at A _ C hC p w {x} .spec h f s (sep d (w' , q) r) =
+    triple-conseq sep-assoc (triple-frame _ (triple-swap C hC p w' w))
+      (λ c q' → let (e , q'') = lift-sep (sep-assoc q') in
+        sep-mono (λ z → w , z) (λ r → subst (λ c → A .Rep x c _) (sym e) r)
+          (sep-assoc⁻ (sep-mono (λ z → z) sep-comm q''))) .spec h f s (sep d q r)

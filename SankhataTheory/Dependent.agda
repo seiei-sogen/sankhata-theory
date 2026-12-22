@@ -4,17 +4,22 @@
 -- ここでは `Ty` を変えずに、純粋な値の型と表現関係の組 `Sem` を型として使い、
 -- 第二成分の型が第一成分の純粋な値に依存する対 `A ▸ B` を定義する。
 -- 第一成分は、領域を所有する値でもよい。型が依存するのは、その純粋な値だけである。
--- 長さを隣に持つ配列 `Array` と、領域を持つかどうかが札で決まる値 `MaybeBoxed` が例になる。
+-- 長さを隣に持つ配列 `Array` と、領域を持つかどうかがタグで決まる値 `MaybeBoxed` が例になる。
 --
 -- 対を作る規則と分解する規則は、依存する対でも成り立つ (`triple-pair`、`triple-unpair`)。
--- 対象言語のどの型も付かないのに、依存する型を使えば仕様が書ける項がある
--- (`freeIfBoxed-untypable`、`freeIfBoxed-triple`)。
+-- 和で分岐する規則は、ほかの成分の型が和の純粋な値に依存していても成り立つ (`triple-branch`)。
+-- 項 `freeTagged` は、タグを持つ領域を解放してから、タグに応じて、隣にある領域も解放する。
+-- その仕様は、この分解と分岐の規則を使って示す (`freeTagged-triple`)。
+-- `freeTagged` には、対象言語のどの型も付かない (`freeTagged-untypable`)。
+-- これは、タグを隣に置いた対を受け取るこの項について言うだけで、
+-- 同じ純粋な関数を計算する型の付いた項がないとは言わない。
 --
 -- 出力の型が入力の純粋な値に依存する計算でも、計算する純粋な関数は、あれば一つしかない
 -- (`dependent-unique`)。
 -- 使うのは、出力の表現が純粋な値をただ一つに決めること (`Functional`) と、
 -- 入力のどの純粋な値にも表現があること (`Represented`) である。
--- 出力の型が `Ty` の族なら、`Descent` と同じ仮定から、その関数があることも言える (`dependent-descent`)。
+-- 入力の型が `Ty` で、出力の型が `Ty` の族なら、`Descent` と同じ仮定から、その関数があることも言える
+-- (`dependent-descent`)。
 --
 -- 成分が `Functional` でも、対が `Functional` とは限らない。依存しない対でも同じである
 -- (`Presence-pair-not-functional`)。
@@ -29,6 +34,7 @@ open import Cubical.Data.Maybe using (nothing; just; ¬nothing≡just)
 open import Cubical.Data.Nat using (ℕ; zero; suc; _+_)
 open import Cubical.Data.Sigma using (Σ-syntax; _×_; _,_; fst; snd)
 open import Cubical.Data.Sum using (inl; inr)
+open import Cubical.Data.Unit using (Unit; tt)
 open import Cubical.Relation.Nullary using (¬_)
 open import SankhataTheory.Syntax
 open import SankhataTheory.Typing
@@ -72,42 +78,52 @@ _▸_ : (A : Sem) → (A .Pure → Sem) → Sem
 (A ▸ B) .Pure = Σ[ x ∈ A .Pure ] B x .Pure
 (A ▸ B) .Rep (x , y) = Pair (A .Rep x) (B x .Rep y)
 
--- 第二成分の型が第一成分によらなければ、対象言語の対と同じ表現になる。
+-- 成分が対象言語の型で、第二成分の型が第一成分によらなければ、対象言語の対と同じ表現になる。
 ▸-prod : ∀ {v w} → (R (prod a b) v w ⊢ (⌜ a ⌝ ▸ λ _ → ⌜ b ⌝) .Rep v w) ×
   ((⌜ a ⌝ ▸ λ _ → ⌜ b ⌝) .Rep v w ⊢ R (prod a b) v w)
 ▸-prod = (λ { (prod r) → pair r }) , λ { (pair r) → prod r }
 
--- 長さ `n` の配列。`n` 個の値を入れ子の対に並べ、機械整数で終える。
+-- `A` の純粋な値を忘れた型。純粋な値は一つだけで、`A` の何かの値の表現が、それを表す。
+Some : Sem → Sem
+Some A .Pure = Unit
+Some A .Rep _ w = ex λ x → A .Rep x w
+
+-- 機械整数で場所を埋めるだけの型。
+Padding : Sem
+Padding = Some ⌜ u64 ⌝
+
+-- 長さ `n` の配列。`n` 個の値を入れ子の対に並べ、`Padding` で終える。
+-- 純粋な値は、`A` の純粋な値の `n` 個の並びである。
 Vec : Sem → ℕ → Sem
-Vec A zero = ⌜ u64 ⌝
+Vec A zero = Padding
 Vec A (suc n) = A ▸ λ _ → Vec A n
 
 -- 長さを隣に持つ配列。
 Array : Sem → Sem
 Array A = ⌜ u64 ⌝ ▸ λ n → Vec A (toℕ n)
 
--- 札が `inl` なら機械整数を領域に入れて所有し、`inr` ならそのまま持つ。
+-- タグが `inl` なら機械整数を領域に入れて所有し、`inr` ならそのまま持つ。
 MaybeBoxed : ⟦ sum u64 u64 ⟧ → Sem
 MaybeBoxed (inl _) = ⌜ own u64 ⌝
 MaybeBoxed (inr _) = ⌜ u64 ⌝
 
--- 対を分解し、札が `inl` のときに限り、第二成分の領域を解放する項。
-freeIfBoxed : Tm
-freeIfBoxed = letPair (var 0) (case (var 1) (free (var 1)) (var 1))
+-- 対を分解して、タグを持つ領域を解放し、タグが `inl` のときに限り、第二成分の領域も解放する項。
+freeTagged : Tm
+freeTagged = letPair (var 0) (case (free (var 1)) (free (var 1)) (var 1))
 
--- `freeIfBoxed` には、どの型も付かない。二つの枝が、第二成分に違う型を求める。
-freeIfBoxed-untypable : HasType Δ u freeIfBoxed τ → ⊥
-freeIfBoxed-untypable
+-- `freeTagged` には、どの型も付かない。二つの枝が、第二成分に違う型を求める。
+freeTagged-untypable : HasType Δ u freeTagged τ → ⊥
+freeTagged-untypable
   (letPair _ _ (case _ _ (free (var (there _ (here _)))) (var (there _ ()))))
 
--- `freeIfBoxed` が計算する純粋な関数。
+-- `freeTagged` が計算する純粋な関数。
 content : (⌜ sum u64 u64 ⌝ ▸ MaybeBoxed) .Pure → Word64
 content (inl _ , n) = n
 content (inr _ , n) = n
 
 -- 表現が純粋な値を決めること
 
--- 同じ断片の上の同じ機械の値は、ただ一つの純粋な値を表す。
+-- 同じ断片の上の同じ機械の値が表す純粋な値は、高々一つである。
 Functional : Sem → Type
 Functional A = ∀ {x x' w h} → A .Rep x w h → A .Rep x' w h → x ≡ x'
 
@@ -134,8 +150,11 @@ precise→functional pA {h = h} r r' = pA r r' (subset-refl h) (subset-refl h) .
     J (λ x' e → ∀ {y'} → B x .Rep y w h₁ → B x' .Rep y' w h₂ →
       h₁ ⊆ H → h₂ ⊆ H → PathP (λ i → B (e i) .Pure) y y' × (h₁ ≡ h₂)) (pB x)
 
+Some-precise : Precise A → Precise (Some A)
+Some-precise pA (_ , r) (_ , r') s s' = refl , pA r r' s s' .snd
+
 Vec-precise : Precise A → (n : ℕ) → Precise (Vec A n)
-Vec-precise pA zero = R-precise
+Vec-precise pA zero = Some-precise {A = ⌜ u64 ⌝} R-precise
 Vec-precise pA (suc n) = ▸-precise pA λ _ → Vec-precise pA n
 
 Array-precise : Precise A → Precise (Array A)
@@ -202,14 +221,33 @@ module _ (L : Allocator) where
   triple-unpair _ H .spec _ f s (sep d (pair r) hE) =
     H _ _ .spec _ f s (sep-assoc (sep-mono sep-comm (λ x → x) (sep d r hE)))
 
-  -- `freeIfBoxed` は、エラーなく停止し、札がどちらでも何も漏らさず、第二成分の機械整数を返す。
-  freeIfBoxed-triple : (v : (⌜ sum u64 u64 ⌝ ▸ MaybeBoxed) .Pure) (w : Val) →
-    CountedTriple 0 ((⌜ sum u64 u64 ⌝ ▸ MaybeBoxed) .Rep v w) (run freeIfBoxed (w ∷ []))
+  -- 和で分岐する規則。残りの断片 `E`、事後条件 `Q`、確保の回数 `k` は、和の純粋な値 `v` だけでなく、
+  -- `v` に依存する型の値 `y` にもよってよい。どちらの枝でも、`y` の型は、その枝の `v` で決まる。
+  triple-branch : {B : ⟦ sum a b ⟧ → Type} {E : ∀ v → B v → HProp Val}
+    {Q : ∀ v → B v → X → HProp Val} {k : ∀ v → B v → ℕ} {g₁ g₂ : Val → M X}
+    (v : ⟦ sum a b ⟧) (y : B v) (w : Val) →
+    (∀ x y w' → CountedTriple (k (inl x) y) (R a x w' ∗ E (inl x) y) (g₁ w') (Q (inl x) y)) →
+    (∀ x y w' → CountedTriple (k (inr x) y) (R b x w' ∗ E (inr x) y) (g₂ w') (Q (inr x) y)) →
+    CountedTriple (k v y) (R (sum a b) v w ∗ E v y) (matchSum w g₁ g₂) (Q v y)
+  triple-branch _ _ _ H₁ _ .spec _ f s (sep d (inl r) hE) = H₁ _ _ _ .spec _ f s (sep d r hE)
+  triple-branch _ _ _ _ H₂ .spec _ f s (sep d (inr r) hE) = H₂ _ _ _ .spec _ f s (sep d r hE)
+
+  -- `freeTagged` は、エラーなく停止し、一度も確保せず、何も漏らさずに、第二成分の機械整数を返す。
+  freeTagged-triple : (v : (⌜ own (sum u64 u64) ⌝ ▸ MaybeBoxed) .Pure) (w : Val) →
+    CountedTriple 0 ((⌜ own (sum u64 u64) ⌝ ▸ MaybeBoxed) .Rep v w) (run freeTagged (w ∷ []))
       (R u64 (content v))
-  freeIfBoxed-triple (inl _ , _) _ .spec _ f s (pair (sep _ (inl (u64 ε)) r)) =
-    triple-free-own _ .spec _ f s r
-  freeIfBoxed-triple (inr _ , _) _ .spec _ f s (pair (sep _ (inr (u64 ε)) r)) =
-    triple-pure (λ r → r) .spec _ f s r
+  freeTagged-triple (x , y) w = triple-conseq sep-emp⁻
+    (triple-unpair {A = ⌜ own (sum u64 u64) ⌝} {E = emp} {B = MaybeBoxed} w λ w₁ w₂ →
+      triple-bind-frame sep-left-comm (triple-free-own w₁) λ w' →
+        triple-branch {B = λ v → MaybeBoxed v .Pure} {E = λ v y → MaybeBoxed v .Rep y w₂ ∗ emp}
+          {Q = λ v y → R u64 (content (v , y))} {k = λ _ _ → 0} x y w'
+          (λ _ _ _ → triple-conseq rest (triple-free-own w₂) λ _ r → r)
+          (λ _ _ _ → triple-pure rest))
+    (λ _ r → r)
+    where
+    -- タグの機械整数は領域を持たないので、第二成分の断片だけが残る。
+    rest : ∀ {n w P} → R u64 n w ∗ (P ∗ emp) ⊢ P
+    rest r = sep-emp (emp-sep (sep-mono (R-copy tt) (λ z → z) r))
 
   -- どの純粋な値にも、何もないところからその表現を作る計算がある。`k` は確保の回数である。
   Represented : Sem → Type
@@ -224,8 +262,12 @@ module _ (L : Allocator) where
   ▸-represented {A = A} {B = B} rA rB (x , y) =
     _ , _ , triple-pair {A = A} {B = B} emp-sep⁻ (rA x .snd .snd) (rB x y .snd .snd)
 
+  Some-represented : A .Pure → Represented A → Represented (Some A)
+  Some-represented x rA _ =
+    let (m , k , t) = rA x in m , k , triple-conseq (λ e → e) t λ _ r → x , r
+
   Vec-represented : Represented A → (n : ℕ) → Represented (Vec A n)
-  Vec-represented rA zero = ⌜⌝-represented u64
+  Vec-represented rA zero = Some-represented (fromℕ 0) (⌜⌝-represented u64)
   Vec-represented rA (suc n) = ▸-represented rA λ _ → Vec-represented rA n
 
   Array-represented : Represented A → Represented (Array A)
