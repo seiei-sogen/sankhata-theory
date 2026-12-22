@@ -7,24 +7,30 @@
 -- - 機械整数の式を計算し、空いた領域に入れながら、出力を組み立てる (`pack`)。
 --
 -- 空いた領域には、同じ種類の、暗黙に捨ててよい中身を入れておく。
--- だから、どの `replace` も領域の種類を変えない。`borrow` は使わない。
+-- だから、`strip` と `pack` の `replace` は、領域の種類を変えない。`borrow` は使わない。
+-- 導出の中の `replace` に課す条件 `P` は、種類が変わらないときに成り立つなら、何でもよい。
 open import Cubical.Foundations.Prelude
+open import SankhataTheory.Syntax
 open import SankhataTheory.Class
 
-module SankhataTheory.Assemble (B : Type) (C : Classification) where
+module SankhataTheory.Assemble (B : Type) (C : Classification)
+  (P : Ty → Ty → Type) (same-class : ∀ {a b} → Classification.SameClass C a b → P a b) where
 
+open import Cubical.Data.Empty as ⊥ using ()
 open import Cubical.Data.List using (List; []; _∷_)
 open import Cubical.Data.Nat using (ℕ; _+_; +-zero; +-comm; +-assoc)
-open import Cubical.Data.Sigma using (Σ-syntax; _,_; fst; snd)
+open import Cubical.Data.Nat.Order using (_≤_; ¬-<-zero)
+open import Cubical.Data.Sigma using (Σ-syntax; _×_; _,_; fst; snd)
 open import Cubical.Data.Sum using (inl; inr)
 open import Cubical.Data.Unit using (tt)
-open import SankhataTheory.Syntax
+open import Cubical.Relation.Nullary using (Dec; yes; no)
 open import SankhataTheory.Pure
 open import SankhataTheory.Cells
 open import SankhataTheory.Uniform
+open import SankhataTheory.Conservation using (swap-left)
 
 open Classification C
-open import SankhataTheory.Code B SameClass
+open import SankhataTheory.Code B P
 
 private variable
   N N' : Type
@@ -47,7 +53,7 @@ release (k ∷ ks) = _ , first code-free ⨾ swap ⨾ drop (blank-copy k) ⨾ re
 
 -- 空いた領域に値を入れる。
 box : Code (prod a (own (blank (class a)))) (own a) fst (λ _ → 0)
-box = swap ⨾ code-replace (class-blank _) ⨾ drop (blank-copy _)
+box = swap ⨾ code-replace (same-class (class-blank _)) ⨾ drop (blank-copy _)
 
 -- `Copy` の型の値を一つ添える。どの値かは使わない。
 filler : (b : Ty) → Copy b → Σ[ x ∈ ⟦ b ⟧ ] Code a (prod a b) (_, x) (λ _ → 0)
@@ -57,7 +63,11 @@ filler (sum a b) (ca , _) = _ , filler a ca .snd ⨾ second code-inl
 
 -- 領域から値を取り出す。領域は空いたまま残る。
 unbox : Σ[ x ∈ ⟦ blank (class a) ⟧ ] Code (own a) (prod a (own (blank (class a)))) (_, x) (λ _ → 0)
-unbox = _ , filler _ (blank-copy _) .snd ⨾ code-replace (sym (class-blank _)) ⨾ swap
+unbox = _ , filler _ (blank-copy _) .snd ⨾ code-replace (same-class (sym (class-blank _))) ⨾ swap
+
+-- 先頭の空いた領域の種類を変える。
+relabel : {k m : Class} {ks : List Class} → P (blank k) (blank m) → Refit (k ∷ ks) (m ∷ ks) 0
+relabel p = _ , first (filler _ (blank-copy _) .snd ⨾ code-replace p ⨾ drop (blank-copy _))
 
 -- 形 `s` の値が持つ機械整数を並べた組の型。
 Ints : (τ : Ty) → Shape τ → Ty
@@ -142,11 +152,11 @@ strip (own a) ρ ks m =
   assoc ⨾ first (unbox .snd) ⨾ assoc ⨾ second left-comm ⨾ assoc⁻ ⨾ strip a ρ (class a ∷ ks) m
 
 -- 型 `ρ` の値は複製でき、そこから変数 `p` の値を読めるとする。
-module _ {ρ : Ty} (cp : Copy ρ) {P : Type} {ι : ⟦ ρ ⟧ → P → Word64}
-  (read : (p : P) → Code ρ u64 (λ x → ι x p) (λ _ → 0)) where
+module _ {ρ : Ty} (cp : Copy ρ) {X : Type} {ι : ⟦ ρ ⟧ → X → Word64}
+  (read : (p : X) → Code ρ u64 (λ x → ι x p) (λ _ → 0)) where
 
   -- 式の値を計算する。
-  compile : (t : Expr P) → Code ρ u64 (λ x → value (ι x) t) (λ _ → 0)
+  compile : (t : Expr X) → Code ρ u64 (λ x → value (ι x) t) (λ _ → 0)
   compile (var p) = read p
   compile (lit n) = code-lit n ⨾ swap ⨾ drop cp
   compile (binop op t₁ t₂) =
@@ -154,7 +164,7 @@ module _ {ρ : Ty} (cp : Copy ρ) {P : Type} {ι : ⟦ ρ ⟧ → P → Word64}
 
   -- 機械整数の代わりに式を持つ値 `y` を、式を計算しながら組み立てる。
   -- `own` の中身は空いた領域に入れる。空いた領域は `ks` だけ余る。
-  pack : (τ : Ty) (y : ⟦ τ ⟧[ Expr P ]) (ks : List Class) →
+  pack : (τ : Ty) (y : ⟦ τ ⟧[ Expr X ]) (ks : List Class) →
     Σ[ g ∈ (⟦ Toks (grow τ (shape τ y) ks) ⟧ → ⟦ Toks ks ⟧) ]
       Code (prod ρ (Toks (grow τ (shape τ y) ks))) (prod τ (prod ρ (Toks ks)))
         (λ (x , t) → mapPure τ (value (ι x)) y , x , g t) (λ _ → 0)
@@ -184,6 +194,20 @@ assemble {σ = σ} {τ = τ} {f = f} (φ , e) refit =
 total : (w : Class → ℕ) → List Class → ℕ
 total w [] = 0
 total w (k ∷ ks) = w k + total w ks
+
+-- 並び `ks` から、条件 `Q` を満たす種類の空いた領域を一つ探し、先頭に出す。残りの並びは `ks'` である。
+-- 並べ替えるだけなので、どう重さを付けても、重さの和は変わらない。
+find : {Q : Class → Type} (Q? : (k : Class) → Dec (Q k)) (ks : List Class) →
+  1 ≤ total (λ k → indicator (Q? k)) ks →
+  Σ[ k ∈ Class ] Σ[ ks' ∈ List Class ] Q k ×
+    ((w : Class → ℕ) → total w ks ≡ total w (k ∷ ks')) × Refit ks (k ∷ ks') 0
+find _ [] p = ⊥.rec (¬-<-zero p)
+find Q? (k ∷ ks) p with Q? k
+... | yes q = k , ks , q , (λ _ → refl) , _ , code-var
+... | no _ =
+  let (j , ks' , q , same , _ , m) = find Q? ks p
+  in j , k ∷ ks' , q , (λ w → cong (w k +_) (same w) ∙ swap-left (w k) (w j) _) ,
+     _ , second m ⨾ left-comm
 
 private
   grow-total : (w : Class → ℕ) (τ : Ty) (v : ⟦ τ ⟧[ N ]) (ks : List Class) →
@@ -218,3 +242,25 @@ output-total : (w : Class → ℕ) (σ τ : Ty) {f : ⟦ σ ⟧ → ⟦ τ ⟧} 
 output-total w σ τ (φ , e) v =
   owned-total w τ (φ (shape σ v)) ∙ sym (weight-mapPure _ τ _ (φ (shape σ v))) ∙
   cong (weight _ τ) (sym (e v))
+
+-- 種類 `k` ごとに重さ `w k` があり、どの `w k` で量っても足りている並びは、確保せずに変えられるとする。
+-- このとき、一様で、どの `w k` で量っても領域の重さの和を増やさない関数を、確保しない導出で計算できる。
+assemble-in-place : (w : Class → Class → ℕ) →
+  ((ks ms : List Class) → ((k : Class) → total (w k) ms ≤ total (w k) ks) → Refit ks ms 0) →
+  {f : ⟦ σ ⟧ → ⟦ τ ⟧} → Uniform σ τ f →
+  ((k : Class) (v : ⟦ σ ⟧) →
+    weight (λ a → w k (class a)) τ (f v) ≤ weight (λ a → w k (class a)) σ v) →
+  TypedInPlace B P σ τ f
+assemble-in-place {σ = σ} {τ = τ} w adjust u le =
+  let m = assemble u λ s → adjust (owned σ s) _ (enough s) in
+  m .term , m .typed [] , m .kept [] , λ v → m .sound [] v tt , m .priced [] v tt
+  where
+  -- 値についての条件は、形が決める並びについての条件になる。どの形も、その形の値を持つからである。
+  enough : (s : Shape σ) (k : Class) →
+    total (w k) (owned τ (shape τ (u .fst s))) ≤ total (w k) (owned σ s)
+  enough s k =
+    subst (λ s → total (w k) (owned τ (shape τ (u .fst s))) ≤ total (w k) (owned σ s))
+      (shape-plug σ s _)
+      (subst2 _≤_ (sym (output-total (w k) σ τ u v)) (sym (owned-total (w k) σ v)) (le k v))
+    where
+    v = plug σ s λ _ → fromℕ 0

@@ -39,7 +39,7 @@ oneClass = record
   }
 
 open import SankhataTheory.Code ⊥ (Classification.SameClass oneClass)
-open import SankhataTheory.Assemble ⊥ oneClass
+open import SankhataTheory.Assemble ⊥ oneClass (Classification.SameClass oneClass) (λ p → p)
 
 private
   number : List Unit → ℕ

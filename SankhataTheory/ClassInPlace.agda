@@ -1,4 +1,4 @@
--- 領域の種類を保つ、確保しない項が計算する関数の特徴づけ
+-- 領域の種類を保つ、確保しない導出が計算する関数の特徴づけ
 --
 -- 領域を種類に分け、どの `replace` も、古い中身と同じ種類の中身を入れる導出を考える。
 -- このような導出で、一度も確保せずに純粋な関数 `f` を計算できるのは、
@@ -7,7 +7,8 @@
 -- `borrow` に課す条件 `B` は何でもよい。`borrow` を許しても禁じても、計算できる関数は変わらない。
 --
 -- 行きは、導出についての帰納法で示す (`bounded`)。
--- 帰りは、`Assemble` で項を組み立てる。空いた領域の中から、出力に要る種類の領域を順に探す (`find`)。
+-- `replace` に課す条件と、領域の重さの付け方について一般に述べるので、`Fits` でも使う。
+-- 帰りは、`Assemble` で導出を組み立てる。空いた領域の中から、出力に要る種類の領域を順に探す (`adjust`)。
 -- どの種類にも、暗黙に捨ててよい中身があることを使う。領域を空けるときに、代わりに入れる値が要るからである。
 --
 -- 種類を中身の型そのものとすると、`own` を含む型の種類には、そのような中身がない。
@@ -18,17 +19,14 @@ open import SankhataTheory.Class
 
 module SankhataTheory.ClassInPlace (B : Type) (C : Classification) where
 
-open import Cubical.Data.Bool using (true)
 open import Cubical.Data.Empty as ⊥ using ()
 open import Cubical.Data.List using (List; []; _∷_)
 open import Cubical.Data.Nat using (ℕ; _+_; +-zero; +-comm; +-assoc; m+n≡0→m≡0×n≡0; snotz)
 open import Cubical.Data.Nat.Order
-  using (_≤_; zero-≤; suc-≤-suc; ≤-refl; ≤-trans; ≤-+k; ≤-k+; ≤-+-≤; ≤-k+-cancel; ≤SumRight;
-    ¬-<-zero)
-open import Cubical.Data.Sigma using (Σ-syntax; _×_; _,_; fst; snd)
+  using (_≤_; zero-≤; ≤-refl; ≤-trans; ≤-+k; ≤-k+; ≤-+-≤; ≤-k+-cancel; ≤SumLeft; ≤SumRight)
+open import Cubical.Data.Sigma using (_×_; _,_; fst; snd)
 open import Cubical.Data.Sum as ⊎ using (inl; inr)
 open import Cubical.Data.Unit using (tt)
-open import Cubical.Relation.Nullary using (yes; no)
 open import Cubical.Tactics.NatSolver using (solveℕ!)
 open import SankhataTheory.Syntax
 open import SankhataTheory.Typing
@@ -41,7 +39,7 @@ open import SankhataTheory.Symbolic bump using (denote-uniform)
 
 open Classification C
 open import SankhataTheory.Code B SameClass
-open import SankhataTheory.Assemble B C
+open import SankhataTheory.Assemble B C SameClass (λ p → p)
 
 private variable
   N : Type
@@ -129,69 +127,39 @@ module _ {w : Ty → ℕ} {P : Ty → Ty → Type} (shrink : ∀ {σ τ} → P �
   boundedCmd (onSum c₁ _) (k₁ , _) (inl x) = boundedCmd c₁ k₁ x
   boundedCmd (onSum _ c₂) (_ , k₂) (inr y) = boundedCmd c₂ k₂ y
 
+-- どの `replace` も `P` を満たし、確保しない導出が計算する関数は、形ごとに一様である。
+-- `P` を満たす `replace` が領域の重さ `w` を増やさなければ、関数は重さの和を増やさない。
+typed-in-place-bounded : {P : Ty → Ty → Type} {f : ⟦ σ ⟧ → ⟦ τ ⟧} → TypedInPlace B P σ τ f →
+  Uniform σ τ f × ((w : Ty → ℕ) → (∀ {a b} → P a b → w b ≤ w a) →
+    (v : ⟦ σ ⟧) → weight w τ (f v) ≤ weight w σ v)
+typed-in-place-bounded {σ = σ} {τ = τ} (_ , d , kept , spec) =
+  subst (Uniform σ τ) (funExt λ v → spec v .fst) (denote-uniform d) , λ w shrink v →
+    subst2 (λ x n → weight w τ x ≤ n) (spec v .fst) (+-zero _)
+      (bounded shrink d kept (v , tt) (spec v .snd))
+
 private
-  -- 並び `ks` にある、種類が `k` の領域の数。
-  count : Class → List Class → ℕ
-  count k = total (tally k)
-
-  -- 先頭の領域は、その種類の数に入る。
-  counted : (k : Class) (ks : List Class) → 1 ≤ count k (k ∷ ks)
-  counted k _ with k ≟ k
-  ... | yes _ = suc-≤-suc zero-≤
-  ... | no k≢k = ⊥.rec (k≢k refl)
-
-  -- 並び `ks` から、種類が `k` の空いた領域を一つ探し、先頭に出す。残りの並びは `ks'` である。
-  find : (k : Class) (ks : List Class) → 1 ≤ count k ks →
-    Σ[ ks' ∈ List Class ] ((j : Class) → count j ks ≡ count j (k ∷ ks')) × Refit ks (k ∷ ks') 0
-  find k [] p = ⊥.rec (¬-<-zero p)
-  find k (i ∷ ks) p with i ≟ k
-  ... | yes q = ks , (λ j → cong (λ i → count j (i ∷ ks)) q) ,
-    subst (λ k → Refit (i ∷ ks) (k ∷ ks) 0) q (_ , code-var)
-  ... | no _ =
-    let (ks' , e , _ , m) = find k ks p
-    in i ∷ ks' , (λ j → cong (tally j i +_) (e j) ∙ swap-left (tally j i) (tally j k) _) ,
-       _ , second m ⨾ left-comm
-
   -- どの種類の領域も足りていれば、空いた領域の並びを、確保せずに変えられる。
-  adjust : (ks ms : List Class) → ((k : Class) → count k ms ≤ count k ks) → Refit ks ms 0
+  adjust : (ks ms : List Class) →
+    ((k : Class) → total (tally k) ms ≤ total (tally k) ks) → Refit ks ms 0
   adjust ks [] _ = release ks
   adjust ks (m ∷ ms) enough =
-    let (ks' , e , _ , c) = find m ks (≤-trans (counted m ms) (enough m))
-        rest = λ k → ≤-k+-cancel {k = tally k m} (subst (_ ≤_) (e k) (enough k))
-    in _ , c ⨾ second (adjust ks' ms rest .snd)
-
-  -- どの形も、その形の値を持つ。
-  shape-plug : (τ : Ty) (s : Shape τ) (ι : Pos τ s → N) → shape τ (plug τ s ι) ≡ s
-  shape-plug u64 _ _ = refl
-  shape-plug (prod a b) (s , t) ι = cong₂ _,_ (shape-plug a s _) (shape-plug b t _)
-  shape-plug (sum a b) (inl s) ι = cong inl (shape-plug a s ι)
-  shape-plug (sum a b) (inr t) ι = cong inr (shape-plug b t ι)
-  shape-plug (own a) s ι = shape-plug a s ι
+    let some = ≤-trans (≤-trans (indicator-yes (m ≟ m) refl) ≤SumLeft) (enough m)
+        (k , ks' , k≡m , same , _ , c) = find (_≟ m) ks some
+        rest = λ j → ≤-k+-cancel {k = tally j m}
+          (subst (_ ≤_) (same _ ∙ cong (λ k → total (tally j) (k ∷ ks')) k≡m) (enough j))
+    in _ , c ⨾ relabel (cong (λ k → class (blank k)) k≡m) .snd ⨾ second (adjust ks' ms rest .snd)
 
 -- 領域の種類を保つ導出が、純粋な関数 `f` を計算し、どの入力でも確保しない。
 ClassInPlace : (σ τ : Ty) → (⟦ σ ⟧ → ⟦ τ ⟧) → Type
-ClassInPlace σ τ f =
-  Σ[ e ∈ Tm ] Σ[ d ∈ HasType (σ ∷ []) (true ∷ []) e τ ] EveryReplace B SameClass d ×
-    ((v : ⟦ σ ⟧) → (denote d (v , tt) ≡ f v) × (allocs d (v , tt) ≡ 0))
+ClassInPlace = TypedInPlace B SameClass
 
--- 領域の種類を保ち、確保しない項が計算する関数は、形ごとに一様で、どの種類の領域の数も増やさない。
+-- 領域の種類を保ち、確保しない導出が計算する関数は、形ごとに一様で、どの種類の領域の数も増やさない。
 class-in-place : {f : ⟦ σ ⟧ → ⟦ τ ⟧} → ClassInPlace σ τ f →
   Uniform σ τ f × ((k : Class) (v : ⟦ σ ⟧) → cellsOf k τ (f v) ≤ cellsOf k σ v)
-class-in-place {σ = σ} {τ = τ} (_ , d , kept , spec) =
-  subst (Uniform σ τ) (funExt λ v → spec v .fst) (denote-uniform d) , λ k v →
-    subst2 (λ x n → cellsOf k τ x ≤ n) (spec v .fst) (+-zero _)
-      (bounded (λ p → 0 , cong (tally k) (sym p)) d kept (v , tt) (spec v .snd))
+class-in-place p =
+  let (u , le) = typed-in-place-bounded p in u , λ k → le _ λ q → 0 , cong (tally k) (sym q)
 
--- 逆に、そのような関数には、それを計算する、領域の種類を保ち、確保しない項がある。
+-- 逆に、そのような関数には、それを計算する、領域の種類を保ち、確保しない導出がある。
 class-in-place⁻ : {f : ⟦ σ ⟧ → ⟦ τ ⟧} → Uniform σ τ f →
   ((k : Class) (v : ⟦ σ ⟧) → cellsOf k τ (f v) ≤ cellsOf k σ v) → ClassInPlace σ τ f
-class-in-place⁻ {σ = σ} {τ = τ} u le =
-  let m = assemble u λ s → adjust (owned σ s) _ (enough s) in
-  m .term , m .typed [] , m .kept [] , λ v → m .sound [] v tt , m .priced [] v tt
-  where
-  enough : (s : Shape σ) (k : Class) → count k (owned τ (shape τ (u .fst s))) ≤ count k (owned σ s)
-  enough s k =
-    subst (λ s → count k (owned τ (shape τ (u .fst s))) ≤ count k (owned σ s)) (shape-plug σ s _)
-      (subst2 _≤_ (sym (output-total (tally k) σ τ u v)) (sym (owned-total (tally k) σ v)) (le k v))
-    where
-    v = plug σ s λ _ → fromℕ 0
+class-in-place⁻ = assemble-in-place tally adjust

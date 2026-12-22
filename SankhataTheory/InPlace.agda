@@ -3,6 +3,7 @@
 -- 純粋な関数 `f` を計算し、一度も確保しない項があるのは、
 -- `f` が形ごとに一様で、どの入力でも領域の数を増やさないとき、そのときに限る。
 -- 割り当て器 `L` は何でもよい。左の条件は機械についての文で、右の条件は純粋な関数だけについての文である。
+-- 導出とその純粋な意味について、確保の回数が `0` であると示せば、左の条件が従う (`typed-in-place`)。
 --
 -- 形ごとに一様な関数 `σ → τ` のすべてが確保なしに計算できるかどうかは、型 `σ` と `τ` だけで決まる
 -- (`all-in-place`、`all-in-place⁻`)。
@@ -35,6 +36,7 @@ open import SankhataTheory.LowerBound L
 
 private variable
   σ τ : Ty
+  e : Tm
 
 -- 純粋な関数 `f` を計算し、どの入力でも確保しない項がある。項に型が付くことは求めない。
 InPlace : (σ τ : Ty) → (⟦ σ ⟧ → ⟦ τ ⟧) → Type
@@ -45,15 +47,27 @@ in-place : {f : ⟦ σ ⟧ → ⟦ τ ⟧} → InPlace σ τ f →
   Uniform σ τ f × ((v : ⟦ σ ⟧) → cells τ (f v) ≤ cells σ v)
 in-place (e , t) = computes-uniform {e = e} (λ v w → forget (t v w)) , in-place-cells e t
 
+-- 導出が、入力 `v` に対して `y` を返し、確保しないとする。
+-- その項を機械で動かしても、確保せずに、`v` の表現から `y` の表現を作る。
+typed-triple : {y : ⟦ τ ⟧} (d : HasType (σ ∷ []) (true ∷ []) e τ) (v : ⟦ σ ⟧) (w : Val) →
+  (denote d (v , tt) ≡ y) × (allocs d (v , tt) ≡ 0) →
+  CountedTriple 0 (R σ v w) (run e (w ∷ [])) (R τ y)
+typed-triple {τ} {σ} {e} d v w (p , q) =
+  subst2 (λ k x → CountedTriple k (R σ v w) (run e (w ∷ [])) (R τ x)) q p
+    (triple-conseq sep-emp⁻ (fundamental d (v , tt) (w ∷ [])) (λ _ r → r))
+
+-- どの入力でも確保せずに純粋な関数 `f` を計算する導出の項は、機械の上でも、確保せずに `f` を計算する。
+typed-in-place : {f : ⟦ σ ⟧ → ⟦ τ ⟧} (d : HasType (σ ∷ []) (true ∷ []) e τ) →
+  ((v : ⟦ σ ⟧) → (denote d (v , tt) ≡ f v) × (allocs d (v , tt) ≡ 0)) → InPlace σ τ f
+typed-in-place {e = e} d spec = e , λ v w → typed-triple d v w (spec v)
+
 -- `uniform-optimal` の項は、出力の領域の数が入力を超えない入力では、確保しない。
 optimal-in-place : {f : ⟦ σ ⟧ → ⟦ τ ⟧} (u : Uniform σ τ f) (v : ⟦ σ ⟧) (w : Val) →
   cells τ (f v) ≤ cells σ v →
   CountedTriple 0 (R σ v w) (run (uniform-optimal {σ} {τ} {f} u .fst) (w ∷ [])) (R τ (f v))
 optimal-in-place {σ} {τ} {f} u v w le =
-  let (e , d , spec) = uniform-optimal {σ} {τ} {f} u in
-  subst2 (λ k x → CountedTriple k (R σ v w) (run e (w ∷ [])) (R τ x))
-    (spec v .snd ∙ n∸m≡0 _ _ le) (spec v .fst)
-    (triple-conseq sep-emp⁻ (fundamental d (v , tt) (w ∷ [])) (λ _ r → r))
+  let (_ , d , spec) = uniform-optimal {σ} {τ} {f} u
+  in typed-triple d v w (spec v .fst , spec v .snd ∙ n∸m≡0 _ _ le)
 
 in-place⁻ : {f : ⟦ σ ⟧ → ⟦ τ ⟧} → Uniform σ τ f → ((v : ⟦ σ ⟧) → cells τ (f v) ≤ cells σ v) →
   InPlace σ τ f

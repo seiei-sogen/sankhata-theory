@@ -59,6 +59,14 @@ plug (sum a b) (inl s) g = inl (plug a s g)
 plug (sum a b) (inr t) g = inr (plug b t g)
 plug (own a) s g = plug a s g
 
+-- 形 `s` に機械整数を置いた値の形は、`s` である。
+shape-plug : (τ : Ty) (s : Shape τ) (g : Pos τ s → N) → shape τ (plug τ s g) ≡ s
+shape-plug u64 _ _ = refl
+shape-plug (prod a b) (s , t) g = cong₂ _,_ (shape-plug a s _) (shape-plug b t _)
+shape-plug (sum a b) (inl s) g = cong inl (shape-plug a s g)
+shape-plug (sum a b) (inr t) g = cong inr (shape-plug b t g)
+shape-plug (own a) s g = shape-plug a s g
+
 -- 純粋な値は、形と機械整数から組み立て直せる。
 plug-ints : (τ : Ty) (v : ⟦ τ ⟧[ N ]) → plug τ (shape τ v) (ints τ v) ≡ v
 plug-ints u64 _ = refl
