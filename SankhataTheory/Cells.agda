@@ -36,19 +36,15 @@ weight w (sum a b) (inl x) = weight w a x
 weight w (sum a b) (inr y) = weight w b y
 weight w (own a) x = w a + weight w a x
 
--- 環境のうち、所有する変数の値の表現が所有する領域の重さの和。
-weightEnv : (w : Ty → ℕ) (Δ : List Ty) → Usage → Env[ N ] Δ → ℕ
-weightEnv w (τ ∷ Δ) (true ∷ u) (x , γ) = weight w τ x + weightEnv w Δ u γ
-weightEnv w (_ ∷ Δ) (false ∷ u) (_ , γ) = weightEnv w Δ u γ
-weightEnv w _ _ _ = 0
-
 -- 純粋な値 `v : ⟦ τ ⟧` の表現が所有する領域の数。
 cells : (τ : Ty) → ⟦ τ ⟧[ N ] → ℕ
 cells = weight λ _ → 1
 
 -- 環境のうち、所有する変数の値の表現が所有する領域の数。
 cellsEnv : (Δ : List Ty) → Usage → Env[ N ] Δ → ℕ
-cellsEnv = weightEnv λ _ → 1
+cellsEnv (τ ∷ Δ) (true ∷ u) (x , γ) = cells τ x + cellsEnv Δ u γ
+cellsEnv (_ ∷ Δ) (false ∷ u) (_ , γ) = cellsEnv Δ u γ
+cellsEnv _ _ _ = 0
 
 -- 導出を環境 `γ` で動かしたときのコスト。確保を一回 `α`、解放を一回 `φ` と数える。
 cost : (α φ : ℕ) → HasType Δ u e τ → Env Δ → ℕ

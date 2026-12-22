@@ -3,7 +3,6 @@
 -- 項を動かすと、結果が所有する領域の数と解放の回数の和は、始めに所有する領域の数と確保の回数の和に等しい。
 -- 領域の数 `cells` も回数も純粋な値の上で定義してあるので、証明は機械を使わない。
 -- とくに、確保しない項は、領域の数を増やせない (`cells-bounded`)。
--- 環境と変数の補題は、領域にどんな重さ `w` を付けても成り立つ形で述べる。
 module SankhataTheory.Conservation where
 
 open import Cubical.Foundations.Prelude
@@ -27,51 +26,50 @@ private variable
   e : Tm
   c : Cmd
   i k k' k₁ k₂ f f₁ f₂ m m' m₁ m₂ n n₁ n₂ : ℕ
-  w : Ty → ℕ
 
 swap-left : (k m n : ℕ) → k + (m + n) ≡ m + (k + n)
 swap-left k m n = solveℕ!
 
 -- `Copy` の型の値は、領域を所有しない。
-copy-cells : (τ : Ty) → Copy τ → (v : ⟦ τ ⟧[ N ]) → weight w τ v ≡ 0
+copy-cells : (τ : Ty) → Copy τ → (v : ⟦ τ ⟧[ N ]) → cells τ v ≡ 0
 copy-cells u64 _ _ = refl
 copy-cells (prod a b) (ca , cb) (x , y) = cong₂ _+_ (copy-cells a ca x) (copy-cells b cb y)
 copy-cells (sum a b) (ca , _) (inl x) = copy-cells a ca x
 copy-cells (sum a b) (_ , cb) (inr y) = copy-cells b cb y
 
 -- 暗黙に捨ててよい変数は、領域を所有しない。
-discard-cells : Discard Δ u → (γ : Env[ N ] Δ) → weightEnv w Δ u γ ≡ 0
+discard-cells : Discard Δ u → (γ : Env[ N ] Δ) → cellsEnv Δ u γ ≡ 0
 discard-cells nil _ = refl
 discard-cells (skip d) (_ , γ) = discard-cells d γ
 discard-cells (copy {τ = τ} c d) (x , γ) = cong₂ _+_ (copy-cells τ c x) (discard-cells d γ)
 
--- 所有する変数を二つに分けると、領域の重さも二つに分かれる。
+-- 所有する変数を二つに分けると、領域の数も二つに分かれる。
 split-cells : Split Δ u u₁ u₂ → (γ : Env[ N ] Δ) →
-  weightEnv w Δ u γ ≡ weightEnv w Δ u₁ γ + weightEnv w Δ u₂ γ
+  cellsEnv Δ u γ ≡ cellsEnv Δ u₁ γ + cellsEnv Δ u₂ γ
 split-cells nil _ = refl
-split-cells {w = w} (left {τ = τ} s) (x , γ) =
-  cong (weight w τ x +_) (split-cells s γ) ∙ +-assoc (weight w τ x) _ _
-split-cells {w = w} (right {u₁ = u₁} {τ = τ} s) (x , γ) =
-  cong (weight w τ x +_) (split-cells s γ) ∙ swap-left (weight w τ x) (weightEnv w _ u₁ γ) _
+split-cells (left {τ = τ} s) (x , γ) =
+  cong (cells τ x +_) (split-cells s γ) ∙ +-assoc (cells τ x) _ _
+split-cells (right {u₁ = u₁} {τ = τ} s) (x , γ) =
+  cong (cells τ x +_) (split-cells s γ) ∙ swap-left (cells τ x) (cellsEnv _ u₁ γ) _
 split-cells (both {τ = τ} c s) (x , γ) =
   let z = copy-cells τ c x
   in cong₂ _+_ z (split-cells s γ) ∙ sym (cong₂ (λ k₁ k₂ → k₁ + _ + (k₂ + _)) z z)
 split-cells (skip s) (_ , γ) = split-cells s γ
 
 -- 変数を使うと、環境が所有する領域が、すべて結果に移る。
-var-cells : (x : Var Δ u i τ) (γ : Env[ N ] Δ) → weight w τ (get x γ) ≡ weightEnv w Δ u γ
-var-cells {τ = τ} {w = w} (here d) (x , γ) =
-  sym (+-zero _) ∙ cong (weight w τ x +_) (sym (discard-cells d γ))
+var-cells : (x : Var Δ u i τ) (γ : Env[ N ] Δ) → cells τ (get x γ) ≡ cellsEnv Δ u γ
+var-cells {τ = τ} (here d) (x , γ) =
+  sym (+-zero _) ∙ cong (cells τ x +_) (sym (discard-cells d γ))
 var-cells (there {o = false} _ x) (_ , γ) = var-cells x γ
-var-cells {w = w} (there {o = true} {σ = σ} c x) (y , γ) =
-  var-cells x γ ∙ cong (_+ weightEnv w _ _ γ) (sym (copy-cells σ c y))
+var-cells (there {o = true} {σ = σ} c x) (y , γ) =
+  var-cells x γ ∙ cong (_+ cellsEnv _ _ γ) (sym (copy-cells σ c y))
 
--- 対を分解して束縛しても、環境が所有する領域の重さは変わらない。
+-- 対を分解して束縛しても、環境が所有する領域の数は変わらない。
 pair-cells : (a b : Ty) (x : ⟦ a ⟧[ N ]) (y : ⟦ b ⟧[ N ]) (u : Usage) (γ : Env[ N ] Δ) →
-  weightEnv w (b ∷ a ∷ Δ) (true ∷ true ∷ u) (y , x , γ) ≡
-    weight w (prod a b) (x , y) + weightEnv w Δ u γ
-pair-cells {w = w} a b x y _ _ =
-  swap-left (weight w b y) (weight w a x) _ ∙ +-assoc (weight w a x) _ _
+  cellsEnv (b ∷ a ∷ Δ) (true ∷ true ∷ u) (y , x , γ) ≡
+    cells (prod a b) (x , y) + cellsEnv Δ u γ
+pair-cells a b x y _ _ =
+  swap-left (cells b y) (cells a x) _ ∙ +-assoc (cells a x) _ _
 
 private
   -- 始めに `m` 個の領域を所有し、`n` 回確保して `f` 回解放すると、`k` 個の領域が残る。
