@@ -10,8 +10,11 @@
 -- 中身は領域に入る。だから、重さが大きさについて単調なら、出力の中身の重さの和は、
 -- 入力の領域の重さの和を超えない (`room-bounded`)。
 --
--- 中身の大きさの測り方 `size` は、どんな関数でもよい。
+-- 中身の大きさは、値ではなく、中身の型で決まる。
+-- 測り方 `size` は、どんな関数でもよい。
 -- だから、大きさ以外のもので `replace` を限る導出についても使える (`ClassInPlace`)。
+-- 関数についての定理は、どれも確保しない導出についてのものである。
+-- 導出が自分で確保した領域の大きさについては、何も述べない。
 open import Cubical.Foundations.Prelude
 open import Cubical.Data.Nat using (ℕ; _+_; +-zero; +-comm; +-assoc; m+n≡0→m≡0×n≡0; snotz)
 open import SankhataTheory.Syntax

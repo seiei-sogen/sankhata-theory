@@ -12,29 +12,34 @@
 -- 大きさが `n` 以上の中身は、大きさが `n` 以上の領域にある。
 -- そのような領域の数は、確保しなければ増えないからである (`room-in-place`)。
 --
--- 入力の領域に余りがあれば、計算できる関数は増える。
+-- 入力の領域に余りがあれば、計算できる関数が増えることがある。
 -- 一語の入った二語の領域からは、機械整数を複製した対を作れる (`twice-in-room`)。
 -- 一語の領域からは作れない (`twice-not-tight`)。
 --
 -- `Fits` と同じく、この定理も、導出とその純粋な意味についてのものである。
 -- 領域の大きさを型に書く規則は、ここでは定義しない。
--- 型の付く導出が、上のような入力のどれについても `Stays` を満たすなら、
--- どんな規則でも、計算できる関数は増えない。
+-- どんな規則でも、入力の領域がどれも中身とちょうど同じ大きさのときに、
+-- 型の付く導出が `Stays` を満たすなら、確保せずに計算できる関数は、`Fits` の規則より増えない。
+-- 逆に、減ることはある。返す領域の大きさが入力によって変わる関数があり (`returned-varies`)、
+-- その結果の型には、領域の大きさを一つの数で書けないからである。
 module SankhataTheory.Rooms where
 
 open import Cubical.Foundations.Prelude
 open import Cubical.Data.Bool using (true; false)
 open import Cubical.Data.List using ([]; _∷_)
-open import Cubical.Data.Nat using (ℕ)
-open import Cubical.Data.Nat.Order using (_≤_; ≤-refl; ¬m<m)
-open import Cubical.Data.Sigma using (_×_; _,_; fst)
+open import Cubical.Data.Empty as ⊥ using ()
+open import Cubical.Data.Nat using (ℕ; _+_; discreteℕ; injSuc; snotz)
+open import Cubical.Data.Nat.Order
+  using (_≤_; ≤-refl; ≤-trans; ≤-+k; ≤SumLeft; ¬m<m; ¬-<-zero)
+open import Cubical.Data.Sigma using (_×_; _,_; fst; snd)
+open import Cubical.Data.Sum using (inl; inr)
 open import Cubical.Data.Unit using (Unit; tt)
-open import Cubical.Relation.Nullary using (¬_)
+open import Cubical.Relation.Nullary using (¬_; yes; no)
 open import SankhataTheory.Syntax
 open import SankhataTheory.Typing
-open import SankhataTheory.Class using (EveryReplace)
+open import SankhataTheory.Class using (EveryReplace; indicator; indicator-yes)
 open import SankhataTheory.Pure
-open import SankhataTheory.Uniform using (Uniform)
+open import SankhataTheory.Uniform using (Uniform; var)
 open import SankhataTheory.Allocator using (bump)
 open import SankhataTheory.Symbolic bump using (denote-uniform)
 open import SankhataTheory.Sized using (size; twice)
@@ -100,3 +105,46 @@ twice-in-room =
 -- 入力の領域が一語なら、対は入らない。
 twice-not-tight : ¬ RoomInPlace (own u64) (own (prod u64 u64)) (tight (own u64)) twice
 twice-not-tight p = twice-not-fits-in-place {B = Unit} (room-fits p)
+
+-- 二語の領域か一語の領域を受け取り、どちらでも、一語の入った領域を返す関数。
+TwoOrOne : Ty
+TwoOrOne = sum (own (prod u64 u64)) (own u64)
+
+pick : ⟦ TwoOrOne ⟧ → ⟦ own u64 ⟧
+pick (inl (x , _)) = x
+pick (inr y) = y
+
+-- `Fits` の規則なら、確保せずに計算できる。
+pick-fits : FitsInPlace B TwoOrOne (own u64) pick
+pick-fits = fits-in-place⁻
+  ((λ { (inl _) → var (inl tt) ; (inr _) → var tt }) , λ { (inl _) → refl ; (inr _) → refl })
+  λ { n (inl _) → ≤-+k (tally≥-mono n (1 , refl)) ; _ (inr _) → ≤-refl }
+
+module _ (p : RoomInPlace TwoOrOne (own u64) (tight TwoOrOne) pick) where
+  private
+    d = p .snd .fst
+    spec = p .snd .snd
+
+  -- `pick` を計算する導出が、入力 `v` について返す領域の大きさ。
+  returned : ⟦ TwoOrOne ⟧ → ℕ
+  returned v = rooms d (v , tt) (tight TwoOrOne v , tt) .snd (spec v .snd .snd) .fst .fst
+
+  -- 返せるのは、受け取った領域だけである。
+  -- だから、返す領域の大きさは、`inl` なら 2、`inr` なら 1 で、一つの数にはならない。
+  returned-varies : (n : ℕ) → ¬ ((v : ⟦ TwoOrOne ⟧) → returned v ≡ n)
+  returned-varies n same = snotz (injSuc (is 2 (kept (inl (o , o))) ∙ sym (is 1 (kept (inr o)))))
+    where
+    o = fromℕ 0
+
+    -- 大きさが `n` の領域だけを数える。
+    w : ℕ → ℕ
+    w m = indicator (discreteℕ m n)
+
+    kept : (v : ⟦ TwoOrOne ⟧) → 1 ≤ weightRoom w TwoOrOne v (tight TwoOrOne v) + 0
+    kept v = ≤-trans (≤-trans (indicator-yes (discreteℕ (returned v) n) (same v)) ≤SumLeft)
+      (bounded w d (v , tt) (tight TwoOrOne v , tt) (spec v .snd .snd) (spec v .snd .fst))
+
+    is : (m : ℕ) → 1 ≤ w m + 0 + 0 → m ≡ n
+    is m le with discreteℕ m n
+    ... | yes q = q
+    ... | no _ = ⊥.rec (¬-<-zero le)
