@@ -9,7 +9,7 @@
 -- その差は、項が機械整数の値で分岐できないことから来る。
 --
 -- 割り当て器は、解放したアドレスを再利用しない `bump` とする。`bump` では、回数が次のアドレスを兼ねる。
--- 回数を別に覚える割り当て器では、成り立たない (`NotInPlace.box-uncounted`)。
+-- 回数を別に覚える割り当て器には、成り立たないものがある (`NotInPlace.box-uncounted`)。
 module SankhataTheory.AnyInPlace where
 
 open import Cubical.Foundations.Prelude
@@ -48,7 +48,7 @@ private variable
   w w' : Val
   s : ℕ
 
--- 計算 `m` は、純粋な関数 `f` を計算し、どの入力でも確保しない。
+-- 計算 `m` は、純粋な関数 `f` を計算し、割り当て器が数える確保の回数を、どの入力でも変えない。
 Computes₀ : (σ τ : Ty) → (⟦ σ ⟧ → ⟦ τ ⟧) → (Val → M Val) → Type
 Computes₀ σ τ f m = (v : ⟦ σ ⟧) (w : Val) → CountedTriple 0 (R σ v w) (m w) (R τ (f v))
 

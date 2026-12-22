@@ -26,7 +26,8 @@ Agda が検査するのは、証明が定理の文に合っていることだけ
 | [`Invariance`](../SankhataTheory/Invariance.agda) の `AddrInvariant` | 計算が、アドレスの付け替えについて不変であること。 |
 | [`Renaming`](../SankhataTheory/Renaming.agda) の `Renamable` | 割り当て器が、アドレスの付け替えについて不変であること。 |
 | [`Uniform`](../SankhataTheory/Uniform.agda) の `Uniform` | 関数が形ごとに一様であること。 |
-| [`InPlace`](../SankhataTheory/InPlace.agda) の `InPlace`、[`AnyInPlace`](../SankhataTheory/AnyInPlace.agda) の `Computes₀`、[`Class`](../SankhataTheory/Class.agda) の `TypedInPlace` | 確保せずに関数を計算すること。順に、項、機械の計算、`replace` に条件を付けた導出についてのものである。 |
+| [`Symbolic`](../SankhataTheory/Symbolic.agda) の `Computes` | 項が、エラーを起こさずに純粋な関数を計算すること。確保の回数は問わない。 |
+| [`InPlace`](../SankhataTheory/InPlace.agda) の `InPlace`、[`AnyInPlace`](../SankhataTheory/AnyInPlace.agda) の `Computes₀`、[`Class`](../SankhataTheory/Class.agda) の `TypedInPlace` | 確保せずに関数を計算すること。順に、項、機械の計算、`replace` に条件を付けた導出についてのものである。機械の計算については、割り当て器が数える回数が変わらないことをいう。 |
 | [`Sized`](../SankhataTheory/Sized.agda) の `size` | 領域の中に置いた値の大きさ。 |
 | [`Capacity`](../SankhataTheory/Capacity.agda) の `rooms`、`RoomInPlace` | 導出を動かすと、領域の大きさがどう移るか。領域に入る中身だけを入れ直す導出が、確保せずに関数を計算すること。 |
 | [`Lifetimes`](../SankhataTheory/Lifetimes.agda) の `Consistent` | 予言の関係が、どの呼び出し側とも矛盾しないこと。 |
@@ -159,8 +160,8 @@ Agda が検査するのは、証明が定理の文に合っていることだけ
 項に限らない計算についての定理 (`any-in-place`、`any-in-place⁻`、`isZero-any-in-place`) は、`bump` の機械について述べる。
 確保しないとは、割り当て器が数える回数が、計算の前後で同じことをいう。
 項に限らない計算は、割り当て器の状態も書き換えられる。
-だから、次のアドレスとは別に回数を覚える割り当て器では、確保してから回数を戻す計算も、この条件を満たす。
-その割り当て器では、解放したアドレスを使い直さなくても、この定理は成り立たない (`box-uncounted`)。
+だから、次のアドレスとは別に回数を覚える割り当て器には、確保してから回数を戻す計算が、この条件を満たすものがある。
+そのような割り当て器では、解放したアドレスを使い直さなくても、`any-in-place` は成り立たない (`box-uncounted`)。
 ほかの定理は、割り当て器によらない。
 
 二つの条件は、出所が違う。

@@ -9,7 +9,7 @@
 -- だから、行儀の良い計算が確保せずに計算する関数を、すべて項で書けるわけではない。
 --
 -- 項に限らない計算についての `any-in-place` は、割り当て器が `bump` のときの定理である。
--- 確保した回数を次のアドレスとは別に覚える割り当て器では、成り立たない (`box-uncounted`)。
+-- 確保した回数を次のアドレスとは別に覚える割り当て器には、成り立たないものがある (`box-uncounted`)。
 module SankhataTheory.NotInPlace where
 
 open import Cubical.Foundations.Prelude
