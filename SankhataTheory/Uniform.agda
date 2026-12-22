@@ -59,6 +59,14 @@ plug (sum a b) (inl s) g = inl (plug a s g)
 plug (sum a b) (inr t) g = inr (plug b t g)
 plug (own a) s g = plug a s g
 
+-- 純粋な値は、形と機械整数から組み立て直せる。
+plug-ints : (τ : Ty) (v : ⟦ τ ⟧[ N ]) → plug τ (shape τ v) (ints τ v) ≡ v
+plug-ints u64 _ = refl
+plug-ints (prod a b) (x , y) = cong₂ _,_ (plug-ints a x) (plug-ints b y)
+plug-ints (sum a b) (inl x) = cong inl (plug-ints a x)
+plug-ints (sum a b) (inr y) = cong inr (plug-ints b y)
+plug-ints (own a) x = plug-ints a x
+
 -- 純粋な値が持つ機械整数を、一斉に写す。
 mapPure : (τ : Ty) → (N → N') → ⟦ τ ⟧[ N ] → ⟦ τ ⟧[ N' ]
 mapPure u64 g n = g n
@@ -67,21 +75,43 @@ mapPure (sum a b) g (inl x) = inl (mapPure a g x)
 mapPure (sum a b) g (inr y) = inr (mapPure b g y)
 mapPure (own a) g x = mapPure a g x
 
+mapPure-plug : (τ : Ty) (s : Shape τ) (g : N → N') (ι : Pos τ s → N) →
+  mapPure τ g (plug τ s ι) ≡ plug τ s (λ p → g (ι p))
+mapPure-plug u64 _ g ι = refl
+mapPure-plug (prod a b) (s , t) g ι = cong₂ _,_ (mapPure-plug a s g _) (mapPure-plug b t g _)
+mapPure-plug (sum a b) (inl s) g ι = cong inl (mapPure-plug a s g ι)
+mapPure-plug (sum a b) (inr t) g ι = cong inr (mapPure-plug b t g ι)
+mapPure-plug (own a) s g ι = mapPure-plug a s g ι
+
+-- 機械整数の代数の準同型。定数と二項演算を保つ。
+record Hom (A B : Alg) : Type where
+  field
+    fun : A .Int → B .Int
+    fun-const : ∀ n → fun (A .const n) ≡ B .const n
+    fun-apply : ∀ op x y → fun (A .apply op x y) ≡ B .apply op (fun x) (fun y)
+
 -- 機械整数の式。`X` の元を変数とする。
 data Expr (X : Type) : Type where
   var : (x : X) → Expr X
   lit : (n : Word64) → Expr X
   binop : (op : BinOp) (t₁ t₂ : Expr X) → Expr X
 
--- 式の代数。`X` が生成する自由な代数である。
-expr : Type → Alg
-expr X = record { Int = Expr X ; const = lit ; apply = binop }
+-- 変数に代数 `A` の元を割り当てたときの、式の値。
+valueIn : (A : Alg) → (X → A .Int) → Expr X → A .Int
+valueIn A ι (var x) = ι x
+valueIn A ι (lit n) = A .const n
+valueIn A ι (binop op t₁ t₂) = A .apply op (valueIn A ι t₁) (valueIn A ι t₂)
 
 -- 変数に機械整数を割り当てたときの、式の値。
 value : (X → Word64) → Expr X → Word64
-value ι (var x) = ι x
-value ι (lit n) = n
-value ι (binop op t₁ t₂) = eval op (value ι t₁) (value ι t₂)
+value = valueIn word64
+
+-- 式の代数。`X` が生成する自由な代数で、変数への割り当ては準同型に延びる。
+expr : Type → Alg
+expr X = record { Int = Expr X ; const = lit ; apply = binop }
+
+extend : (A : Alg) → (X → A .Int) → Hom (expr X) A
+extend A ι = record { fun = valueIn A ι ; fun-const = λ _ → refl ; fun-apply = λ _ _ _ → refl }
 
 -- `f` は形ごとに一様である。
 -- `φ s` は、入力の形が `s` のときの出力で、入力の機械整数の式を持つ。

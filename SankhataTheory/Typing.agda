@@ -57,7 +57,7 @@ data Var : List Ty → Usage → ℕ → Ty → Type where
   there : Droppable o σ → Var Δ u i τ → Var (σ ∷ Δ) (o ∷ u) (suc i) τ
 
 -- 型付けの導出。`HasType Δ u e τ` は、型の並び `Δ` のもとで、項 `e` が `u` の変数を消費して
--- 型 `τ` を持つことを表す。README の `Γ ⊢ e : τ` の `Γ` は、`Δ` と `u` の組に当たる。
+-- 型 `τ` を持つことを表す。`docs/scaffold.md` の `Γ ⊢ e : τ` の `Γ` は、`Δ` と `u` の組に当たる。
 -- 純粋な意味は、この導出の上の再帰で定義する。
 data HasType : List Ty → Usage → Tm → Ty → Type
 

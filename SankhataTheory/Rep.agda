@@ -37,7 +37,7 @@ data R : (τ : Ty) → ⟦ τ ⟧ → Val → HProp Val where
   inr : ∀ {y} → R b y w h → R (sum a b) (inr y) (inr w) h
   own : ∀ {v p} → (p ↦ w ∗ R a v w) h → R (own a) v (addr p) h
 
--- 環境の表現関係。README の `R Γ γ ρ h` に当たる。
+-- 環境の表現関係。`docs/scaffold.md` の `R Γ γ ρ h` に当たる。
 -- 環境 `ρ` が、断片 `h` を所有して、純粋な値の環境 `γ` を表す。
 -- 断片を所有するのは、`u` が `true` の変数だけである。
 REnv : (Δ : List Ty) → Usage → Env Δ → List Val → HProp Val
