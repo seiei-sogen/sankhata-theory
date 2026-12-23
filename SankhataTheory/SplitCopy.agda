@@ -288,6 +288,14 @@ module Example (x z : ⟦ u64 ⟧) (g : Where (ref long u64 ⊗ ref short u64) (
   either = split-either-copy {σ = ref long u64 ⊗ ref short u64} {τ = ref short u64} (tt , tt) tt
     (ended {a = u64} {σ = ref short u64}) (x , z) (λ ℓ q → keep long ℓ x , q) (λ _ → refl) g w
 
+  -- `ended` のあとに、何もしない部品をつないだ関数。`TwoLifetimes.ended-any` は、この関数についての文ではない。
+  either-then : CountedTriple 0 (Rep (ref long u64 ⊗ ref short u64) (x , z) g w)
+    (exec (ended {a = u64} {σ = ref short u64} ⨾ prim idf) w)
+    (AfterAny (ref long u64 ⊗ ref short u64) (ref short u64) (x , z) g
+      (z , λ ℓ q → keep long ℓ x , q))
+  either-then = split-either-copy {σ = ref long u64 ⊗ ref short u64} {τ = ref short u64} (tt , tt) tt
+    (ended {a = u64} {σ = ref short u64} ⨾ prim idf) (x , z) (λ ℓ q → keep long ℓ x , q) (λ _ → refl) g w
+
 -- 例。番地 0 の領域の全体を指す `short` の参照が、`short` の終わりに値 `q` を返すときの断片は、
 -- 番地 0 の領域一つである。`owed-exact` を当てると、述語を満たす断片は、これだけである。
 module ExampleExact (x q : ⟦ u64 ⟧) where
