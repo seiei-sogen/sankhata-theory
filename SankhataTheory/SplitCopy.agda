@@ -12,9 +12,11 @@
 -- 示したこと。
 --
 -- - `owed-exact`。`CopyRefs σ` なら、ライフタイムの終わりに返す述語 (`Owed`) を満たす断片は、あっても一つである。
+-- - `owed-exact-any-fails`。`owed-exact` から `CopyRefs σ` を外した文は、成り立たない。
+--   指す先の型が `own u64` の参照では、指す先の領域の番地が違う二つの断片が、同じ値を返す述語を満たす。
 --
 -- 示していないこと。
--- 予想 2、3、4 は、まだ証明していない。
+-- 予想 3、4 は、まだ証明していない。
 open import SankhataTheory.Allocator
 
 module SankhataTheory.SplitCopy (L : Allocator) where
@@ -109,3 +111,16 @@ owed-exact {σ ⊗ τ} (c , c') (x , y) (g , g') ℓ (q , q') (sep d o₁ o₂) 
 owed-exact {σ ⊕ τ} (c , _) (inl x) g ℓ q o o' = owed-exact {σ} c x g ℓ q o o'
 owed-exact {σ ⊕ τ} (_ , c) (inr y) g ℓ q o o' = owed-exact {τ} c y g ℓ q o o'
 owed-exact {box σ} c x g ℓ q o o' = owed-exact {σ} c x g ℓ q o o'
+
+-- 予想 2 の反例。指す先が `own u64` の参照は、指す先の領域の番地が違う二つの断片で、同じ値を返せる。
+owed-exact-any-fails : ¬ OwedExactAny
+owed-exact-any-fails H =
+  ¬just≡nothing (λ i → H {σ = ref short (own u64)} n ((0 , []) , (λ w → w) , hole-root) short n
+    (frag 1 (disjoint-single-left {h = single 1 (int n) ∪ ∅} {a = 0} {w = addr 1} refl))
+    (frag 2 (disjoint-single-left {h = single 2 (int n) ∪ ∅} {a = 0} {w = addr 2} refl)) i 1)
+  where
+  n = fromℕ 0
+
+  frag : (p : Addr) → Disjoint (single 0 (addr p)) (single p (int n) ∪ ∅) →
+    At 0 (λ w → w) (own u64) n (single 0 (addr p) ∪ (single p (int n) ∪ ∅))
+  frag p d = addr p , sep d pts (own (sep (disjoint-empty-right (single p (int n))) pts (u64 ε)))
