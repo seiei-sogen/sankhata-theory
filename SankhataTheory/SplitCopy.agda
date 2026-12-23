@@ -40,11 +40,11 @@ open import Cubical.Data.Empty as ⊥ using (⊥)
 open import Cubical.Data.List using ([])
 open import Cubical.Data.Maybe using (Maybe; nothing; just; just-inj; ¬just≡nothing; ¬nothing≡just)
 open import Cubical.Data.Nat using (znots; discreteℕ)
-open import Cubical.Data.Sigma using (Σ-syntax; _×_; _,_; fst; snd)
+open import Cubical.Data.Sigma using (_×_)
 open import Cubical.Data.Sum using (_⊎_; inl; inr)
 open import Cubical.Data.Unit using (Unit; tt)
 open import Cubical.Relation.Nullary using (¬_; Dec; yes; no)
-open import SankhataTheory.Syntax using (Ty; u64; prod; sum; own; Copy; Word64; toℕ; fromℕ)
+open import SankhataTheory.Syntax using (u64; prod; sum; own; Copy; Word64; toℕ; fromℕ)
 open import SankhataTheory.Pure using (⟦_⟧)
 open import SankhataTheory.Heap
 open import SankhataTheory.HProp
