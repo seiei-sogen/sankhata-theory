@@ -1023,3 +1023,19 @@ halves = prim both ⨾ first shorten
 _ : ∀ {x y q q' : ⟦ u64 ⟧} →
   ⟦ halves {a = u64} {b = u64} ⟧ᶠ (x , y) .snd (q , tt) .snd (tt , q') ≡ (q , q')
 _ = refl
+
+-- 例。`plain-runs` を、`short` の参照と `long` の参照を入れ替える関数に当てる。
+-- 実行は、別々の二つの分離含意を残す。二つのライフタイムを、どちらの順で終えてもよい。
+_ : (x : ⟦ u64 ⟧ × ⟦ u64 ⟧) (g : Where (ref short u64 ⊗ ref long u64) x) (w : Val) →
+  CountedTriple 0 (Rep (ref short u64 ⊗ ref long u64) x g w)
+    (exec (prim (swap {σ = ref short u64} {τ = ref long u64})) w)
+    (AfterAny (ref short u64 ⊗ ref long u64) (ref long u64 ⊗ ref short u64) x g
+      ((x .snd , x .fst) , λ _ (q , p) → p , q))
+_ = λ x → plain-runs (prim swap) tt x .snd .snd
+
+-- `lend` の中の `shorten` は、`plain-runs` を妨げない。
+_ : (x v : ⟦ u64 ⟧) (g : Where (val (own u64) ⊗ val u64) (x , v)) (w : Val) →
+  CountedTriple 0 (Rep (val (own u64) ⊗ val u64) (x , v) g w) (exec (lend (overwrite {a = u64})) w)
+    (AfterAny (val (own u64) ⊗ val u64) (val (own u64) ⊗ val u64) (x , v) g
+      ((v , x) , λ _ _ → tt , tt))
+_ = λ x v → plain-runs (lend overwrite) tt (x , v) .snd .snd
