@@ -31,7 +31,8 @@ open import Cubical.Data.Maybe using (Maybe; nothing; just; ¬just≡nothing; ¬
 open import Cubical.Data.Sigma using (_×_)
 open import Cubical.Data.Sum using (_⊎_; inl; inr)
 open import Cubical.Data.Unit using (Unit; tt)
-open import SankhataTheory.Syntax using (Copy)
+open import SankhataTheory.Syntax using (u64; own; Copy)
+open import SankhataTheory.Pure using (⟦_⟧)
 open import SankhataTheory.Heap
 open import SankhataTheory.HProp
 open import SankhataTheory.Value
@@ -39,7 +40,7 @@ open import SankhataTheory.Triple L
 open import SankhataTheory.OneOrder using (Exact; NoCommon; one-apart-no-common)
 open import SankhataTheory.TwoLifetimes L
 open import SankhataTheory.LifetimeOrder L using (ShortFirst; Either; rep-room)
-open import SankhataTheory.SplitCopy L using (points-exact; points-apart; points-no-common)
+open import SankhataTheory.SplitCopy L using (CopyRefs; points-exact; points-apart; points-no-common)
 
 -- 型の中の、ライフタイムが `ℓ` の参照の指す先の型が、どれも領域を持たないこと。
 -- ライフタイムの違う参照の指す先と、参照でない成分 (`val`) の型には、条件を付けない。
@@ -164,3 +165,30 @@ split-either-at {σ} {τ} cσ cτ f x k e g w =
   triple-conseq (λ r → r) (runs f x g w) λ w' m →
     after-any-at {σ} {τ} cσ cτ x g (⟦ f ⟧ᶠ x .fst) k w'
       (subst (λ b → After σ τ x g b w' _) (λ i → ⟦ f ⟧ᶠ x .fst , λ q → e q i) m)
+
+-- 例。引数の型 `ref long u64 ⊗ (ref short (own u64) ⊗ ref short u64)` は、`short` の参照の指す先の型が領域を持つので、
+-- `SplitCopy` の `CopyRefs` を満たさない。`CopyRefsAt long` は、満たす。
+-- 関数 `f₀` は、`long` の参照を終え、次に、領域を指す `short` の参照を終えて、残った `short` の参照を返す。
+-- 値、場所、始めの値は、何でもよい。
+module ExampleAt (x : ⟦ u64 ⟧) (y : ⟦ own u64 ⟧) (z : ⟦ u64 ⟧)
+    (g : Where (ref long u64 ⊗ (ref short (own u64) ⊗ ref short u64)) (x , y , z)) (w : Val) where
+  σ₀ : RTy
+  σ₀ = ref long u64 ⊗ (ref short (own u64) ⊗ ref short u64)
+
+  not-copy : CopyRefs σ₀ → ⊥
+  not-copy c = c .snd .fst
+
+  -- `owed-exact-at` を当てる。`long` の終わりに返す述語を満たす断片は、あっても一つである。
+  exact-long : (q : owes σ₀ (x , y , z) long) → Exact (Owed σ₀ (x , y , z) g long q)
+  exact-long q = owed-exact-at {σ = σ₀} long (tt , tt , tt) (x , y , z) g q
+
+  f₀ : Fn σ₀ (ref short u64)
+  f₀ = ended {a = u64} {σ = ref short (own u64) ⊗ ref short u64} ⨾
+    prim (end {ℓ = short} {a = own u64} {σ = ref short u64})
+
+  -- `split-either-at` を当てる。`f₀` の実行は、どちらの順でも終えられる仕様を満たす。
+  -- この仕様が、前からある定理 (`plain-runs`、`ended-any`) から出るかどうかは、確かめていない。
+  either : CountedTriple 0 (Rep σ₀ (x , y , z) g w) (exec f₀ w)
+    (AfterAny σ₀ (ref short u64) (x , y , z) g (z , λ ℓ q → keep long ℓ x , keep short ℓ y , q))
+  either = split-either-at {σ = σ₀} {τ = ref short u64} (tt , tt , tt) tt f₀ (x , y , z)
+    (λ ℓ q → keep long ℓ x , keep short ℓ y , q) (λ _ → refl) g w
