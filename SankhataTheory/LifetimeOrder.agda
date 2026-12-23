@@ -19,9 +19,11 @@ open import Cubical.Data.Nat using (ℕ)
 open import Cubical.Data.Empty using (⊥)
 open import Cubical.Data.Sigma using (Σ-syntax; _×_; _,_; fst; snd)
 open import Cubical.Data.Unit using (Unit; tt)
+open import SankhataTheory.Syntax using (word64)
 open import SankhataTheory.Heap
 open import SankhataTheory.HProp
 open import SankhataTheory.Value
+open import SankhataTheory.Machine word64 L using (M)
 open import SankhataTheory.Triple L
 open import SankhataTheory.BothOrders using (Room)
 open import SankhataTheory.TwoLifetimes L
@@ -108,3 +110,32 @@ LongOnlyEither = ∀ {σ τ} → NoShort τ → (f : Fn σ τ) (x : gives σ) �
     ((q : owes τ (⟦ f ⟧ᶠ x .fst) short) → ⟦ f ⟧ᶠ x .snd q ≡ (k short q , k long)) ×
     ((g : Where σ x) (w : Val) →
       CountedTriple (cost f x) (Rep σ x g w) (exec f w) (AfterAny σ τ x g (⟦ f ⟧ᶠ x .fst , k)))
+
+-- 予想 13。実行のあとの断片が、同じ結果の値 `w'` について、`short`、`long` の順の仕様 (`After`) と、
+-- `long`、`short` の順の仕様 (`AfterRev`) を、どちらも満たすなら、別々の二つの分離含意の仕様 (`AfterAny`) を満たす。
+-- 余地は、仮定しない。結果の中の参照の場所も、二つの仕様で同じだとは、仮定しない。
+-- 後方関数は、二つの順の後方関数から、中身を変えずに返した場合 (`unchanged`) の値で作る。
+BothAny : Type
+BothAny = ∀ {σ τ} (x : gives σ) (g : Where σ x) (y : gives τ)
+  (k : Back σ τ x y) (k' : BackRev σ τ x y) (w' : Val) (h : Heap Val) →
+  After σ τ x g (y , k) w' h → AfterRev σ τ x g (y , k') w' h →
+  AfterAny σ τ x g
+    (y , pick {σ = σ} {τ = τ} k k' (unchanged τ y short) (unchanged τ y long)) w' h
+
+-- 予想 14。同じ仮定のもとで、中身を変えずに返した場合について、二つの順の後方関数は、同じ値を返す。
+BothBack : Type
+BothBack = ∀ {σ τ} (x : gives σ) (g : Where σ x) (y : gives τ)
+  (k : Back σ τ x y) (k' : BackRev σ τ x y) (w' : Val) (h : Heap Val) →
+  After σ τ x g (y , k) w' h → AfterRev σ τ x g (y , k') w' h →
+  (k (unchanged τ y short) .fst ≡ k' (unchanged τ y long) .snd (unchanged τ y short)) ×
+  (k (unchanged τ y short) .snd (unchanged τ y long) ≡ k' (unchanged τ y long) .fst)
+
+-- 予想 15。機械の計算 `m` が、同じ事前条件 `P` から、二つの順の仕様を、どちらも満たすなら、
+-- 別々の二つの分離含意の仕様も満たす。`m` は、関数の実行でなくてもよい。
+BothRuns : Type₁
+BothRuns = ∀ {σ τ} (x : gives σ) (g : Where σ x) (y : gives τ)
+  (k : Back σ τ x y) (k' : BackRev σ τ x y) (P : HProp Val) (m : M Val) (n n' : ℕ) →
+  CountedTriple n P m (After σ τ x g (y , k)) →
+  CountedTriple n' P m (AfterRev σ τ x g (y , k')) →
+  CountedTriple n P m (AfterAny σ τ x g
+    (y , pick {σ = σ} {τ = τ} k k' (unchanged τ y short) (unchanged τ y long)))
