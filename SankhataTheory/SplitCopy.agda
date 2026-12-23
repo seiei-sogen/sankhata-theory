@@ -53,6 +53,7 @@ open import SankhataTheory.Rep using (R; u64; prod; inl; inr; own; R-copy)
 open import SankhataTheory.Triple L
 open import SankhataTheory.Borrow L using (At; hole-root)
 open import SankhataTheory.Reference L using (Around; Points)
+open import SankhataTheory.FirstClass L using (place)
 open import SankhataTheory.BothOrders using (unemp)
 open import SankhataTheory.OneOrder using (Exact; NoCommon; one-apart-no-common)
 open import SankhataTheory.TwoLifetimes L
@@ -286,3 +287,33 @@ module Example (x z : ⟦ u64 ⟧) (g : Where (ref long u64 ⊗ ref short u64) (
       (z , λ ℓ q → keep long ℓ x , q))
   either = split-either-copy {σ = ref long u64 ⊗ ref short u64} {τ = ref short u64} (tt , tt) tt
     (ended {a = u64} {σ = ref short u64}) (x , z) (λ ℓ q → keep long ℓ x , q) (λ _ → refl) g w
+
+-- 例。番地 0 の領域の全体を指す `short` の参照が、`short` の終わりに値 `q` を返すときの断片は、
+-- 番地 0 の領域一つである。`owed-exact` を当てると、述語を満たす断片は、これだけである。
+module ExampleExact (x q : ⟦ u64 ⟧) where
+  g₀ : Where (ref short u64) x
+  g₀ = (0 , []) , (λ w → w) , hole-root
+
+  cell : Heap Val
+  cell = single 0 (int q) ∪ ∅
+
+  holds : Owed (ref short u64) x g₀ short q cell
+  holds = int q , sep (disjoint-empty-right _) pts (u64 ε)
+
+  only : {h : Heap Val} → Owed (ref short u64) x g₀ short q h → h ≡ cell
+  only o = owed-exact {σ = ref short u64} tt x g₀ short q o holds
+
+-- 例。`short` の参照を受け取って、そのまま返したあとの残りに、`split-rest` を当てる。
+-- 残りは、空の断片である。結果の表現の断片は、番地 0 の領域で、仮定は、どれも、中身なしには成り立っていない。
+module ExampleRest (x : ⟦ u64 ⟧) where
+  open ExampleExact x x using (g₀; cell; holds)
+
+  seq : ShortFirst (ref short u64) (ref short u64) x g₀ x g₀ (λ q → q , λ q' → q') ∅
+  seq q {h'} d o =
+    subst (Owed (ref short u64) x g₀ short q ∗
+        (all λ q' → Owed (ref short u64) x g₀ long q' −∗ Owed (ref short u64) x g₀ long q'))
+      (union-empty h') (sep (disjoint-empty-right h') o (λ _ _ e → e))
+
+  apart : Either (ref short u64) (ref short u64) x g₀ x g₀ (λ ℓ q → q) ∅
+  apart = split-rest {σ = ref short u64} {τ = ref short u64} tt tt x g₀ x g₀ (λ ℓ q → q)
+    (place (0 , [])) cell ∅ (ref holds) (disjoint-empty-right cell) seq
