@@ -7,7 +7,8 @@
 -- 予想は、型を返す定義として書き、そのあとで証明する。
 --
 -- `CopyRefs σ` は、型 `σ` の中の参照の指す先の型が、どれも領域を持たないことをいう。
--- 参照でない成分 (`val`) の型と、`box` の指す先は、領域を持ってよい。
+-- 参照でない成分 (`val`) の型は、領域を持ってよい。`box` の領域も、あってよい。
+-- `box` の中の参照には、同じ条件が掛かる。
 --
 -- 示したこと。
 --
@@ -24,13 +25,17 @@
 -- `split-rest` は、`one-apart-no-common` に、表現の述語の三つの性質を代入して出す。
 -- 返す述語を満たす断片が、あっても一つであること (`owed-exact`)。
 -- 返す断片と交わらない断片は、返す値を取り替えた断片とも交わらないこと (`owed-apart`)。
--- `short` の終わりに返す断片のすべてに、同じ中身で入っている番地が、ないこと (`owed-no-common`)。
+-- `short` の終わりに返す述語を満たす断片が、どれかの値について一つあれば、
+-- 返す断片のすべてに、同じ中身で入っている番地が、ないこと (`owed-no-common`)。
 -- 三つ目は、`Copy` の型のどの値にも、表す機械の値の違う、もう一つの値があること (`other`) から出る。
 -- `split-either-copy` は、`TwoLifetimes.runs` の事後条件を、`split-rest` で書き換えたものである。
 --
 -- 示していないこと。
--- 指す先の型が領域を持つ場合の `LifetimeOrder.SplitEither` には、証明も反例もない。
--- `split-rest` と `split-either-copy` から `CopyRefs` を外した文が、偽であるかどうかも、分かっていない。
+-- 指す先の型が領域を持つ場合の `LifetimeOrder.SplitEither` は、このモジュールでは、扱っていない。
+-- `split-rest` と `split-either-copy` から `CopyRefs` を丸ごと外した文が、偽であるかどうかは、分かっていない。
+-- 仮定は、弱められる見込みである。証明が `CopyRefs` を使うのは、引数の型では `long` の終わりの述語、
+-- 結果の型では `short` の終わりの述語に、補題を当てる所だけである。弱めた形は、このモジュールでは、示していない。
+-- `split-either-copy` でなければ出ない仕様の例も、このモジュールには、ない (`Example` の所に書く)。
 open import SankhataTheory.Allocator
 
 module SankhataTheory.SplitCopy (L : Allocator) where
@@ -215,6 +220,7 @@ owed-apart {σ ⊕ τ} (c , _) (inl x) g ℓ q q' o o' dz = owed-apart {σ} c x 
 owed-apart {σ ⊕ τ} (_ , c) (inr y) g ℓ q q' o o' dz = owed-apart {τ} c y g ℓ q q' o o' dz
 owed-apart {box σ} c x g ℓ q q' o o' dz = owed-apart {σ} c x g ℓ q q' o o' dz
 
+-- 指す先の型が領域を持たず、場所の表現を満たす断片が一つあれば、
 -- 場所の表現を満たす断片のすべてに、同じ中身で入っている番地は、ない。
 points-no-common : ∀ {a} → Copy a → (l : Place) (C : Around l) {q₀ : ⟦ a ⟧} {p₀ : Heap Val} →
   Points l C a q₀ p₀ → NoCommon (λ q → Points l C a q)
@@ -225,7 +231,8 @@ points-no-common c (pa , o) (C , hC) {q₀ = q₀} (w₀ , sep d pts r₀) ad w 
       dec = discreteℕ pa ad
   in ne (around-inj hC (single-at dec e₀ ∙ sym (single-at dec e₁)))
 
--- `short` の終わりに返す断片のすべてに、同じ中身で入っている番地は、ない。
+-- `short` の終わりに返す述語を満たす断片が、どれかの値について一つあれば、
+-- 返す断片のすべてに、同じ中身で入っている番地は、ない。
 owed-no-common : ∀ {τ} → CopyRefs τ → (y : gives τ) (g' : Where τ y) (q₀ : owes τ y short)
   {p₀ : Heap Val} → Owed τ y g' short q₀ p₀ → NoCommon (λ q → Owed τ y g' short q)
 owed-no-common {val _} _ y g' q₀ ε ad w f = ¬nothing≡just (f tt ∅ ε)
@@ -280,6 +287,7 @@ split-either-copy {σ} {τ} cσ cτ f x k e g w =
 -- 例。`long` の参照を `short` として借り直し、すぐに使い終える関数 `ended` に、`split-either-copy` を当てる。
 -- `ended` は、`lend` の外で `shorten` を使い、ここでは、結果の型が `short` の参照である。
 -- `TwoLifetimes.plain-runs` の条件も、`LifetimeOrder.long-only-either` の条件も、満たさない関数である。
+-- ただし、`either` の仕様は、`TwoLifetimes.ended-any` が、直接に示しているものと同じである。
 module Example (x z : ⟦ u64 ⟧) (g : Where (ref long u64 ⊗ ref short u64) (x , z)) (w : Val) where
   either : CountedTriple 0 (Rep (ref long u64 ⊗ ref short u64) (x , z) g w)
     (exec (ended {a = u64} {σ = ref short u64}) w)
@@ -289,6 +297,8 @@ module Example (x z : ⟦ u64 ⟧) (g : Where (ref long u64 ⊗ ref short u64) (
     (ended {a = u64} {σ = ref short u64}) (x , z) (λ ℓ q → keep long ℓ x , q) (λ _ → refl) g w
 
   -- `ended` のあとに、何もしない部品をつないだ関数。`TwoLifetimes.ended-any` は、この関数についての文ではない。
+  -- ただし、この仕様も、`plain-runs` を `prim end ⨾ prim idf` に当てて、`ended-exec` に沿って書き換えれば、
+  -- `split-either-copy` を使わずに出る。`split-either-copy` でなければ出ない仕様の例は、作れていない。
   either-then : CountedTriple 0 (Rep (ref long u64 ⊗ ref short u64) (x , z) g w)
     (exec (ended {a = u64} {σ = ref short u64} ⨾ prim idf) w)
     (AfterAny (ref long u64 ⊗ ref short u64) (ref short u64) (x , z) g
@@ -312,7 +322,8 @@ module ExampleExact (x q : ⟦ u64 ⟧) where
   only o = owed-exact {σ = ref short u64} tt x g₀ short q o holds
 
 -- 例。`short` の参照を受け取って、そのまま返したあとの残りに、`split-rest` を当てる。
--- 残りは、空の断片である。結果の表現の断片は、番地 0 の領域で、仮定は、どれも、中身なしには成り立っていない。
+-- 残りは、空の断片である。結果の表現の断片は、番地 0 の領域で、一段目に渡せる断片は、ある。
+-- 残りが空なので、残りと交わらないという仮定と、`long` の側の仮定は、空の断片で成り立つ。
 module ExampleRest (x : ⟦ u64 ⟧) where
   open ExampleExact x x using (g₀; cell; holds)
 

@@ -81,7 +81,7 @@ arXiv にない 1990 年代から 2000 年代の文献は、ほかにも読め�
 - Adámek, Milius, Moss. On Well-Founded and Recursive Coalgebras. FoSSaCS 2020.
 - Ahmed, Fluet, Morrisett. L³: A Linear Language with Locations. Fundamenta Informaticae, 2007.
 - Astrauskas, Müller, Poli, Summers. Leveraging Rust Types for Modular Specification and Verification. OOPSLA 2019.
-- Astrauskas, Bílý, Fiala, Grannan, Matheja, Müller, Poli, Summers. The Prusti Project: Formal Verification for Rust. NFM 2022 (題と年は、検索の結果による。本文は開けていない)。
+- Astrauskas, Bílý, Fiala, Grannan, Matheja, Müller, Poli, Summers. The Prusti Project: Formal Verification for Rust. NFM 2022 (著者と題と年は、検索の結果と、文献役の報告による。本文は開けていない)。
 - Atkey. Amortised Resource Analysis with Separation Logic. LMCS 2011.
 - Atkey. Polynomial Time and Dependent Types. POPL 2024.
 - Atkey. Syntax and Semantics of Quantitative Type Theory. LICS 2018.
@@ -107,7 +107,7 @@ arXiv にない 1990 年代から 2000 年代の文献は、ほかにも読め�
 - Dal Lago, Hofmann. Quantitative Models and Implicit Complexity. FSTTCS 2005.
 - Dang, Höfner, Möller. Algebraic Separation Logic. Journal of Logic and Algebraic Programming, 2011 (題と年は、検索の結果による。本文は開けていない)。
 - Dardinier, Parthasarathy, Weeks, Müller, Summers. Sound Automation of Magic Wands. CAV 2022. arXiv:2205.11325.
-- Denis, Jourdan, Marché. Creusot: A Foundry for the Deductive Verification of Rust Programs. ICFEM 2022 (題と年は、検索の結果による。本文は開けていない)。
+- Denis, Jourdan, Marché. Creusot: A Foundry for the Deductive Verification of Rust Programs. ICFEM 2022 (著者と題と年は、検索の結果と、文献役の報告による。本文は開けていない)。
 - DeYoung, Pfenning. Data Layout from a Type-Theoretic Perspective. MFPS 2022. arXiv:2212.06321.
 - Diehl, Firsov, Stump. Generic Zero-Cost Reuse for Dependent Types. ICFP 2018.
 - Dongol, Hayes, Struth. Convolution, Separation and Concurrency. arXiv:1410.4235, 2014.
@@ -119,7 +119,7 @@ arXiv にない 1990 年代から 2000 年代の文献は、ほかにも読め�
 - Fu, Xi. A Two-Level Linear Dependent Type Theory. arXiv:2309.08673, 2023.
 - Gadouleau, Riis. Memoryless Computation: New Results, Constructions, and Extensions. arXiv:1111.6026, 2011.
 - Gadouleau. Robert's Theorem and Graphs on Complete Lattices. arXiv:2309.11363, 2023.
-- Gäher, Sammler, Jung, Krebbers, Dreyer. RefinedRust: A Type System for High-Assurance Verification of Rust Programs. PLDI 2024 (題と年は、検索の結果による。本文は開けていない)。
+- Gäher, Sammler, Jung, Krebbers, Dreyer. RefinedRust: A Type System for High-Assurance Verification of Rust Programs. PLDI 2024 (著者と題と年は、検索の結果と、文献役の報告による。本文は開けていない)。
 - Glover, Hoffmann. LFPL: Revisited and Mechanized. LICS 2026.
 - Gotsman, Berdine, Cook. Precision and the Conjunction Rule in Concurrent Separation Logic. MFPS 2011.
 - Grannan, Bílý, Fiala, Geer, de Medeiros, Müller, Summers. Place Capability Graphs: A General-Purpose Model of Rust’s Ownership and Borrowing Guarantees. OOPSLA 2025.
@@ -175,7 +175,7 @@ arXiv にない 1990 年代から 2000 年代の文献は、ほかにも読め�
 - O'Hearn, Yang, Reynolds. Separation and Information Hiding. POPL 2004.
 - O'Connor ほか. COGENT: Certified Compilation for a Functional Systems Language. arXiv:1601.05520, 2016.
 - O'Connor ほか. Cogent: Uniqueness Types and Certifying Compilation. JFP 2021.
-- Ogawa, Sekiyama, Unno. Thrust: A Prophecy-Based Refinement Type System for Rust. PLDI 2025 (題と年は、検索の結果による。本文は開けていない)。
+- Ogawa, Sekiyama, Unno. Thrust: A Prophecy-Based Refinement Type System for Rust. PLDI 2025 (著者と題と年は、検索の結果と、文献役の報告による。本文は開けていない)。
 - Pak, Willie, Mathur, Muehlboeck, Potanin. Partial Borrows in Rust. arXiv:2611.20576, 2026.
 - Pédrot, Tabareau. The Fire Triangle: How to Mix Substitution, Dependent Elimination, and Effects. POPL 2020.
 - Peters, Jacobs, Kalinichenko, Stevenson, Smith, Dreyer, Eisenberg. Mode Crossing. ICFP 2026.
