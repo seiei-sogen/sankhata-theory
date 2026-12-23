@@ -39,7 +39,7 @@ open import Cubical.Data.Maybe using (nothing; just-inj)
 open import Cubical.Data.Sigma using (Σ-syntax; _×_; _,_; fst; snd)
 open import Cubical.Data.Sum using (inl; inr)
 open import Cubical.Data.Unit using (Unit; tt)
-open import SankhataTheory.Syntax using (Ty; u64; word64; fromℕ)
+open import SankhataTheory.Syntax using (u64; word64; fromℕ)
 open import SankhataTheory.Pure using (⟦_⟧)
 open import SankhataTheory.Heap
 open import SankhataTheory.HProp
