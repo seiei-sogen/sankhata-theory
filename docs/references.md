@@ -23,6 +23,7 @@
 | Astrauskas ほか (2019) | 本文を読めていない。Grannan ほか (2025) の 5 節の説明と、Prusti の利用者向けの説明のページだけを読んだ。借り直しを、分離含意を証明することで扱う。ライフタイムが二つ以上ある署名を扱うかどうかと、扱うなら分離含意が入れ子になるかどうかは、分からない。Grannan ほか (2025) の 5 節は、当時の Prusti について、こう書く。"At time of writing, Prusti did not support re-borrowing in loops, re-borrows concerning nested lifetimes in types, or function calls using multiple lifetimes." | 問い 2 |
 | Jung ほか (2018a) の本文と付録、Jung (2020) | 本文を読めていない。Coq の証明コードの、第三者による写しで、補題の文だけを読んだ。包含の関係のあるライフタイムを、長いほうから先に終えられない、という否定の形の文があるかどうかは、分からない。 | 問い 2 |
 | Xiao (2024) | 本文を開けていない。置いてあるサイト (ETH Zurich と、指導者の Dardinier のサイト) に、作業に使う環境からつながらない。検索の結果の要約だけを見た。分離含意を、渡す断片がいくつもある形に広げた結合子 (hyperwand) を扱い、それを別々の分離含意に分ける性質 (wand separation) を述べると見られる。どちらの順でも順に使える二つの分離含意が、精密さと余地のもとで別々に分かれる、という文 (`both-apart`) と重なるかどうかは、分からない。 | 問い 2 |
+| Astrauskas ほか (2022)、Gäher ほか (2024)、Ogawa ほか (2025)、Denis ほか (2022) | 本文を開けていない。置いてあるサイトに、作業に使う環境からつながらないか、arXiv の版が見つからなかった。Rust の検証器の論文である。二つのライフタイムを持つ関数の仕様で、結果の参照が返す値を、引数の参照へ戻す部分を、ライフタイムごとに別々の資源として与えるかどうかは、確かめていない。 | 問い 2 |
 | O'Hearn ほか (2004)、Gotsman ほか (2011) | 本文を開けていない。精密な述語と、連言の規則を扱う。二つの分離含意を別々に分ける文があるかどうかは、分からない。 | 問い 2 |
 | Reynolds (2002)、Reynolds の講義ノート | 本文を開けていない。置いてあるサイトに、作業に使う環境からつながらない。strictly exact と domain-exact という呼び名は、ここから来ていると、ほかの資料 (x86proved の `SPred.v` のコメント、Batz ほか 2019) が書いている。strictly exact な述語と分離含意についての命題があるらしいが、検索の結果の要約で見ただけである。 | 問い 2 |
 | Dang ほか (2011)、Matheja (2020)、Schwerhoff & Summers (2015)、Hobor & Villard (2013)、Bannister ほか (2018) の本文 | 本文を開けていない。Dang ほか (2011) は、分離論理を代数で扱う。Matheja (2020) は、Fesefeldt ほか (2022) が、分離含意の法則の出どころとして引く。Schwerhoff & Summers (2015) は、分離含意のフットプリントを扱うと、検索の結果の要約にある。Bannister ほか (2018) は、証明のコード (l4v) だけを読んだ。分離含意のフレームの規則の逆向きを、条件を付けて言う文があるかどうかは、分からない。 | 問い 2 |
@@ -57,6 +58,7 @@ arXiv にない 1990 年代から 2000 年代の文献は、ほかにも読め�
 | CFML、VST、Iris の証明のコード。補題の文だけ (CFML の `lib/coq/LibSepFunctor.v`、VST の `msl/wand_frame.v` と `msl/log_normalize.v`、Iris の `iris/bi/derived_laws.v` の第三者による写し。2026-12-23 に取得) | 分離含意のフレームの規則がある。CFML の `hstar_hwand` は、`(H1 \-* H2) \* H3 ==> H1 \-* (H2 \* H3)` である。VST の `wand_frame`、Iris の `wand_frame_l` も、同じ形である。分離含意をつなぐ規則 (Iris の `wand_trans`、VST の `wand_frame_ver`) もある。逆向き (順に使える断片が、別々に分かれる) の補題は、読んだファイルにはなかった。 | 別々の二つの分離含意が、どちらの順にも順に使えること (`apart-both`) と、順に使える断片が櫛の形でも使えること (`seq-comb`) は、既知とした。 |
 | Dardinier ほか (2022) の 2.4 節、3.1 節、4 節、7 節 | 分離含意 `A −∗ B` を成り立たせる断片を、その分離含意のフットプリントと呼ぶ。フットプリントは、一つに決まらない。"In general, there may be multiple valid footprints for a magic wand A−∗B." (2.4 節) 二つの分離含意を一つの断片から分けて取り出す規則は、読んだ節にはなかった。 | 片方の順に使える断片が別々に使える条件を調べる前に、読んだ。フットプリントが一つに決まる条件を言う定理は、読んだ節にはなかった。 |
 | VST の `msl/predicates_sl_simple.v`、AFP の `Separation_Algebra.thy` (Klein & Kolanski 2012)、seL4 の l4v の `Extended_Separation_Algebra.thy`、x86proved の `SPred.v` の写し。補題と定義の文だけ (2026-12-23 に取得) | 述語を満たす断片が、あっても一つであることに、名前がある。AFP と l4v では `strictly_exact` で、述語を満たす二つの断片は等しい、という定義である (`Separation_Algebra.thy` の「Strictly exact assertions」の節)。VST の `superprecise` は、比べられる二つの断片に限った定義である。VST の `ewand_sepcon2` は、存在の側の分離含意 `ewand` について、`superprecise` な述語を、仮定つきで外に出す ("ewand P (Q * R) |-- ewand P Q * R")。全称の側の分離含意について、フレームの規則の逆向きを言う補題は、読んだファイルにはなかった。 | 片方の順に使える断片が別々に使える条件 (`one-apart-no-common`) の、いちばん近い補題として書いた。「満たす断片が、あっても一つである」は、strictly exact に当たる。 |
+| AFP の `Separation_Algebra.thy` (上の行と同じ写し)。Jung ほか (2018a) の Coq の証明コードの `lifetime_sig.v` の、第三者による写し。Ayoun ほか (2025) の拡張版 (arXiv:2403.15122v3) の本文の一部。補題の文と、語の当たった行だけ | strictly exact な述語は、分離積で保たれる (`strictly_exact_sep_conj`)。strictly exact な述語 `Q` を含む断片が `P` を満たすなら、その断片は、`Q` を満たす部分と、`Q` を渡すと `P` を返す分離含意を満たす部分に分かれる (`strictly_exact_conj_impl`)。RustBelt のライフタイム論理の、借用を作る規則 `bor_create` は、借用と、ライフタイムの終わりに中身を返す更新を、借用ごとに一つずつ作る。中身の述語に、条件はない。Ayoun ほか (2025) は、検証器の仕様に書けるライフタイムが、一つまでであると断っている ("Gillian-Rust can reason about at most one lifetime in specifications")。 | ライフタイムの終わりに返す述語を満たす断片が、あっても一つであること (`owed-exact`) の土台として書いた。後方関数が分かれる関数の実行が、別々の二つの分離含意を残すこと (`split-either-copy`) と同じ文は、これらには、見つからなかった。 |
 | Batz ほか (2019) の 3 節と 4 節の一部、Fesefeldt ほか (2022) の付録の補題 A.3 から A.5 | Batz ほか (2019) は、最弱事前条件のフレームの規則の逆が成り立たないことを、反例で示す。"Hence, there is no converse version of the frame rule for a conservative extension of SL." (4 節) 反例は、分離含意に渡す領域を、フレームの側が要る形である。満たす断片の占める番地が一つに決まる述語を、domain-exact と呼ぶ (3 節。Reynolds 2002 にならった呼び名だと書いてある)。Fesefeldt ほか (2022) の補題 A.3 の式 (24) は、分離含意のフレームの規則で、逆向きはない。 | 渡せる断片が一つだけのときの反例 (`one-apart-no-clash-fails`) は、Batz ほか (2019) の反例と同じ形だと読める。ただし、言っている文は違う。 |
 | Prusti の実装 (`prusti-encoder/src/encoders/impure/fn_wand.rs`。viperproject/prusti-dev の master ブランチを 2026-12-23 に取得)。Grannan ほか (2025) の 5 節 | 実装のコメントは、分離含意は、その行き先がすべて終わってから、もとを返す、と書く。結果の中の借用が、別々に終わるのに、共通の引数に依る関数は、扱わないと断る。論文ではない。 | このリポジトリの `After` (入れ子の分離含意) は、その形の関数 (`halves`) を、短いほうから終える順で扱う。別々の分離含意で足りるのは、両方の順の仕様が成り立つときである (`both-runs`)。 |
 | Riley (2018) 2.1 節 | optic の構成は、厳密な対称モノイダル圏に、余単位の射を自由に足す。厳密でない場合は、今後の課題とされている。 | 「借用は何の普遍性か」の、純粋な側の答えの一つである。 |
@@ -79,6 +81,7 @@ arXiv にない 1990 年代から 2000 年代の文献は、ほかにも読め�
 - Adámek, Milius, Moss. On Well-Founded and Recursive Coalgebras. FoSSaCS 2020.
 - Ahmed, Fluet, Morrisett. L³: A Linear Language with Locations. Fundamenta Informaticae, 2007.
 - Astrauskas, Müller, Poli, Summers. Leveraging Rust Types for Modular Specification and Verification. OOPSLA 2019.
+- Astrauskas, Bílý, Fiala, Grannan, Matheja, Müller, Poli, Summers. The Prusti Project: Formal Verification for Rust. NFM 2022 (題と年は、検索の結果による。本文は開けていない)。
 - Atkey. Amortised Resource Analysis with Separation Logic. LMCS 2011.
 - Atkey. Polynomial Time and Dependent Types. POPL 2024.
 - Atkey. Syntax and Semantics of Quantitative Type Theory. LICS 2018.
@@ -104,6 +107,7 @@ arXiv にない 1990 年代から 2000 年代の文献は、ほかにも読め�
 - Dal Lago, Hofmann. Quantitative Models and Implicit Complexity. FSTTCS 2005.
 - Dang, Höfner, Möller. Algebraic Separation Logic. Journal of Logic and Algebraic Programming, 2011 (題と年は、検索の結果による。本文は開けていない)。
 - Dardinier, Parthasarathy, Weeks, Müller, Summers. Sound Automation of Magic Wands. CAV 2022. arXiv:2205.11325.
+- Denis, Jourdan, Marché. Creusot: A Foundry for the Deductive Verification of Rust Programs. ICFEM 2022 (題と年は、検索の結果による。本文は開けていない)。
 - DeYoung, Pfenning. Data Layout from a Type-Theoretic Perspective. MFPS 2022. arXiv:2212.06321.
 - Diehl, Firsov, Stump. Generic Zero-Cost Reuse for Dependent Types. ICFP 2018.
 - Dongol, Hayes, Struth. Convolution, Separation and Concurrency. arXiv:1410.4235, 2014.
@@ -115,6 +119,7 @@ arXiv にない 1990 年代から 2000 年代の文献は、ほかにも読め�
 - Fu, Xi. A Two-Level Linear Dependent Type Theory. arXiv:2309.08673, 2023.
 - Gadouleau, Riis. Memoryless Computation: New Results, Constructions, and Extensions. arXiv:1111.6026, 2011.
 - Gadouleau. Robert's Theorem and Graphs on Complete Lattices. arXiv:2309.11363, 2023.
+- Gäher, Sammler, Jung, Krebbers, Dreyer. RefinedRust: A Type System for High-Assurance Verification of Rust Programs. PLDI 2024 (題と年は、検索の結果による。本文は開けていない)。
 - Glover, Hoffmann. LFPL: Revisited and Mechanized. LICS 2026.
 - Gotsman, Berdine, Cook. Precision and the Conjunction Rule in Concurrent Separation Logic. MFPS 2011.
 - Grannan, Bílý, Fiala, Geer, de Medeiros, Müller, Summers. Place Capability Graphs: A General-Purpose Model of Rust’s Ownership and Borrowing Guarantees. OOPSLA 2025.
@@ -170,6 +175,7 @@ arXiv にない 1990 年代から 2000 年代の文献は、ほかにも読め�
 - O'Hearn, Yang, Reynolds. Separation and Information Hiding. POPL 2004.
 - O'Connor ほか. COGENT: Certified Compilation for a Functional Systems Language. arXiv:1601.05520, 2016.
 - O'Connor ほか. Cogent: Uniqueness Types and Certifying Compilation. JFP 2021.
+- Ogawa, Sekiyama, Unno. Thrust: A Prophecy-Based Refinement Type System for Rust. PLDI 2025 (題と年は、検索の結果による。本文は開けていない)。
 - Pak, Willie, Mathur, Muehlboeck, Potanin. Partial Borrows in Rust. arXiv:2611.20576, 2026.
 - Pédrot, Tabareau. The Fire Triangle: How to Mix Substitution, Dependent Elimination, and Effects. POPL 2020.
 - Peters, Jacobs, Kalinichenko, Stevenson, Smith, Dreyer, Eisenberg. Mode Crossing. ICFP 2026.
