@@ -28,6 +28,7 @@ import SankhataTheory.TwoLifetimes
 import SankhataTheory.BothOrders
 import SankhataTheory.LifetimeOrder
 import SankhataTheory.OneOrder
+import SankhataTheory.SplitCopy
 import SankhataTheory.Coherence
 import SankhataTheory.Examples
 import SankhataTheory.Renaming

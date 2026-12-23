@@ -5,22 +5,42 @@
 -- 使う道具は、言語によらない補題 `OneOrder.one-apart-no-common` である。
 --
 -- 予想は、型を返す定義として書き、そのあとで証明する。
--- いまあるのは、予想の型だけである。
+--
+-- `CopyRefs σ` は、型 `σ` の中の参照の指す先の型が、どれも領域を持たないことをいう。
+-- 参照でない成分 (`val`) の型と、`box` の指す先は、領域を持ってよい。
+--
+-- 示したこと。
+--
+-- - `owed-exact`。`CopyRefs σ` なら、ライフタイムの終わりに返す述語 (`Owed`) を満たす断片は、あっても一つである。
+--
+-- 示していないこと。
+-- 予想 2、3、4 は、まだ証明していない。
 open import SankhataTheory.Allocator
 
 module SankhataTheory.SplitCopy (L : Allocator) where
 
 open import Cubical.Foundations.Prelude
+open import Cubical.Data.Empty as ⊥ using (⊥)
+open import Cubical.Data.List using ([])
+open import Cubical.Data.Maybe using (Maybe; nothing; just; just-inj; ¬just≡nothing; ¬nothing≡just)
+open import Cubical.Data.Nat using (znots; discreteℕ)
 open import Cubical.Data.Sigma using (Σ-syntax; _×_; _,_; fst; snd)
+open import Cubical.Data.Sum using (_⊎_; inl; inr)
 open import Cubical.Data.Unit using (Unit; tt)
-open import SankhataTheory.Syntax using (Ty; Copy)
+open import Cubical.Relation.Nullary using (¬_; Dec; yes; no)
+open import SankhataTheory.Syntax using (Ty; u64; prod; sum; own; Copy; Word64; toℕ; fromℕ)
+open import SankhataTheory.Pure using (⟦_⟧)
 open import SankhataTheory.Heap
 open import SankhataTheory.HProp
 open import SankhataTheory.Value
+open import SankhataTheory.Rep using (R; u64; prod; inl; inr; own; R-copy)
 open import SankhataTheory.Triple L
-open import SankhataTheory.OneOrder using (Exact)
+open import SankhataTheory.Borrow L using (At; hole-root)
+open import SankhataTheory.Reference L using (Around; Points)
+open import SankhataTheory.BothOrders using (unemp)
+open import SankhataTheory.OneOrder using (Exact; NoCommon; one-apart-no-common)
 open import SankhataTheory.TwoLifetimes L
-open import SankhataTheory.LifetimeOrder L using (ShortFirst; Either)
+open import SankhataTheory.LifetimeOrder L using (ShortFirst; Either; rep-room)
 
 -- 型の中の参照の指す先の型が、どれも、領域を持たない (`Copy`)。
 CopyRefs : RTy → Type
@@ -57,3 +77,35 @@ SplitEitherCopy = ∀ {σ τ} → CopyRefs σ → CopyRefs τ →
   ((q : owes τ (⟦ f ⟧ᶠ x .fst) short) → ⟦ f ⟧ᶠ x .snd q ≡ (k short q , k long)) →
   (g : Where σ x) (w : Val) →
   CountedTriple (cost f x) (Rep σ x g w) (exec f w) (AfterAny σ τ x g (⟦ f ⟧ᶠ x .fst , k))
+
+-- ここから、予想 1 と 2 の証明。
+
+private
+  inlᵛ inrᵛ : Val → Val
+  inlᵛ = inl
+  inrᵛ = inr
+
+-- `Copy` の型の値を表す機械の値は、一つに決まる。
+R-fun : ∀ {a v w w'} {h₁ h₂ : Heap Val} → Copy a → R a v w h₁ → R a v w' h₂ → w ≡ w'
+R-fun _ (u64 _) (u64 _) = refl
+R-fun (c₁ , c₂) (prod (sep _ r₁ r₂)) (prod (sep _ r₁' r₂')) = cong₂ pair (R-fun c₁ r₁ r₁') (R-fun c₂ r₂ r₂')
+R-fun (c , _) (inl r) (inl r') = cong inlᵛ (R-fun c r r')
+R-fun (_ , c) (inr r) (inr r') = cong inrᵛ (R-fun c r r')
+
+-- 指す先の型が領域を持たなければ、場所の表現を満たす断片は、あっても一つである。
+points-exact : ∀ {a} → Copy a → (l : Place) (C : Around l) (q : ⟦ a ⟧) → Exact (Points l C a q)
+points-exact c (p , o) (C , hC) q (w , sep d pts r) (w' , sep d' pts r') =
+  cong₂ (λ u k → single p (C u) ∪ k) (R-fun c r r') (unemp (R-copy c r) ∙ sym (unemp (R-copy c r')))
+
+-- 予想 1 の証明。
+owed-exact : OwedExact
+owed-exact {val _} _ x g ℓ q ε ε = refl
+owed-exact {ref short a} c x (l , C) short q o o' = points-exact c l C q o o'
+owed-exact {ref long a} c x (l , C) long q o o' = points-exact c l C q o o'
+owed-exact {ref short a} c x (l , C) long q ε ε = refl
+owed-exact {ref long a} c x (l , C) short q ε ε = refl
+owed-exact {σ ⊗ τ} (c , c') (x , y) (g , g') ℓ (q , q') (sep d o₁ o₂) (sep d' o₁' o₂') =
+  cong₂ _∪_ (owed-exact {σ} c x g ℓ q o₁ o₁') (owed-exact {τ} c' y g' ℓ q' o₂ o₂')
+owed-exact {σ ⊕ τ} (c , _) (inl x) g ℓ q o o' = owed-exact {σ} c x g ℓ q o o'
+owed-exact {σ ⊕ τ} (_ , c) (inr y) g ℓ q o o' = owed-exact {τ} c y g ℓ q o o'
+owed-exact {box σ} c x g ℓ q o o' = owed-exact {σ} c x g ℓ q o o'
