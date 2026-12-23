@@ -16,7 +16,9 @@ module SankhataTheory.OneOrder where
 open import Cubical.Foundations.Prelude
 open import Cubical.Data.Empty using (⊥)
 open import Cubical.Data.Maybe using (just)
-open import Cubical.Data.Sigma using (_×_)
+open import Cubical.Data.Sigma using (Σ-syntax; _×_)
+open import Cubical.Data.Unit using (Unit)
+open import Cubical.Relation.Nullary using (¬_)
 open import SankhataTheory.Heap
 open import SankhataTheory.HProp
 open import SankhataTheory.BothOrders using (Precise)
@@ -86,3 +88,28 @@ OneApartNoSecond = {A X Y : Type} (P Q : X → HProp A) (R S : Y → HProp A) (h
   P i₀ p₀ → P i₁ p₁ → Clash p₀ p₁ → ((i : X) (p : Heap A) → P i p → Disjoint h p) →
   Exact (S j₀) →
   SeqAll P Q R S h → ApartAll P Q R S h
+
+-- 族 `P` を満たす断片のすべてに、同じ中身で入っている番地は、ない。
+NoCommon : (P : X → HProp A) → Type
+NoCommon {X = X} {A = A} P =
+  (a : Addr) (w : A) → ((i : X) (p : Heap A) → P i p → p a ≡ just w) → ⊥
+
+-- 予想 6。予想 1 の「中身の違う二つの断片がある」を、弱める。
+-- 一段目に渡せる断片が一つあり、渡せる断片のすべてに同じ中身で入っている番地がなければよい、とする。
+OneApartNoCommon : Type₁
+OneApartNoCommon = {A X Y : Type} (P Q : X → HProp A) (R S : Y → HProp A) (h : Heap A)
+  (i₀ : X) (p₀ : Heap A) (j₀ : Y) (r₀ : Heap A) →
+  P i₀ p₀ → NoCommon P → Clear P h r₀ →
+  R j₀ r₀ → Disjoint h r₀ → Exact (S j₀) →
+  SeqAll P Q R S h → ApartAll P Q R S h
+
+-- 予想 7。予想 6 の `NoCommon` は、族 `P` についての条件としては、これより弱められない。
+-- 渡せる断片のすべてに、同じ中身 `w` で入っている番地 `a` があれば、返す述語 `Q` と `S` をうまく選ぶと、
+-- 空の断片が、片方の順に使えるのに、別々には使えない。
+-- 二段目に渡す述語は、空の断片だけで成り立つ `emp` で、`S` は、ただ一つの断片でしか成り立たない。
+CommonFails : Type₁
+CommonFails = {A X : Type} (P : X → HProp A) (a : Addr) (w : A) →
+  ((i : X) (p : Heap A) → P i p → p a ≡ just w) →
+  Σ[ Q ∈ (X → HProp A) ] Σ[ S ∈ HProp A ]
+    Exact S × Clear P ∅ ∅ × SeqAll P Q (λ (_ : Unit) → emp) (λ _ → S) ∅ ×
+    (¬ ApartAll P Q (λ (_ : Unit) → emp) (λ _ → S) ∅)
