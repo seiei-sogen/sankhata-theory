@@ -10,10 +10,11 @@
 -- `owed-exact-at`。型の中の、ライフタイムが `ℓ` の参照の指す先の型が、どれも領域を持たなければ、
 -- `ℓ` の終わりに返す述語を満たす断片は、あっても一つである。
 -- `split-rest-at`。引数の型の `long` の参照と、結果の型の `short` の参照の、指す先の型が、どれも領域を持たないとする。
--- 結果の表現の断片と交わらない残りの断片が、`short` を先に終える順の述語 (`ShortFirst`) を、
--- ライフタイムごとの関数 `k` に分かれた後方関数の組について満たすなら、残りは、どちらの順でも終えられる述語 (`Either`) を満たす。
+-- 結果の表現の断片と交わらない残りの断片が、入れ子の分離含意 (`ShortFirst`。`short` の終わりの分離含意を使うと、
+-- `long` の終わりの分離含意が残る形) を、
+-- ライフタイムごとの関数 `k` に分かれた後方関数の組について満たすなら、残りは、別々の二つの分離含意の分離積 (`Either`) を満たす。
 -- `split-either-at`。同じ型の条件のもとで、関数 `f` と引数 `x` について、純粋な意味の後方関数の組が `k` に分かれるなら、
--- `f` の実行は、どちらの順でも終えられる仕様 (`AfterAny`) を満たす。
+-- `f` の実行は、結果の表現と、別々の二つの分離含意を残す仕様 (`AfterAny`) を満たす。
 --
 -- 証明は、`SplitCopy` の証明の、`CopyRefs` を `CopyRefsAt` に取り替えたものである。
 -- 参照一つについての補題 (`points-exact`、`points-apart`、`points-no-common`) は、`SplitCopy` のものを、そのまま使う。
@@ -186,7 +187,7 @@ module ExampleAt (x : ⟦ u64 ⟧) (y : ⟦ own u64 ⟧) (z : ⟦ u64 ⟧)
   f₀ = ended {a = u64} {σ = ref short (own u64) ⊗ ref short u64} ⨾
     prim (end {ℓ = short} {a = own u64} {σ = ref short u64})
 
-  -- `split-either-at` を当てる。`f₀` の実行は、どちらの順でも終えられる仕様を満たす。
+  -- `split-either-at` を当てる。`f₀` の実行は、結果の表現と、別々の二つの分離含意を残す仕様 (`AfterAny`) を満たす。
   -- この仕様が、前からある定理 (`plain-runs`、`ended-any`) から出るかどうかは、確かめていない。
   either : CountedTriple 0 (Rep σ₀ (x , y , z) g w) (exec f₀ w)
     (AfterAny σ₀ (ref short u64) (x , y , z) g (z , λ ℓ q → keep long ℓ x , keep short ℓ y , q))
