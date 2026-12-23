@@ -15,14 +15,16 @@
 -- 渡せる断片のすべてに、同じ中身で入っている番地は、ない (`NoCommon`)。
 -- 渡せる断片は、どれも、`h` とも `r₀` とも交わらない (`Clear`)。
 -- `r₀` は、二段目に渡せる断片で、`h` と交わらない。
--- 二段目が返す述語の一つ `S j₀` は、ただ一つの断片でしか成り立たない (`Exact`)。
--- `one-apart` は、その特別な場合で、渡せる断片のうちの二つが、どの番地でも中身が違うとする (`Clash`)。
+-- 二段目が返す述語の一つ `S j₀` を満たす断片は、あっても一つである (`Exact`)。
+-- `one-apart` は、その特別な場合で、渡せる断片 `p₀` と `p₁` が、同じ番地に同じ中身を持たないとする (`Clash`)。
 --
--- `common-fails` は、`NoCommon` が、族 `P` についての条件としては、これより弱められないことを言う。
+-- `common-fails` は、逆の場合を言う。
 -- 渡せる断片のすべてに、同じ中身で入っている番地があれば、返す述語 `Q` と `S` をうまく選ぶと、
 -- 空の断片が、片方の順に使えるのに、別々には使えない。
+-- これと `one-apart-no-common` から、渡せる断片が一つある族では、`NoCommon` が、族 `P` についての条件としては、
+-- これより弱められないことが出る。これは手の議論で、定理にはしていない。
 --
--- 名前が `-fails` で終わる四つの定理は、`one-apart` から仮定を一つ外すか弱めた文の、反例である。
+-- 名前が `one-apart-` で始まり `-fails` で終わる四つの定理は、`one-apart` から仮定を外すか弱めた文の、反例である。
 -- 予想の型は、偽だと分かったものも、消さずに残してある。
 module SankhataTheory.OneOrder where
 
@@ -50,11 +52,11 @@ SeqAll P Q R S = all λ i → P i −∗ (Q i ∗ all λ j → R j −∗ S j)
 ApartAll : (P Q : X → HProp A) (R S : Y → HProp A) → HProp A
 ApartAll P Q R S = (all λ i → P i −∗ Q i) ∗ (all λ j → R j −∗ S j)
 
--- 述語は、ただ一つの断片でしか成り立たない。
+-- 述語を満たす断片は、あっても一つである。
 Exact : HProp A → Type
 Exact {A = A} S = {h₁ h₂ : Heap A} → S h₁ → S h₂ → h₁ ≡ h₂
 
--- 二つの断片は、どの番地でも、中身が同じにならない。
+-- 二つの断片が、同じ番地に同じ中身を持つことはない。番地の重ならない二つの断片も、これを満たす。
 Clash : Heap A → Heap A → Type
 Clash {A = A} p p' = (a : Addr) (w : A) → p a ≡ just w → p' a ≡ just w → ⊥
 
@@ -63,8 +65,8 @@ Clear : (P : X → HProp A) (h r : Heap A) → Type
 Clear {X = X} {A = A} P h r = (i : X) (p : Heap A) → P i p → Disjoint h p × Disjoint p r
 
 -- 予想 1。片方の順に使える断片は、次の仮定のもとで、別々に使える。
--- 一段目に渡せる断片は、どれも、`h` とも `r₀` とも交わらない。そのうちの二つ `p₀`、`p₁` は、どの番地でも中身が違う。
--- 二段目に渡せる断片 `r₀` が一つあり、`h` と交わらない。二段目が返す述語の一つ `S j₀` は、ただ一つの断片でしか成り立たない。
+-- 一段目に渡せる断片は、どれも、`h` とも `r₀` とも交わらない。渡せる断片 `p₀`、`p₁` は、同じ番地に同じ中身を持たない。
+-- 二段目に渡せる断片 `r₀` が一つあり、`h` と交わらない。二段目が返す述語の一つ `S j₀` を満たす断片は、あっても一つである。
 OneApart : Type₁
 OneApart = {A X Y : Type} (P Q : X → HProp A) (R S : Y → HProp A) (h : Heap A)
   (i₀ i₁ : X) (p₀ p₁ : Heap A) (j₀ : Y) (r₀ : Heap A) →
@@ -72,7 +74,7 @@ OneApart = {A X Y : Type} (P Q : X → HProp A) (R S : Y → HProp A) (h : Heap 
   R j₀ r₀ → Disjoint h r₀ → Exact (S j₀) →
   SeqAll P Q R S h → ApartAll P Q R S h
 
--- 予想 2。予想 1 から、中身の違う二つの断片があることを外す。一段目に渡せる断片は、一つあればよいとする。
+-- 予想 2。予想 1 から、`p₁` と `Clash` の仮定を外す。一段目に渡せる断片は、一つあればよいとする。
 OneApartNoClash : Type₁
 OneApartNoClash = {A X Y : Type} (P Q : X → HProp A) (R S : Y → HProp A) (h : Heap A)
   (i₀ : X) (p₀ : Heap A) (j₀ : Y) (r₀ : Heap A) →
@@ -89,7 +91,7 @@ OneApartTwoClear = {A X Y : Type} (P Q : X → HProp A) (R S : Y → HProp A) (h
   R j₀ r₀ → Disjoint h r₀ → Exact (S j₀) →
   SeqAll P Q R S h → ApartAll P Q R S h
 
--- 予想 4。予想 1 で、`S j₀` が、ただ一つの断片でしか成り立たないことを、精密であることに弱める。
+-- 予想 4。予想 1 で、`S j₀` を満たす断片が、あっても一つであることを、精密であることに弱める。
 OneApartPrecise : Type₁
 OneApartPrecise = {A X Y : Type} (P Q : X → HProp A) (R S : Y → HProp A) (h : Heap A)
   (i₀ i₁ : X) (p₀ p₁ : Heap A) (j₀ : Y) (r₀ : Heap A) →
@@ -97,7 +99,7 @@ OneApartPrecise = {A X Y : Type} (P Q : X → HProp A) (R S : Y → HProp A) (h 
   R j₀ r₀ → Disjoint h r₀ → Precise (S j₀) →
   SeqAll P Q R S h → ApartAll P Q R S h
 
--- 予想 5。予想 1 から、二段目に渡せる断片 `r₀` があることを外す。
+-- 予想 5。予想 1 から、二段目に渡せる断片 `r₀` と、`r₀` についての仮定を外す。渡せる断片が `h` と交わらないことは、残す。
 OneApartNoSecond : Type₁
 OneApartNoSecond = {A X Y : Type} (P Q : X → HProp A) (R S : Y → HProp A) (h : Heap A)
   (i₀ i₁ : X) (p₀ p₁ : Heap A) (j₀ : Y) →
@@ -110,7 +112,7 @@ NoCommon : (P : X → HProp A) → Type
 NoCommon {X = X} {A = A} P =
   (a : Addr) (w : A) → ((i : X) (p : Heap A) → P i p → p a ≡ just w) → ⊥
 
--- 予想 6。予想 1 の「中身の違う二つの断片がある」を、弱める。
+-- 予想 6。予想 1 の、`p₁` と `Clash` の仮定を、弱める。
 -- 一段目に渡せる断片が一つあり、渡せる断片のすべてに同じ中身で入っている番地がなければよい、とする。
 OneApartNoCommon : Type₁
 OneApartNoCommon = {A X Y : Type} (P Q : X → HProp A) (R S : Y → HProp A) (h : Heap A)
@@ -119,10 +121,11 @@ OneApartNoCommon = {A X Y : Type} (P Q : X → HProp A) (R S : Y → HProp A) (h
   R j₀ r₀ → Disjoint h r₀ → Exact (S j₀) →
   SeqAll P Q R S h → ApartAll P Q R S h
 
--- 予想 7。予想 6 の `NoCommon` は、族 `P` についての条件としては、これより弱められない。
+-- 予想 7。予想 6 の `NoCommon` が成り立たない場合である。
 -- 渡せる断片のすべてに、同じ中身 `w` で入っている番地 `a` があれば、返す述語 `Q` と `S` をうまく選ぶと、
 -- 空の断片が、片方の順に使えるのに、別々には使えない。
--- 二段目に渡す述語は、空の断片だけで成り立つ `emp` で、`S` は、ただ一つの断片でしか成り立たない。
+-- 二段目に渡す述語は、空の断片だけで成り立つ `emp` で、`S` を満たす断片は、あっても一つである。
+-- 渡せる断片が一つあることは、仮定していない。
 CommonFails : Type₁
 CommonFails = {A X : Type} (P : X → HProp A) (a : Addr) (w : A) →
   ((i : X) (p : Heap A) → P i p → p a ≡ just w) →
@@ -154,7 +157,7 @@ private
   diff-union h t s = funExt λ a → cut-join (h a) (t a) (s a)
 
 -- 予想 6 の証明。
--- どの断片を渡しても、残りは同じ断片 `t₀` になる。`S j₀` が、ただ一つの断片でしか成り立たないからである。
+-- どの断片を渡しても、残りは同じ断片 `t₀` になる。`S j₀` を満たす断片が、あっても一つだからである。
 -- `t₀` は、`h` の部分である。`h` にない番地が `t₀` にあれば、その番地は、渡せる断片のすべてに、同じ中身で入っている。
 -- `h` を、`h ∖ t₀` と `t₀` に分ける。
 one-apart-no-common : OneApartNoCommon
@@ -220,7 +223,7 @@ one-apart-no-common {A} {X} {Y} P Q R S h i₀ p₀ j₀ r₀ Pp₀ nc clear Rr 
             ∙ e ∙ cong (q ∪_) et)
     in subst (Q i) (sym eq) Qq
 
--- 予想 1 の証明。中身の違う二つの断片があれば、渡せる断片のすべてに同じ中身で入っている番地は、ない。
+-- 予想 1 の証明。同じ番地に同じ中身を持たない二つの断片があれば、渡せる断片のすべてに同じ中身で入っている番地は、ない。
 one-apart : OneApart
 one-apart P Q R S h i₀ i₁ p₀ p₁ j₀ r₀ Pp₀ Pp₁ clash =
   one-apart-no-common P Q R S h i₀ p₀ j₀ r₀ Pp₀
@@ -327,7 +330,7 @@ one-apart-two-clear-fails H = no-swallow {P = P} {Q = Q} 1 1 tt pts (λ x → x)
   seq (suc (suc i)) _ pts = sep-comm (sep (disjoint-empty-left _) keep pts)
 
 -- 予想 4 の反例。番地 0 の領域を、中身がどちらでも受け取り、持ち続け、二段目で、番地 1 の領域と一緒に返す。
--- `S` は精密だが、中身の違う二つの断片で成り立つ。
+-- `S` は精密だが、番地 0 の中身の違う二つの断片で成り立つ。
 one-apart-precise-fails : ¬ OneApartPrecise
 one-apart-precise-fails H = no-swallow {P = P} {Q = Q} true 0 true pts (λ x → x)
   (H P Q R S ∅ true false (single 0 true) (single 0 false) tt (single 1 true) pts pts clash clear
