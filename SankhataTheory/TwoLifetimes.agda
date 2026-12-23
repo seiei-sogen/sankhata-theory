@@ -975,14 +975,14 @@ private
   owes-discrete (_ ⊕ τ) (inr y) = owes-discrete τ y
   owes-discrete (box σ) x = owes-discrete σ x
 
-  -- 中身を変えずに返す。`decided` が要るのは、返す値の型に元があることだけで、どの元でもよい。
-  unchanged : (σ : RTy) (x : gives σ) (ℓ : Life) → owes σ x ℓ
-  unchanged (val _) _ _ = tt
-  unchanged (ref ℓ _) x ℓ' = keep ℓ ℓ' x
-  unchanged (σ ⊗ τ) (x , y) ℓ = unchanged σ x ℓ , unchanged τ y ℓ
-  unchanged (σ ⊕ _) (inl x) = unchanged σ x
-  unchanged (_ ⊕ τ) (inr y) = unchanged τ y
-  unchanged (box σ) x = unchanged σ x
+-- 中身を変えずに返す。`decided` が要るのは、返す値の型に元があることだけで、どの元でもよい。
+unchanged : (σ : RTy) (x : gives σ) (ℓ : Life) → owes σ x ℓ
+unchanged (val _) _ _ = tt
+unchanged (ref ℓ _) x ℓ' = keep ℓ ℓ' x
+unchanged (σ ⊗ τ) (x , y) ℓ = unchanged σ x ℓ , unchanged τ y ℓ
+unchanged (σ ⊕ _) (inl x) = unchanged σ x
+unchanged (_ ⊕ τ) (inr y) = unchanged τ y
+unchanged (box σ) x = unchanged σ x
 
 -- 関数のやりとりは、前向きの関数と後方関数の組と同じものである。
 callee-mor : CalleeMor

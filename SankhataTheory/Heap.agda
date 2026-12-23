@@ -36,6 +36,14 @@ orElse-comm (just _) nothing _ = refl
 orElse-comm (just _) (just _) (inl e) = ⊥.rec (¬just≡nothing e)
 orElse-comm (just _) (just _) (inr e) = ⊥.rec (¬just≡nothing e)
 
+-- 左が同じ合併は、右が左と重ならなければ、右どうしが等しい。
+orElse-cancel : (o : Maybe A) {x y : Maybe A} → (o ≡ nothing) ⊎ (x ≡ nothing) →
+  (o ≡ nothing) ⊎ (y ≡ nothing) → orElse o x ≡ orElse o y → x ≡ y
+orElse-cancel nothing _ _ e = e
+orElse-cancel (just _) (inr e₁) (inr e₂) _ = e₁ ∙ sym e₂
+orElse-cancel (just _) (inl e₁) _ _ = ⊥.rec (¬just≡nothing e₁)
+orElse-cancel (just _) (inr _) (inl e₂) _ = ⊥.rec (¬just≡nothing e₂)
+
 orElse≡nothing : (x y : Maybe A) → orElse x y ≡ nothing → (x ≡ nothing) × (y ≡ nothing)
 orElse≡nothing nothing _ e = refl , e
 orElse≡nothing (just _) _ e = ⊥.rec (¬just≡nothing e)
@@ -193,6 +201,14 @@ union-assoc h₁ h₂ h₃ = funExt λ a → orElse-assoc (h₁ a) (h₂ a) (h�
 union-comm : Disjoint h₁ h₂ → h₁ ∪ h₂ ≡ h₂ ∪ h₁
 union-comm {h₁ = h₁} {h₂} d = funExt λ a → orElse-comm (h₁ a) (h₂ a) (d a)
 
+-- 交わらない断片の合併は、打ち消せる。
+union-cancel : Disjoint h h₁ → Disjoint h h₂ → h ∪ h₁ ≡ h ∪ h₂ → h₁ ≡ h₂
+union-cancel {h = h} d₁ d₂ e = funExt λ a → orElse-cancel (h a) (d₁ a) (d₂ a) λ i → e i a
+
+union-cancel-right : Disjoint h₁ h → Disjoint h₂ h → h₁ ∪ h ≡ h₂ ∪ h → h₁ ≡ h₂
+union-cancel-right d₁ d₂ e =
+  union-cancel (disjoint-sym d₁) (disjoint-sym d₂) (sym (union-comm d₁) ∙ e ∙ union-comm d₂)
+
 -- 確保は、領域を一つだけ持つ断片との合併である。
 insert≡single-union : (h : Heap A) (a : Addr) (w : A) → insert h a w ≡ single a w ∪ h
 insert≡single-union h a w = funExt go
@@ -251,6 +267,26 @@ fresh-lt {n = n} {a = a} F e with splitℕ-< a n
 
 subset-refl : (h : Heap A) → h ⊆ h
 subset-refl _ _ _ e = e
+
+subset-trans : h₁ ⊆ h₂ → h₂ ⊆ H → h₁ ⊆ H
+subset-trans s₁ s₂ a w e = s₂ a w (s₁ a w e)
+
+-- 空の断片は、どの断片の部分でもある。
+empty-subset : (h : Heap A) → ∅ ⊆ h
+empty-subset _ _ _ e = ⊥.rec (¬nothing≡just e)
+
+-- 交わらない断片の部分は、交わらない。
+disjoint-subset : h₁ ⊆ h₂ → Disjoint h₂ f → Disjoint h₁ f
+disjoint-subset {h₁ = h₁} {h₂ = h₂} {f = f} s d a = go (h₁ a) refl (d a)
+  where
+  go : (m : Maybe _) → h₁ a ≡ m → (h₂ a ≡ nothing) ⊎ (f a ≡ nothing) →
+    (h₁ a ≡ nothing) ⊎ (f a ≡ nothing)
+  go nothing e _ = inl e
+  go (just w) e (inl n) = ⊥.rec (¬just≡nothing (sym (s a w e) ∙ n))
+  go (just _) _ (inr n) = inr n
+
+disjoint-subsets : h₁ ⊆ h₂ → f₁ ⊆ f₂ → Disjoint h₂ f₂ → Disjoint h₁ f₁
+disjoint-subsets s s' d = disjoint-subset s (disjoint-sym (disjoint-subset s' (disjoint-sym d)))
 
 subset-union-left : (h₁ h₂ : Heap A) → h₁ ⊆ h₁ ∪ h₂
 subset-union-left h₁ h₂ a w e = cong (λ x → orElse x (h₂ a)) e
