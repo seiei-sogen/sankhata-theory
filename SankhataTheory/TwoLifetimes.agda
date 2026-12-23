@@ -441,6 +441,16 @@ PlainOnly = ∀ {σ τ} (f : Fn σ τ) →
       CountedTriple (cost f x) (Rep σ x g w) (exec f w) (AfterAny σ τ x g (⟦ f ⟧ᶠ x .fst , k)))) →
   Plain f
 
+-- 予想 6。予想 4 の、ちょうどの逆向き。
+-- 仮定は、予想 4 の結論そのものである。予想 5 の仮定に、後方関数の等式を足した。
+PlainExactly : Type
+PlainExactly = ∀ {σ τ} (f : Fn σ τ) →
+  ((x : gives σ) → Σ[ k ∈ Apart σ τ x (⟦ f ⟧ᶠ x .fst) ]
+    ((q : owes τ (⟦ f ⟧ᶠ x .fst) short) → ⟦ f ⟧ᶠ x .snd q ≡ (k short q , k long)) ×
+    ((g : Where σ x) (w : Val) →
+      CountedTriple (cost f x) (Rep σ x g w) (exec f w) (AfterAny σ τ x g (⟦ f ⟧ᶠ x .fst , k)))) →
+  Plain f
+
 private
   variable
     A A' A₀ A₁ A₂ E E' E₀ E₁ E₂ X X' B : Type

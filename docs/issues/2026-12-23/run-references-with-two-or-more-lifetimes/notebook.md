@@ -2,7 +2,7 @@
 
 - 対象: #8 (README のネクストアクション 1)
 - 始めた日: 2026-12-23
-- いまの段: 5
+- いまの段: 2 (予想 6 の行。予想 1 から 5 は、段 5)
 
 「いまの段」は、段を移るたびに書き換える。
 台帳の行ごとに段が違うときは、いちばん遅れている行の段を書く。
@@ -71,6 +71,7 @@ issue #8 が、最初にすることを、`Fn` を広げた言語を作ること
 | 3 | | やりとり `signature σ τ` のどの呼び出し側とも矛盾しない予言の関係は、前向きの関数と二つの後方関数の組 (`Mor σ τ` の元) のグラフである。純粋な意味だけの文で、機械は出てこない。`Callee (signature σ τ)` と `Mor σ τ` の同値 (`CalleeMor`) を一つ取って述べる。 | `TwoLifetimes.ConsistentMor` | 真。既知。`Signature.consistent-callee` の特別な場合と見ている。 | 定理 | このリポジトリの `Signature.consistent-callee` の特別な場合である。文献との重なりは、`Signature.consistent-callee` と同じである ([`docs/references.md`](../../../references.md) の「読んで分かったこと」の、Kissinger & Uijlen 2019 の行)。決定的な関数で、挿し込みが一回の場合は、Wilson (2026) の命題 4.2 にある (文献役が、定理の文を読んだ。証明は読んでいない)。 | `TwoLifetimes.consistent-mor`。標準の同値 `callee-mor` について示した。 |
 | 4 | | 割り当て器が何であっても、`lend` の外に `shorten` のない関数 `f` は、ライフタイムごとに別々の後方関数を持ち、実行は、二つのライフタイムをどちらの順で終えてもよい仕様 `AfterAny` を満たす。逆向きは、予想 5 に分けた。 | `TwoLifetimes.PlainRuns` | 真。 | 定理 | 見つからない。読んだ範囲は、「検証の記録」の文献役の行に書いた。包含の関係のない二つのライフタイムが、別々の後方関数を持つことは、Aeneas の設計である (Ho & Protzenko 2022 の 4.3.3 節。Ho の博士論文の 10.1.3 節は、"the two regions are completely independent" と書く)。定理ではない。どちらの順で終えてもよい、という分離論理の仕様は、見つからなかった。 | `TwoLifetimes.plain-runs`。 |
 | 5 | | 予想 4 の逆向き。どの入力についても実行が `AfterAny` を満たす関数は、`lend` の外に `shorten` を持たない。 | `TwoLifetimes.PlainOnly` | 偽。`first shorten ⨾ prim end` が反例になると見ている。 | 反例 | 見つからない。読んだ範囲は、「検証の記録」の文献役の行に書いた。Aeneas の実装のコメントは、順が効くかどうかは、関数の本体での借用の流れによるので、署名だけからは分からない、と書いている (`src/interp/Interp.ml`)。必要十分な条件を述べた文は、見つからなかった。 | `TwoLifetimes.plain-only-fails`。反例の関数は `ended`、その仕様は `ended-any` である。 |
+| 6 | | 予想 4 の、ちょうどの逆向き。どの入力についても、ライフタイムごとに別々の後方関数の組 `k` があって、`⟦ f ⟧ᶠ` の後方関数が `k` から作ったものに等しく、実行が `AfterAny` を満たすなら、`f` は `lend` の外に `shorten` を持たない。予想 5 の仮定に、後方関数の等式を足したものである。段 5 の読み返し役が、予想 5 の型は、予想 4 のちょうどの逆向きより強い文だと指摘したので、足した。 | `TwoLifetimes.PlainExactly` | 偽。予想 5 と同じ `ended` が反例になると見ている。 | | | |
 
 ## 検証の記録
 
