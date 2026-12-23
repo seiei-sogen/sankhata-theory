@@ -14,9 +14,18 @@
 -- - `owed-exact`。`CopyRefs σ` なら、ライフタイムの終わりに返す述語 (`Owed`) を満たす断片は、あっても一つである。
 -- - `owed-exact-any-fails`。`owed-exact` から `CopyRefs σ` を外した文は、成り立たない。
 --   指す先の型が `own u64` の参照では、指す先の領域の番地が違う二つの断片が、同じ値を返す述語を満たす。
+-- - `split-rest`。引数の型 `σ` と結果の型 `τ` が、どちらも `CopyRefs` を満たすとする。
+--   結果の表現の断片と交わらない残りの断片が、`short`、`long` の順に使え、その後方関数の組が、
+--   ライフタイムごとの関数 `k` に分かれた形をしているなら、残りは、`k` について、別々に使える。
+--
+-- `split-rest` は、`one-apart-no-common` に、表現の述語の三つの性質を代入して出す。
+-- 返す述語を満たす断片が、あっても一つであること (`owed-exact`)。
+-- 返す断片と交わらない断片は、返す値を取り替えた断片とも交わらないこと (`owed-apart`)。
+-- `short` の終わりに返す断片のすべてに、同じ中身で入っている番地が、ないこと (`owed-no-common`)。
+-- 三つ目は、`Copy` の型のどの値にも、表す機械の値の違う、もう一つの値があること (`other`) から出る。
 --
 -- 示していないこと。
--- 予想 3、4 は、まだ証明していない。
+-- 予想 4 は、まだ証明していない。
 open import SankhataTheory.Allocator
 
 module SankhataTheory.SplitCopy (L : Allocator) where
@@ -124,3 +133,126 @@ owed-exact-any-fails H =
   frag : (p : Addr) → Disjoint (single 0 (addr p)) (single p (int n) ∪ ∅) →
     At 0 (λ w → w) (own u64) n (single 0 (addr p) ∪ (single p (int n) ∪ ∅))
   frag p d = addr p , sep d pts (own (sep (disjoint-empty-right (single p (int n))) pts (u64 ε)))
+
+-- ここから、予想 3 の証明。
+
+private
+  unint : Val → Word64
+  unint (int n) = n
+  unint _ = fromℕ 0
+
+  unpair₁ : Val → Val
+  unpair₁ (pair w _) = w
+  unpair₁ w = w
+
+  uninj : Val → Val
+  uninj (inl w) = w
+  uninj (inr w) = w
+  uninj w = w
+
+  keep-left : {x y : Maybe Val} {w : Val} → orElse x y ≡ just w → y ≡ nothing → x ≡ just w
+  keep-left {x} {y} e en with orElse≡just x y e
+  ... | inl e₁ = e₁
+  ... | inr e₂ = ⊥.rec (¬nothing≡just (sym en ∙ e₂))
+
+  left-nothing : {x y : Maybe Val} {v : Val} → (x ≡ nothing) ⊎ (y ≡ nothing) → y ≡ just v → x ≡ nothing
+  left-nothing (inl e) _ = e
+  left-nothing (inr e) ej = ⊥.rec (¬just≡nothing (sym ej ∙ e))
+
+  single-at : {a b : Addr} {v w : Val} → Dec (a ≡ b) → single a v b ≡ just w → v ≡ w
+  single-at {a = a} {v = v} {w} (yes e) p =
+    just-inj v w (sym (single-same a v) ∙ subst (λ c → single a v c ≡ just w) (sym e) p)
+  single-at {v = v} (no ne) p = ⊥.rec (¬nothing≡just (sym (single-diff v ne) ∙ p))
+
+  around-inj : ∀ {o} {C : Val → Val} → Hole o C → {w w' : Val} → C w ≡ C w' → w ≡ w'
+  around-inj {o} hC {w} {w'} e =
+    cong fst (just-inj _ _ (sym (hC .filled w) ∙ cong (focusAt o) e ∙ hC .filled w'))
+
+-- `Copy` の型には、表す機械の値が違う、もう一つの値がある。
+other : ∀ {a v w} {h : Heap Val} → Copy a → R a v w h →
+  Σ[ v' ∈ ⟦ a ⟧ ] Σ[ w' ∈ Val ] R a v' w' ∅ × (¬ (w ≡ w'))
+other {v = n} _ (u64 _) with discreteℕ (toℕ n) 0
+... | yes e = fromℕ 1 , int (fromℕ 1) , u64 ε , λ p → znots (sym e ∙ cong (λ u → toℕ (unint u)) p)
+... | no ne = fromℕ 0 , int (fromℕ 0) , u64 ε , λ p → ne (cong (λ u → toℕ (unint u)) p)
+other {a = prod a b} {v = x , y} {w = pair w₁ w₂} (c₁ , c₂) (prod (sep _ r₁ r₂)) =
+  let (x' , w₁' , r₁' , ne) = other c₁ r₁
+  in (x' , y) , pair w₁' w₂ ,
+     prod (sep (disjoint-empty-left ∅) r₁' (subst (R b y w₂) (unemp (R-copy c₂ r₂)) r₂)) ,
+     λ p → ne (cong unpair₁ p)
+other {a = sum a b} (c , _) (inl r) =
+  let (x' , w' , r' , ne) = other c r in inl x' , inl w' , inl r' , λ p → ne (cong uninj p)
+other {a = sum a b} (_ , c) (inr r) =
+  let (y' , w' , r' , ne) = other c r in inr y' , inr w' , inr r' , λ p → ne (cong uninj p)
+
+-- 指す先の型が領域を持たなければ、場所の表現を満たす断片の占める番地は、最後の中身に依らない。
+points-apart : ∀ {a} → Copy a → (l : Place) (C : Around l) {q q' : ⟦ a ⟧} {p p' z : Heap Val} →
+  Points l C a q p → Points l C a q' p' → Disjoint p z → Disjoint p' z
+points-apart c (pa , o) (C , hC) {z = z} (w , sep d pts r) (w' , sep d' pts r') dz =
+  disjoint-union-left
+    (disjoint-single-left {h = z} {a = pa} {w = C w'}
+      (disjoint-single-left-inv {a = pa} {w = C w} {h = z}
+        (disjoint-union-left-inv {h₁ = single pa (C w)} dz .fst)))
+    (subst (λ u → Disjoint u z) (sym (unemp (R-copy c r'))) (disjoint-empty-left z))
+
+-- ライフタイムの終わりに返す断片も、同じである。
+owed-apart : ∀ {σ} → CopyRefs σ → (x : gives σ) (g : Where σ x) (ℓ : Life) (q q' : owes σ x ℓ)
+  {p p' z : Heap Val} → Owed σ x g ℓ q p → Owed σ x g ℓ q' p' → Disjoint p z → Disjoint p' z
+owed-apart {val _} _ x g ℓ q q' {z = z} ε ε _ = disjoint-empty-left z
+owed-apart {ref short a} c x (l , C) short q q' o o' dz = points-apart c l C o o' dz
+owed-apart {ref long a} c x (l , C) long q q' o o' dz = points-apart c l C o o' dz
+owed-apart {ref short a} c x (l , C) long q q' {z = z} ε ε _ = disjoint-empty-left z
+owed-apart {ref long a} c x (l , C) short q q' {z = z} ε ε _ = disjoint-empty-left z
+owed-apart {σ ⊗ τ} (c , c') (x , y) (g , g') ℓ (q₁ , q₂) (q₁' , q₂') (sep d o₁ o₂) (sep d' o₁' o₂') dz =
+  let (d₁ , d₂) = disjoint-union-left-inv dz
+  in disjoint-union-left (owed-apart {σ} c x g ℓ q₁ q₁' o₁ o₁' d₁) (owed-apart {τ} c' y g' ℓ q₂ q₂' o₂ o₂' d₂)
+owed-apart {σ ⊕ τ} (c , _) (inl x) g ℓ q q' o o' dz = owed-apart {σ} c x g ℓ q q' o o' dz
+owed-apart {σ ⊕ τ} (_ , c) (inr y) g ℓ q q' o o' dz = owed-apart {τ} c y g ℓ q q' o o' dz
+owed-apart {box σ} c x g ℓ q q' o o' dz = owed-apart {σ} c x g ℓ q q' o o' dz
+
+-- 場所の表現を満たす断片のすべてに、同じ中身で入っている番地は、ない。
+points-no-common : ∀ {a} → Copy a → (l : Place) (C : Around l) {q₀ : ⟦ a ⟧} {p₀ : Heap Val} →
+  Points l C a q₀ p₀ → NoCommon (λ q → Points l C a q)
+points-no-common c (pa , o) (C , hC) {q₀ = q₀} (w₀ , sep d pts r₀) ad w f =
+  let (v' , w' , r' , ne) = other c r₀
+      e₀ = keep-left (f q₀ _ (w₀ , sep d pts r₀)) (λ i → unemp (R-copy c r₀) i ad)
+      e₁ = keep-left (f v' _ (w' , sep (disjoint-empty-right (single pa (C w'))) pts r')) refl
+      dec = discreteℕ pa ad
+  in ne (around-inj hC (single-at dec e₀ ∙ sym (single-at dec e₁)))
+
+-- `short` の終わりに返す断片のすべてに、同じ中身で入っている番地は、ない。
+owed-no-common : ∀ {τ} → CopyRefs τ → (y : gives τ) (g' : Where τ y) (q₀ : owes τ y short)
+  {p₀ : Heap Val} → Owed τ y g' short q₀ p₀ → NoCommon (λ q → Owed τ y g' short q)
+owed-no-common {val _} _ y g' q₀ ε ad w f = ¬nothing≡just (f tt ∅ ε)
+owed-no-common {ref short a} c y (l , C) q₀ o ad w f = points-no-common c l C o ad w f
+owed-no-common {ref long a} c y (l , C) q₀ ε ad w f = ¬nothing≡just (f tt ∅ ε)
+owed-no-common {σ ⊗ τ} (c , c') (x , y) (g , g') (q₁ , q₂) (sep {h₁ = p₁} {h₂ = p₂} d o₁ o₂) ad w f =
+  go (p₂ ad) refl
+  where
+  go : (m : Maybe Val) → p₂ ad ≡ m → ⊥
+  go nothing e₂ = owed-no-common {σ} c x g q₁ o₁ ad w λ q p o →
+    keep-left (f (q , q₂) (p ∪ p₂) (sep (owed-apart {σ} c x g short q₁ q o₁ o d) o o₂)) e₂
+  go (just v) e₂ = owed-no-common {τ} c' y g' q₂ o₂ ad w λ q p o →
+    subst (λ m → orElse m (p ad) ≡ just w) (left-nothing (d ad) e₂)
+      (f (q₁ , q) (p₁ ∪ p)
+        (sep (disjoint-sym (owed-apart {τ} c' y g' short q₂ q o₂ o (disjoint-sym d))) o₁ o))
+owed-no-common {σ ⊕ τ} (c , _) (inl x) g q₀ o ad w f = owed-no-common {σ} c x g q₀ o ad w f
+owed-no-common {σ ⊕ τ} (_ , c) (inr y) g q₀ o ad w f = owed-no-common {τ} c y g q₀ o ad w f
+owed-no-common {box σ} c x g q₀ o ad w f = owed-no-common {σ} c x g q₀ o ad w f
+
+-- 予想 3 の証明。`OneOrder.one-apart-no-common` に、表現の述語を代入する。
+-- 渡せる断片と、二段目に渡す断片は、結果の表現の断片の中から、`rep-room` で取る。
+split-rest : SplitRest
+split-rest {σ} {τ} cσ cτ x g y g' k w' a h rep dah seq =
+  let (p₀ , r₀ , P₀ , R₀ , dpr , sp , sr) = rep-room τ y g' rep
+      q₀ = unchanged τ y short
+      j₀ = unchanged τ y long
+  in one-apart-no-common
+       (λ q → Owed τ y g' short q) (λ q → Owed σ x g short (k short q))
+       (λ q' → Owed τ y g' long q') (λ q' → Owed σ x g long (k long q'))
+       h q₀ p₀ j₀ r₀ P₀
+       (owed-no-common {τ} cτ y g' q₀ P₀)
+       (λ q p o → disjoint-sym (owed-apart {τ} cτ y g' short q₀ q P₀ o (disjoint-subset sp dah)) ,
+                  owed-apart {τ} cτ y g' short q₀ q P₀ o dpr)
+       R₀ (disjoint-sym (disjoint-subset sr dah))
+       (owed-exact {σ} cσ x g long (k long j₀))
+       seq
