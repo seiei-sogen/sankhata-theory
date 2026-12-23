@@ -31,14 +31,20 @@
 -- 実行は、別々の二つの分離含意を残す (`AfterAny`)。
 -- 別々の二つの分離含意は、どちらの順でも使える (`any-after`、`any-rev`)。
 --
--- `plain-only-fails` (予想 `PlainOnly` の否定)。逆向きは成り立たない。
--- `ended` は、`lend` の外で `shorten` を使うが、別々の二つの分離含意を残す (`ended-any`)。
+-- `plain-exactly-fails` (予想 `PlainExactly` の否定)。逆向きは成り立たない。
+-- `ended` は、`lend` の外で `shorten` を使うが、後方関数はライフタイムごとに分かれ、
+-- 実行は、別々の二つの分離含意を残す (`ended-any`)。
+-- `plain-only-fails` (予想 `PlainOnly` の否定) は、ここから出る。`PlainOnly` は、仮定から後方関数の等式を落とした、強い予想である。
+-- `ended` は、`shorten` を使わない `prim end` と、純粋な意味も、機械での動きも同じである (`ended-meaning`、`ended-exec`)。
+-- だから、この反例が示すのは、`lend` の外に `shorten` がないという条件が、意味の同じ関数の間で保たれないことである。
 --
 -- `rev-empty`、`rev-fails`、`shorten-ordered` (予想 `ShortenOrdered`)。
 -- `long` を先に使う順の入れ子の分離含意 `AfterRev` は、`ref long a` を受け取って `ref short a` を返す型では、
 -- どの断片でも成り立たない。
 -- だから、引数の表現を持つ断片と、それに合う割り当て器の状態が一つでもあれば、
 -- `shorten` に限らず、どの計算も、その仕様を満たさない。
+-- 理由は、借り直した場所を受け取る分離含意が、何も返さない (`emp`) ことである。断片は、捨てられない。
+-- 借りた場所と返す場所が同じであることは、証明に使っていない。
 --
 -- `consistent-mor` (予想 `ConsistentMor`)。どの呼び出し側とも矛盾しない予言の関係は、
 -- 前向きの関数と二つの後方関数の組のグラフである。`Signature.consistent-callee` の特別な場合である。
@@ -870,10 +876,29 @@ ended-any {a = a} x z ((l , C) , _) _ = counted λ where
         (sep-comm r)))
       .spec h f s (sep d r r')
 
--- 予想 5 の反例。
+-- 予想 6 の反例。`ended` は、後方関数の等式も満たす。
+plain-exactly-fails : ¬ PlainExactly
+plain-exactly-fails H =
+  H (ended {a = u64} {σ = val u64})
+    (λ (x , z) → (λ ℓ q → keep long ℓ x , q) , (λ _ → refl) , ended-any x z) .fst
+
+-- 予想 5 の反例。予想 5 は、仮定が弱いので、予想 6 より強い。
 plain-only-fails : ¬ PlainOnly
-plain-only-fails H =
-  H (ended {a = u64} {σ = val u64}) (λ (x , z) → (λ ℓ q → keep long ℓ x , q) , ended-any x z) .fst
+plain-only-fails H = plain-exactly-fails λ f K → H f λ x → K x .fst , K x .snd .snd
+
+-- `ended` は、`shorten` を使わない `prim end` と、純粋な意味も、機械での動きも同じである。
+-- だから、`Plain` は、意味の同じ関数の間で保たれない、構文の条件である。
+ended-meaning : (v : ⟦ a ⟧ × gives σ) →
+  ⟦ ended {a = a} {σ = σ} ⟧ᶠ v ≡ ⟦ prim (end {ℓ = long} {a = a} {σ = σ}) ⟧ᶠ v
+ended-meaning _ = refl
+
+ended-exec : (w : Val) →
+  exec (ended {a = a} {σ = σ}) w ≡ exec (prim (end {ℓ = long} {a = a} {σ = σ})) w
+ended-exec (int _) = refl
+ended-exec (pair _ _) = refl
+ended-exec (inl _) = refl
+ended-exec (inr _) = refl
+ended-exec (addr _) = refl
 
 private
   -- 空の断片は、どの領域も持たない。
