@@ -381,3 +381,61 @@ one-apart-no-second-fails H = no-swallow {P = P} {Q = Q} 0 0 tt pts (λ x → x)
 
   seq : SeqAll P Q R S ∅
   seq i _ pts = sep (disjoint-empty-left _) ε (λ _ _ ())
+
+-- 例。仮定をすべて満たす断片に、`one-apart` を当てる。
+-- `h` は、番地 0 と 2 の領域を持つ。
+-- 番地 1 の領域を、中身がどちらでも受け取り、番地 0 の領域と一緒に返す。
+-- 残りは、番地 2 の領域である。番地 3 の領域を受け取ると、番地 2 と 3 の領域を返す。
+-- `h` は、番地 0 の領域と、番地 2 の領域に分かれる。どちらの部分も、空でない。
+module Example where
+  P Q : Bool → HProp Bool
+  P b = 1 ↦ b
+  Q b q = q ≡ single 0 true ∪ single 1 b
+
+  R S : Unit → HProp Bool
+  R _ = 3 ↦ true
+  S _ s = s ≡ single 2 true ∪ single 3 true
+
+  h : Heap Bool
+  h = single 0 true ∪ single 2 true
+
+  clash : Clash (single 1 true) (single 1 false)
+  clash zero w e₀ e₁ = ¬nothing≡just e₀
+  clash (suc zero) w e₀ e₁ = true≢false (just-inj true false (e₀ ∙ sym e₁))
+  clash (suc (suc a)) w e₀ e₁ = ¬nothing≡just e₀
+
+  clear : Clear P h (single 3 true)
+  clear b _ pts =
+    disjoint-sym (disjoint-single-left {h = h} {a = 1} {w = b} refl) ,
+    disjoint-single-left {h = single 3 true} {a = 1} {w = b} refl
+
+  seq : SeqAll P Q R S h
+  seq b _ pts =
+    subst (Q b ∗ (all λ j → R j −∗ S j)) eq
+      (sep (disjoint-sym
+             (disjoint-single-left {h = single 0 true ∪ single 1 b} {a = 2} {w = true} refl))
+        refl (λ { _ _ pts → refl }))
+    where
+    eq : (single 0 true ∪ single 1 b) ∪ single 2 true ≡ h ∪ single 1 b
+    eq = union-assoc (single 0 true) (single 1 b) (single 2 true)
+      ∙ cong (single 0 true ∪_)
+          (union-comm (disjoint-single-left {h = single 2 true} {a = 1} {w = b} refl))
+      ∙ sym (union-assoc (single 0 true) (single 2 true) (single 1 b))
+
+  apart : ApartAll P Q R S h
+  apart = one-apart P Q R S h true false (single 1 true) (single 1 false) tt (single 3 true)
+    pts pts clash clear pts
+    (disjoint-sym (disjoint-single-left {h = h} {a = 3} {w = true} refl))
+    (λ e₁ e₂ → e₁ ∙ sym e₂) seq
+
+-- 例。`common-fails` を、番地 0 の領域を共通に持つ族に当てる。
+-- 族の断片は、番地 0 と 1 の領域を持ち、番地 1 の中身は、どちらでもよい。
+module ExampleCommon where
+  P : Bool → HProp Bool
+  P b p = p ≡ single 0 true ∪ single 1 b
+
+  fails : Σ[ Q ∈ (Bool → HProp Bool) ] Σ[ S ∈ HProp Bool ]
+    SeqAll P Q (λ (_ : Unit) → emp) (λ _ → S) ∅ ×
+    (¬ ApartAll P Q (λ (_ : Unit) → emp) (λ _ → S) ∅)
+  fails = let (Q , S , _ , _ , seq , not-apart) = common-fails P 0 true (λ b p e k → e k 0) in
+    Q , S , seq , not-apart
