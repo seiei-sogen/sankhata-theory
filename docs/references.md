@@ -24,7 +24,7 @@
 | Jung ほか (2018a) の本文と付録、Jung (2020) | 本文を読めていない。Coq の証明コードの、第三者による写しで、補題の文だけを読んだ。包含の関係のあるライフタイムを、長いほうから先に終えられない、という否定の形の文があるかどうかは、分からない。 | 問い 2 |
 | Xiao (2024) | 本文を開けていない。置いてあるサイト (ETH Zurich と、指導者の Dardinier のサイト) に、作業に使う環境からつながらない。検索の結果の要約だけを見た。分離含意を、渡す断片がいくつもある形に広げた結合子 (hyperwand) を扱い、それを別々の分離含意に分ける性質 (wand separation) を述べると見られる。どちらの順でも順に使える二つの分離含意が、精密さと余地のもとで別々に分かれる、という文 (`both-apart`) と重なるかどうかは、分からない。 | 問い 2 |
 | O'Hearn ほか (2004)、Gotsman ほか (2011) | 本文を開けていない。精密な述語と、連言の規則を扱う。二つの分離含意を別々に分ける文があるかどうかは、分からない。 | 問い 2 |
-| Reynolds (2002)、Reynolds の講義ノート (2011) | 本文を開けていない。置いてあるサイトに、作業に使う環境からつながらない。strictly exact と domain-exact という呼び名は、ここから来ていると、ほかの資料 (x86proved の `SPred.v` のコメント、Batz ほか 2019) が書いている。strictly exact な述語と分離含意についての命題があるらしいが、検索の結果の要約で見ただけである。 | 問い 2 |
+| Reynolds (2002)、Reynolds の講義ノート | 本文を開けていない。置いてあるサイトに、作業に使う環境からつながらない。strictly exact と domain-exact という呼び名は、ここから来ていると、ほかの資料 (x86proved の `SPred.v` のコメント、Batz ほか 2019) が書いている。strictly exact な述語と分離含意についての命題があるらしいが、検索の結果の要約で見ただけである。 | 問い 2 |
 | Dang ほか (2011)、Matheja (2020)、Schwerhoff & Summers (2015)、Hobor & Villard (2013)、Bannister ほか (2018) の本文 | 本文を開けていない。Dang ほか (2011) は、分離論理を代数で扱う。Matheja (2020) は、Fesefeldt ほか (2022) が、分離含意の法則の出どころとして引く。Schwerhoff & Summers (2015) は、分離含意のフットプリントを扱うと、検索の結果の要約にある。Bannister ほか (2018) は、証明のコード (l4v) だけを読んだ。分離含意のフレームの規則の逆向きを、条件を付けて言う文があるかどうかは、分からない。 | 問い 2 |
 | Moran & Sands (1999)、Gustavsson & Sands (1999, 2001) | 1999 年の Gustavsson & Sands は要旨だけを、ほかは Schmidt-Schauß & Dallmeyer (2018) による説明だけを読んだ。必要呼びの言語で、時間と領域を悪くしない変形を調べている。1999 年の要旨は、「一度しか使わない」ことを言う型で導いた束縛を展開しても、時間も領域も悪くならないことを証明した、と書いている。 | 問い 4 |
 
@@ -178,7 +178,7 @@ arXiv にない 1990 年代から 2000 年代の文献は、ほかにも読め�
 - Rabern, Rabern, Macauley. Dangerous Reference Graphs and Semantic Paradoxes. Journal of Philosophical Logic, 2013.
 - Racordon, Shabalin, Zheng, Abrahams, Saeta. Implementation Strategies for Mutable Value Semantics. JOT 2022.
 - Reynolds. Separation Logic: A Logic for Shared Mutable Data Structures. LICS 2002.
-- Reynolds. An Introduction to Separation Logic. カーネギーメロン大学の講義ノート、2011 (題は、x86proved の `SPred.v` のコメントによる。本文は開けていない)。
+- Reynolds. Introduction to Separation Logic. カーネギーメロン大学の講義ノート (題は、x86proved の `SPred.v` のコメントによる。年は、コメントの一つが 2009 と書き、もう一つのコメントの URL は、2011 年の講義のものである。本文は開けていない)。
 - Riehl, Shulman. A Type Theory for Synthetic ∞-Categories. Higher Structures 2017.
 - Riley. Categories of Optics. arXiv:1809.00738, 2018.
 - Schmidt-Schauß, Dallmeyer. Space Improvements and Equivalences in a Functional Core Language. WPTE 2017. arXiv:1802.06498, 2018.

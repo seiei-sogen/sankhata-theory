@@ -14,8 +14,10 @@
 -- 一段目に渡せる断片 (どれかの `i` で `P i` を満たす断片) が、一つはある。
 -- 渡せる断片のすべてに、同じ中身で入っている番地は、ない (`NoCommon`)。
 -- 渡せる断片は、どれも、`h` とも `r₀` とも交わらない (`Clear`)。
--- `r₀` は、二段目に渡せる断片で、`h` と交わらない。
--- 二段目が返す述語の一つ `S j₀` を満たす断片は、あっても一つである (`Exact`)。
+-- `r₀` は、ある添字 `j₀` で `R j₀` を満たす断片で、`h` と交わらない。
+-- 同じ `j₀` について、`S j₀` を満たす断片は、あっても一つである (`Exact`)。
+-- 最後の仮定は、二段目の含意と合わせると、`R j₀` についての条件にもなる。
+-- 残りが二段目の含意を満たすなら、`R j₀` を満たして残りと交わらない断片は、一つに決まる。これは、定理にはしていない。
 -- `one-apart` は、その特別な場合で、渡せる断片 `p₀` と `p₁` が、同じ番地に同じ中身を持たないとする (`Clash`)。
 --
 -- `common-fails` は、逆の場合を言う。
@@ -66,7 +68,8 @@ Clear {X = X} {A = A} P h r = (i : X) (p : Heap A) → P i p → Disjoint h p ×
 
 -- 予想 1。片方の順に使える断片は、次の仮定のもとで、別々に使える。
 -- 一段目に渡せる断片は、どれも、`h` とも `r₀` とも交わらない。渡せる断片 `p₀`、`p₁` は、同じ番地に同じ中身を持たない。
--- 二段目に渡せる断片 `r₀` が一つあり、`h` と交わらない。二段目が返す述語の一つ `S j₀` を満たす断片は、あっても一つである。
+-- 二段目に渡せる断片 `r₀` が一つあり (ある添字 `j₀` で `R j₀` を満たす)、`h` と交わらない。
+-- 同じ `j₀` について、`S j₀` を満たす断片は、あっても一つである。
 OneApart : Type₁
 OneApart = {A X Y : Type} (P Q : X → HProp A) (R S : Y → HProp A) (h : Heap A)
   (i₀ i₁ : X) (p₀ p₁ : Heap A) (j₀ : Y) (r₀ : Heap A) →
@@ -233,6 +236,9 @@ one-apart P Q R S h i₀ i₁ p₀ p₁ j₀ r₀ Pp₀ Pp₁ clash =
 -- `Q i` は、`P i` を満たす断片から、共通の領域を除いたもので成り立つ。`S` は、共通の領域で成り立つ。
 -- 空の断片は、受け取った断片から共通の領域を取って残りに入れ、二段目で返す。
 -- 別々に使うには、空の断片の一部が、はじめから共通の領域を持っていなければならない。
+-- 別々に使えないこと (`not-apart`) は、`S` の形だけから出て、族 `P` にも `Q` にも依らない。
+-- 共通の番地の仮定を使うのは、片方の順に使えること (`seq`) である。
+-- 結論の `Clear P ∅ ∅` は、どの族でも成り立つ。
 common-fails : CommonFails
 common-fails {A} {X} P a w com = Q , S , exact , clear , seq , not-apart
   where
@@ -390,6 +396,7 @@ one-apart-no-second-fails H = no-swallow {P = P} {Q = Q} 0 0 tt pts (λ x → x)
 -- 番地 1 の領域を、中身がどちらでも受け取り、番地 0 の領域と一緒に返す。
 -- 残りは、番地 2 の領域である。番地 3 の領域を受け取ると、番地 2 と 3 の領域を返す。
 -- `h` は、番地 0 の領域と、番地 2 の領域に分かれる。どちらの部分も、空でない。
+-- どう分かれるかは、このモジュールでは、定理にしていない。
 module Example where
   P Q : Bool → HProp Bool
   P b = 1 ↦ b
@@ -433,12 +440,13 @@ module Example where
 
 -- 例。`common-fails` を、番地 0 の領域を共通に持つ族に当てる。
 -- 族の断片は、番地 0 と 1 の領域を持ち、番地 1 の中身は、どちらでもよい。
+-- 型には、`S` を満たす断片が、あっても一つであることを残す。これを外した型の値は、`NoCommon` を満たす族でも作れる。
 module ExampleCommon where
   P : Bool → HProp Bool
   P b p = p ≡ single 0 true ∪ single 1 b
 
   fails : Σ[ Q ∈ (Bool → HProp Bool) ] Σ[ S ∈ HProp Bool ]
-    SeqAll P Q (λ (_ : Unit) → emp) (λ _ → S) ∅ ×
+    Exact S × SeqAll P Q (λ (_ : Unit) → emp) (λ _ → S) ∅ ×
     (¬ ApartAll P Q (λ (_ : Unit) → emp) (λ _ → S) ∅)
-  fails = let (Q , S , _ , _ , seq , not-apart) = common-fails P 0 true (λ b p e k → e k 0) in
-    Q , S , seq , not-apart
+  fails = let (Q , S , exact , _ , seq , not-apart) = common-fails P 0 true (λ b p e k → e k 0) in
+    Q , S , exact , seq , not-apart
