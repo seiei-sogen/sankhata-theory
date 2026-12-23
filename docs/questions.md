@@ -210,3 +210,5 @@ Atkey (2011) の組を、足場の機械に載せ、残る権利の数まで書�
 
 最初の一歩は、Agda の型検査器が検査できる大きさの定理か反例にする。
 検証の段取りは ETRIEL の構成図を、結果の書き方は [quadratic-mc-gap](https://github.com/ObuchiYuki/quadratic-mc-gap) の README を参考にした。
+この五つの段を、一周の作業の順に広げたものが、スキル [`kenkyu`](../.claude/skills/kenkyu/SKILL.md) である。
+Claude Code では、`/kenkyu` で呼ぶ。
