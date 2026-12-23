@@ -20,6 +20,8 @@
 | Loader (1994) | 要旨と、後の論文による説明だけを読んだ。 | 問い 2 |
 | Rabern ほか (2013) | Gadouleau (2023) による説明だけを読んだ。 | 問い 2 |
 | Grossman (2002)、Condit ほか (2007) | 要旨だけを読んだ。別名のある場所や、型が依存する場所を書き換えるときの制限を扱う。添字を貸す条件と同じことを述べているかもしれない。 | 問い 3 |
+| Astrauskas ほか (2019) | 本文を読めていない。Grannan ほか (2025) の 5 節の説明と、Prusti の利用者向けの説明のページだけを読んだ。借り直しを、分離含意を証明することで扱う。ライフタイムが二つ以上ある署名を扱うかどうかと、扱うなら分離含意が入れ子になるかどうかは、分からない。 | 問い 2 |
+| Jung ほか (2018a) の本文と付録、Jung (2020) | 本文を読めていない。Coq の証明コードの、第三者による写しで、補題の文だけを読んだ。包含の関係のあるライフタイムを、長いほうから先に終えられない、という否定の形の文があるかどうかは、分からない。 | 問い 2 |
 | Moran & Sands (1999)、Gustavsson & Sands (1999, 2001) | 1999 年の Gustavsson & Sands は要旨だけを、ほかは Schmidt-Schauß & Dallmeyer (2018) による説明だけを読んだ。必要呼びの言語で、時間と領域を悪くしない変形を調べている。1999 年の要旨は、「一度しか使わない」ことを言う型で導いた束縛を展開しても、時間も領域も悪くならないことを証明した、と書いている。 | 問い 4 |
 
 次の文献も、要旨か、ほかの文献による説明だけを読んだ。
@@ -31,7 +33,7 @@ arXiv にない 1990 年代から 2000 年代の文献は、ほかにも読め�
 
 ## 読んで分かったこと
 
-[#6](https://github.com/seiei-sogen/sankhata-theory/issues/6) の調査で、本文か公開された証明を読んだ文献のうち、主なものを書く。[四つの問い](questions.md)の表で引く文献の、すべてではない。
+[#6](https://github.com/seiei-sogen/sankhata-theory/issues/6) の調査と、そのあとの研究の周で、本文か公開された証明を読んだ文献のうち、主なものを書く。[四つの問い](questions.md)の表で引く文献の、すべてではない。
 
 | 文献 | 分かったこと | この文書での扱い |
 |---|---|---|
@@ -43,6 +45,10 @@ arXiv にない 1990 年代から 2000 年代の文献は、ほかにも読め�
 | Kim ほか (2025) の証明コード | 整数のアドレスだけで動く機械が、ブロックに番号を付ける機械を詳細化する。ブロックの番号は使い回さない。元のプログラムが安全なことを仮定する、一方向の定理である。論文の本文は読んでいない。 | アドレスを再利用する機械へ移す定理は、機械化されたものもある。 |
 | Wagner ほか (2025) の[第三者による Lean の形式化](https://github.com/empath-nirvana/bolo-formalization) | 借用を扱う分離論理を使って、`1` 型の閉じた項には、空のヒープから始めて空のヒープで終わる実行があることを示す。証明されているのは、印刷された規則と機械を一部直した版についてである。 | 借用を扱い、メモリリークがないことまで保証する分離論理は、既知とした。 |
 | Ho ほか (2024) 補遺 B | ヒープを持つポインタ言語では、借用を終えても状態が変わらない。 | 借用を終えるのに命令が要らないことは、機械の側の定理としても先にある。 |
+| Ho & Protzenko (2022)、Ho ほか (2024)。どちらも arXiv の版の本文の全体 | 2022 年の論文は、後方関数を、ライフタイムの変数ごとに一つ作る (4.3.3 節)。包含の関係のあるライフタイムは、本文に出てこない。定理はない。2024 年の論文には、後方関数という語が出ない。定理は、どれも、記号的な意味論と、ポインタの言語までの実行どうしを関係づける。一つの呼び出しの領域を終える順については、規則も例もない。 | 後方関数への翻訳の正しさは、未解決と明記されている、とした。 |
+| Aeneas の実装のコメント (`src/llbc/RegionsHierarchy.ml`、`src/interp/Interp.ml`。main ブランチを 2026-12-23 に取得)。Ho (2024) の 10.1.3 節 | 実装は、領域の組に「親」(その組が長生きする相手の組) を持たせる。長いほうの領域の後方関数は、親を先に終える。返す値は、ほかの領域で返された値に依りうる。親のある場合の一部は、まだ扱えない、と書いてある。静的な領域については、順が効くかどうかを署名から控えめに判定し、本当に効くかどうかは本体での借用の流れによる、と書いてある。博士論文は、包含の関係のない二つの領域について、"the two regions are completely independent" と書く。どれも、定理ではない。 | 二つのライフタイムの言語 ([`TwoLifetimes`](../SankhataTheory/TwoLifetimes.agda)) の純粋な意味の形は、既知とした。どちらの順でも終えられることの必要十分な条件は、見つからない、とした。 |
+| Matsushita ほか (2020)、Matsushita ほか (2021)。本文の全体 | 定理 1 は、2020 年の版では、ライフタイムの引数を持たない関数に限る。雑誌版では、引数と結果の型が可変参照を含まない関数に広げてある。短いライフタイムでの借り直しは、今の値と最後の値の対の付け替えとして翻訳され、ライフタイムは翻訳に現れない。証明は、スタックの全体にわたるライフタイムの順序を、不変条件に使う。 | 可変参照を受け取るか返す関数については、この定理は何も言わない、とした。 |
+| Jung ほか (2018a) と Matsushita ほか (2022) の、Coq の証明コードの、第三者による写し。補題の文だけ | RustBelt のライフタイム論理の補題 `rebor` は、長いライフタイムの借用から、短いライフタイムの借用と、短いライフタイムが終わったら長い借用を返す更新を作る。RustHornBelt の補題 `tctx_reborrow_uniq` は、同じことを、予言の付け替えとして述べる。 | 長い参照を短い参照として借り直す規則は、既知とした。 |
 | Riley (2018) 2.1 節 | optic の構成は、厳密な対称モノイダル圏に、余単位の射を自由に足す。厳密でない場合は、今後の課題とされている。 | 「借用は何の普遍性か」の、純粋な側の答えの一つである。 |
 | Lorenzen ほか (2023) | 再利用できる領域を、大きさごとの資源として型で数える。型の付いた関数がヒープの大きさを変えないことを示す。どの関数が書けるかについての定理はない。 | 領域に大きさがあるときの特徴づけで、大きさごとに数える根拠になった。 |
 | Fähndrich & DeLine (2002) 2 節、3.3 節 | 借りている間だけ中身の型を変えてよく、終わりに元の型へ戻す。貸し借りの構文は `let` と同じように動く。健全性の定理はない。 | 借用を終えるのに命令が要らないことの、早い先例である。読み取り専用の借用では、Wadler (1990) の `let!` のほうが早い。 |
@@ -62,6 +68,7 @@ arXiv にない 1990 年代から 2000 年代の文献は、ほかにも読め�
 - Acín, Fritz, Leverrier, Sainz. A Combinatorial Approach to Nonlocality and Contextuality. Communications in Mathematical Physics, 2015. arXiv:1212.4084.
 - Adámek, Milius, Moss. On Well-Founded and Recursive Coalgebras. FoSSaCS 2020.
 - Ahmed, Fluet, Morrisett. L³: A Linear Language with Locations. Fundamenta Informaticae, 2007.
+- Astrauskas, Müller, Poli, Summers. Leveraging Rust Types for Modular Specification and Verification. OOPSLA 2019.
 - Atkey. Amortised Resource Analysis with Separation Logic. LMCS 2011.
 - Atkey. Polynomial Time and Dependent Types. POPL 2024.
 - Atkey. Syntax and Semantics of Quantitative Type Theory. LICS 2018.
@@ -105,9 +112,11 @@ arXiv にない 1990 年代から 2000 年代の文献は、ほかにも読め�
 - Haziza, Holík, Meyer, Wolff. Pointer Race Freedom. VMCAI 2016.
 - Ho, Fromherz, Protzenko. Sound Borrow-Checking for Rust via Symbolic Semantics. ICFP 2024.
 - Ho, Protzenko. Aeneas: Rust Verification by Functional Translation. ICFP 2022.
+- Ho. Formal Verification of Rust Programs by Functional Translation. 博士論文、2024.
 - Hofmann. A Type System for Bounded Space and Functional In-Place Update. Nordic Journal of Computing, 2000.
 - Hofmann. The Strength of Non-Size Increasing Computation. POPL 2002.
 - Jung, Jourdan, Krebbers, Dreyer. RustBelt: Securing the Foundations of the Rust Programming Language. POPL 2018. 本文では 2018a と書く。
+- Jung. Understanding and Evolving the Rust Programming Language. 博士論文、Saarland University、2020.
 - Jung, Krebbers, Jourdan, Bizjak, Birkedal, Dreyer. Iris from the Ground Up: A Modular Foundation for Higher-Order Concurrent Separation Logic. JFP 2018. 本文では 2018b と書く。
 - Kim ほか. Archmage and CompCertCast: End-to-End Verification Supporting Integer-Pointer Casting. POPL 2025.
 - Kissinger, Uijlen. A Categorical Semantics for Causal Structure. LMCS 2019.
@@ -130,6 +139,7 @@ arXiv にない 1990 年代から 2000 年代の文献は、ほかにも読め�
 - Matsushita, Denis, Jourdan, Dreyer. RustHornBelt: A Semantic Foundation for Functional Verification of Rust Programs with Unsafe Code. PLDI 2022.
 - Matsushita, Ishii. Pure Borrow: Linear Haskell Meets Rust-Style Borrowing. PLDI 2026.
 - Matsushita, Tsukada, Kobayashi. RustHorn: CHC-based Verification for Rust Programs. ESOP 2020.
+- Matsushita, Tsukada, Kobayashi. RustHorn: CHC-based Verification for Rust Programs. ACM TOPLAS, 2021. ESOP 2020 の論文の雑誌版。
 - Matsushita, Tsukada. Nola: Later-Free Ghost State for Verifying Termination in Iris. PLDI 2025.
 - Matsushita. Non-Step-Indexed Separation Logic with Invariants and Rust-Style Borrows. 博士論文、東京大学、2023.
 - Matt, Maurer, Portmann, Renner, Tackmann. Toward an Algebraic Theory of Systems. Theoretical Computer Science, 2018.

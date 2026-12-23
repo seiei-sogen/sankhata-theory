@@ -1,12 +1,17 @@
 -- 例
 --
 -- 引き算の値の例を一つ、型の付く項の例を三つ、型が付かずに機械がメモリエラーを起こす例を二つ置く。
+-- 終わりに、二つのライフタイムの言語 (`TwoLifetimes`) の関数を機械で動かす例と、定理の仮定を満たす例を置く。
 module SankhataTheory.Examples where
 
 open import Cubical.Foundations.Prelude
 open import Cubical.Data.Bool using (true)
 open import Cubical.Data.Empty using (⊥)
 open import Cubical.Data.List using ([]; _∷_)
+open import Cubical.Data.Maybe using (just)
+open import Cubical.Data.Nat using (ℕ)
+open import Cubical.Data.Nat.Order using (≤-refl)
+open import Cubical.Relation.Nullary using (¬_)
 open import Cubical.Data.Sigma using (Σ-syntax; _×_; _,_)
 open import Cubical.Data.Unit using (tt)
 open import SankhataTheory.Syntax
@@ -18,6 +23,12 @@ open import SankhataTheory.Value
 open import SankhataTheory.Allocator using (bump)
 open import SankhataTheory.Machine word64 bump
 open import SankhataTheory.Adequacy bump
+open import SankhataTheory.HProp
+open import SankhataTheory.Rep
+open import SankhataTheory.Triple bump using (CountedTriple)
+open import SankhataTheory.Borrow bump using (hole-root)
+open import SankhataTheory.FirstClass bump using (place)
+import SankhataTheory.TwoLifetimes bump as Two
 
 -- 引き算は、第一引数から第二引数を引く。負になるときは 2^64 を足す。
 _ : (eval sub (fromℕ 5) (fromℕ 3) ≡ fromℕ 2) ×
@@ -121,3 +132,48 @@ doubleFree-untypable d =
 useAfterFree-untypable : ∀ {τ} → HasType [] [] useAfterFree τ → ⊥
 useAfterFree-untypable d =
   let (_ , _ , _ , e , _) = adequacy-closed d in ok≢error (sym e ∙ run-useAfterFree)
+
+-- 二つのライフタイムの言語の関数を、機械で動かす。
+-- 領域 0 に `5` がある。`long` で貸し、`short` として借り直して `7` を書き込み、使い終える。
+-- 結果は、領域のアドレスと古い中身の対である。領域 0 には `7` が残り、確保はしない。
+_ : Σ[ h ∈ Heap Val ]
+  (Two.exec (Two.lend (Two.overwrite {a = u64})) (pair (addr 0) (int (fromℕ 7)))
+      (mem (single 0 (int (fromℕ 5))) 1)
+    ≡ ok (pair (addr 0) (int (fromℕ 5))) (mem h 1)) ×
+  (h 0 ≡ just (int (fromℕ 7)))
+_ = _ , refl , refl
+
+-- 領域 0 に `5` がある断片は、`long` の参照の表現を持ち、`bump` の状態 `1` に合う。
+-- だから、`Two.runs` の前提も、`Two.shorten-ordered` の仮定も、満たすものがある。
+module _ where
+  private
+    x₀ : ⟦ u64 ⟧
+    x₀ = fromℕ 5
+
+    l₀ : Place
+    l₀ = 0 , []
+
+    g₀ : Two.Where (Two.ref Two.long u64) x₀
+    g₀ = l₀ , (λ w → w) , hole-root
+
+    h₀ : Heap Val
+    h₀ = single 0 (int x₀)
+
+    rep₀ : Two.Rep (Two.ref Two.long u64) x₀ g₀ (place l₀) h₀
+    rep₀ = Two.ref (int x₀ ,
+      subst (0 ↦ int x₀ ∗ R u64 x₀ (int x₀)) (union-empty h₀)
+        (sep (disjoint-empty-right h₀) pts (u64 ε)))
+
+  -- `long` を先に終える順の仕様は、この入力から始めるどの確保の回数についても、成り立たない。
+  _ : (n : ℕ)
+    (m : Σ[ y ∈ ⟦ u64 ⟧ ] Two.BackRev (Two.ref Two.long u64) (Two.ref Two.short u64) x₀ y) →
+    ¬ CountedTriple n (Two.Rep (Two.ref Two.long u64) x₀ g₀ (place l₀))
+        (Two.exec (Two.shorten {a = u64}) (place l₀))
+        (Two.AfterRev (Two.ref Two.long u64) (Two.ref Two.short u64) x₀ g₀ m)
+  _ = Two.shorten-ordered x₀ g₀ (place l₀) h₀ 1 rep₀ (fresh-single ≤-refl)
+
+  -- `short`、`long` の順の仕様は、成り立つ。確保はしない。
+  _ : CountedTriple 0 (Two.Rep (Two.ref Two.long u64) x₀ g₀ (place l₀))
+        (Two.exec (Two.shorten {a = u64}) (place l₀))
+        (Two.After (Two.ref Two.long u64) (Two.ref Two.short u64) x₀ g₀ (x₀ , λ q → tt , λ _ → q))
+  _ = Two.runs Two.shorten x₀ g₀ (place l₀)

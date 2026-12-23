@@ -24,6 +24,7 @@ import SankhataTheory.Borrow
 import SankhataTheory.Adequacy
 import SankhataTheory.Reference
 import SankhataTheory.FirstClass
+import SankhataTheory.TwoLifetimes
 import SankhataTheory.Coherence
 import SankhataTheory.Examples
 import SankhataTheory.Renaming
