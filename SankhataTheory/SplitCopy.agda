@@ -231,8 +231,8 @@ points-no-common c (pa , o) (C , hC) {q₀ = q₀} (w₀ , sep d pts r₀) ad w 
       dec = discreteℕ pa ad
   in ne (around-inj hC (single-at dec e₀ ∙ sym (single-at dec e₁)))
 
--- `short` の終わりに返す述語を満たす断片が、どれかの値について一つあれば、
--- 返す断片のすべてに、同じ中身で入っている番地は、ない。
+-- 参照の指す先の型が領域を持たず (`CopyRefs τ`)、`short` の終わりに返す述語を満たす断片が、
+-- どれかの値について一つあれば、返す断片のすべてに、同じ中身で入っている番地は、ない。
 owed-no-common : ∀ {τ} → CopyRefs τ → (y : gives τ) (g' : Where τ y) (q₀ : owes τ y short)
   {p₀ : Heap Val} → Owed τ y g' short q₀ p₀ → NoCommon (λ q → Owed τ y g' short q)
 owed-no-common {val _} _ y g' q₀ ε ad w f = ¬nothing≡just (f tt ∅ ε)
@@ -298,7 +298,8 @@ module Example (x z : ⟦ u64 ⟧) (g : Where (ref long u64 ⊗ ref short u64) (
 
   -- `ended` のあとに、何もしない部品をつないだ関数。`TwoLifetimes.ended-any` は、この関数についての文ではない。
   -- ただし、この仕様も、`plain-runs` を `prim end ⨾ prim idf` に当てて、`ended-exec` に沿って書き換えれば、
-  -- `split-either-copy` を使わずに出る。`split-either-copy` でなければ出ない仕様の例は、作れていない。
+  -- `split-either-copy` を使わずに出る (この導出は、使い捨てのファイルで検査した。リポジトリには入れていない)。
+  -- `split-either-copy` でなければ出ない仕様の例は、作れていない。
   either-then : CountedTriple 0 (Rep (ref long u64 ⊗ ref short u64) (x , z) g w)
     (exec (ended {a = u64} {σ = ref short u64} ⨾ prim idf) w)
     (AfterAny (ref long u64 ⊗ ref short u64) (ref short u64) (x , z) g
