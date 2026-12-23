@@ -9,6 +9,9 @@
 -- 示したこと。
 -- `owed-exact-at`。型の中の、ライフタイムが `ℓ` の参照の指す先の型が、どれも領域を持たなければ、
 -- `ℓ` の終わりに返す述語を満たす断片は、あっても一つである。
+-- `split-rest-at`。引数の型の `long` の参照と、結果の型の `short` の参照の、指す先の型が、どれも領域を持たないとする。
+-- 結果の表現の断片と交わらない残りの断片が、`short` を先に終える順の述語 (`ShortFirst`) を、
+-- ライフタイムごとの関数 `k` に分かれた後方関数の組について満たすなら、残りは、どちらの順でも終えられる述語 (`Either`) を満たす。
 open import SankhataTheory.Allocator
 
 module SankhataTheory.SplitCopyAt (L : Allocator) where
@@ -74,3 +77,67 @@ owed-exact-at {σ ⊗ τ} ℓ (c , c') (x , y) (g , g') (q , q') (sep d o₁ o�
 owed-exact-at {σ ⊕ τ} ℓ (c , _) (inl x) g q o o' = owed-exact-at {σ} ℓ c x g q o o'
 owed-exact-at {σ ⊕ τ} ℓ (_ , c) (inr y) g q o o' = owed-exact-at {τ} ℓ c y g q o o'
 owed-exact-at {box σ} ℓ c x g q o o' = owed-exact-at {σ} ℓ c x g q o o'
+
+-- `short` の参照の指す先の型が領域を持たなければ (`CopyRefsAt short σ`)、`short` の終わりに返す述語を満たす二つの断片
+-- (返す値は、違ってよい) の片方と交わらない断片は、もう片方とも交わらない。
+owed-apart-at : ∀ {σ} → CopyRefsAt short σ → (x : gives σ) (g : Where σ x) (q q' : owes σ x short)
+  {p p' z : Heap Val} → Owed σ x g short q p → Owed σ x g short q' p' → Disjoint p z → Disjoint p' z
+owed-apart-at {val _} _ x g q q' {z = z} ε ε _ = disjoint-empty-left z
+owed-apart-at {ref short a} c x (l , C) q q' o o' dz = points-apart c l C o o' dz
+owed-apart-at {ref long a} c x (l , C) q q' {z = z} ε ε _ = disjoint-empty-left z
+owed-apart-at {σ ⊗ τ} (c , c') (x , y) (g , g') (q₁ , q₂) (q₁' , q₂') (sep d o₁ o₂) (sep d' o₁' o₂') dz =
+  let (d₁ , d₂) = disjoint-union-left-inv dz
+  in disjoint-union-left (owed-apart-at {σ} c x g q₁ q₁' o₁ o₁' d₁) (owed-apart-at {τ} c' y g' q₂ q₂' o₂ o₂' d₂)
+owed-apart-at {σ ⊕ τ} (c , _) (inl x) g q q' o o' dz = owed-apart-at {σ} c x g q q' o o' dz
+owed-apart-at {σ ⊕ τ} (_ , c) (inr y) g q q' o o' dz = owed-apart-at {τ} c y g q q' o o' dz
+owed-apart-at {box σ} c x g q q' o o' dz = owed-apart-at {σ} c x g q q' o o' dz
+
+private
+  keep-left : {x y : Maybe Val} {w : Val} → orElse x y ≡ just w → y ≡ nothing → x ≡ just w
+  keep-left {x} {y} e en with orElse≡just x y e
+  ... | inl e₁ = e₁
+  ... | inr e₂ = ⊥.rec (¬nothing≡just (sym en ∙ e₂))
+
+  left-nothing : {x y : Maybe Val} {v : Val} → (x ≡ nothing) ⊎ (y ≡ nothing) → y ≡ just v → x ≡ nothing
+  left-nothing (inl e) _ = e
+  left-nothing (inr e) ej = ⊥.rec (¬just≡nothing (sym ej ∙ e))
+
+-- `short` の参照の指す先の型が領域を持たず (`CopyRefsAt short τ`)、`short` の終わりに返す述語を満たす断片が、
+-- どれかの返す値について一つあれば、返す断片のすべてに、同じ中身で入っている番地は、ない。
+owed-no-common-at : ∀ {τ} → CopyRefsAt short τ → (y : gives τ) (g' : Where τ y) (q₀ : owes τ y short)
+  {p₀ : Heap Val} → Owed τ y g' short q₀ p₀ → NoCommon (λ q → Owed τ y g' short q)
+owed-no-common-at {val _} _ y g' q₀ ε ad w f = ¬nothing≡just (f tt ∅ ε)
+owed-no-common-at {ref short a} c y (l , C) q₀ o ad w f = points-no-common c l C o ad w f
+owed-no-common-at {ref long a} c y (l , C) q₀ ε ad w f = ¬nothing≡just (f tt ∅ ε)
+owed-no-common-at {σ ⊗ τ} (c , c') (x , y) (g , g') (q₁ , q₂) (sep {h₁ = p₁} {h₂ = p₂} d o₁ o₂) ad w f =
+  go (p₂ ad) refl
+  where
+  go : (m : Maybe Val) → p₂ ad ≡ m → ⊥
+  go nothing e₂ = owed-no-common-at {σ} c x g q₁ o₁ ad w λ q p o →
+    keep-left (f (q , q₂) (p ∪ p₂) (sep (owed-apart-at {σ} c x g q₁ q o₁ o d) o o₂)) e₂
+  go (just v) e₂ = owed-no-common-at {τ} c' y g' q₂ o₂ ad w λ q p o →
+    subst (λ m → orElse m (p ad) ≡ just w) (left-nothing (d ad) e₂)
+      (f (q₁ , q) (p₁ ∪ p)
+        (sep (disjoint-sym (owed-apart-at {τ} c' y g' q₂ q o₂ o (disjoint-sym d))) o₁ o))
+owed-no-common-at {σ ⊕ τ} (c , _) (inl x) g q₀ o ad w f = owed-no-common-at {σ} c x g q₀ o ad w f
+owed-no-common-at {σ ⊕ τ} (_ , c) (inr y) g q₀ o ad w f = owed-no-common-at {τ} c y g q₀ o ad w f
+owed-no-common-at {box σ} c x g q₀ o ad w f = owed-no-common-at {σ} c x g q₀ o ad w f
+
+-- 予想 2 の証明。言語によらない補題 `one-apart-no-common` に、上の三つを渡す。
+-- `CopyRefsAt long σ` は、`long` の終わりに引数の側へ返す述語が、断片を一つに決めることにだけ使う。
+-- `CopyRefsAt short τ` は、`short` の終わりに結果の側から返す断片についての、二つの補題にだけ使う。
+split-rest-at : SplitRestAt
+split-rest-at {σ} {τ} cσ cτ x g y g' k w' a h rep dah seq =
+  let (p₀ , r₀ , P₀ , R₀ , dpr , sp , sr) = rep-room τ y g' rep
+      q₀ = unchanged τ y short
+      j₀ = unchanged τ y long
+  in one-apart-no-common
+       (λ q → Owed τ y g' short q) (λ q → Owed σ x g short (k short q))
+       (λ q' → Owed τ y g' long q') (λ q' → Owed σ x g long (k long q'))
+       h q₀ p₀ j₀ r₀ P₀
+       (owed-no-common-at {τ} cτ y g' q₀ P₀)
+       (λ q p o → disjoint-sym (owed-apart-at {τ} cτ y g' q₀ q P₀ o (disjoint-subset sp dah)) ,
+                  owed-apart-at {τ} cτ y g' q₀ q P₀ o dpr)
+       R₀ (disjoint-sym (disjoint-subset sr dah))
+       (owed-exact-at {σ} long cσ x g (k long j₀))
+       seq
