@@ -17,15 +17,20 @@
 -- - `split-rest`。引数の型 `σ` と結果の型 `τ` が、どちらも `CopyRefs` を満たすとする。
 --   結果の表現の断片と交わらない残りの断片が、`short`、`long` の順に使え、その後方関数の組が、
 --   ライフタイムごとの関数 `k` に分かれた形をしているなら、残りは、`k` について、別々に使える。
+-- - `split-either-copy`。同じ型の範囲で、関数 `f` と引数 `x` について、純粋な意味の後方関数の組が、
+--   ライフタイムごとの関数 `k` に分かれるなら、`f` の実行は、引数の表現から始めて、
+--   別々の二つの分離含意の仕様 (`AfterAny`) を、`k` について満たす。確保の回数は、ちょうど `cost f x` である。
 --
 -- `split-rest` は、`one-apart-no-common` に、表現の述語の三つの性質を代入して出す。
 -- 返す述語を満たす断片が、あっても一つであること (`owed-exact`)。
 -- 返す断片と交わらない断片は、返す値を取り替えた断片とも交わらないこと (`owed-apart`)。
 -- `short` の終わりに返す断片のすべてに、同じ中身で入っている番地が、ないこと (`owed-no-common`)。
 -- 三つ目は、`Copy` の型のどの値にも、表す機械の値の違う、もう一つの値があること (`other`) から出る。
+-- `split-either-copy` は、`TwoLifetimes.runs` の事後条件を、`split-rest` で書き換えたものである。
 --
 -- 示していないこと。
--- 予想 4 は、まだ証明していない。
+-- 指す先の型が領域を持つ場合の `LifetimeOrder.SplitEither` には、証明も反例もない。
+-- `split-rest` と `split-either-copy` から `CopyRefs` を外した文が、偽であるかどうかも、分かっていない。
 open import SankhataTheory.Allocator
 
 module SankhataTheory.SplitCopy (L : Allocator) where
@@ -256,3 +261,28 @@ split-rest {σ} {τ} cσ cτ x g y g' k w' a h rep dah seq =
        R₀ (disjoint-sym (disjoint-subset sr dah))
        (owed-exact {σ} cσ x g long (k long j₀))
        seq
+
+-- 順の仕様は、後方関数の組が分かれた形をしていれば、別々の仕様を導く。
+after-any-copy : ∀ {σ τ} → CopyRefs σ → CopyRefs τ → (x : gives σ) (g : Where σ x) (y : gives τ)
+  (k : Apart σ τ x y) (w' : Val) →
+  After σ τ x g (y , λ q → k short q , k long) w' ⊢ AfterAny σ τ x g (y , k) w'
+after-any-copy {σ} {τ} cσ cτ x g y k w' (after {g' = g'} (sep d rep seq)) =
+  after (sep d rep (split-rest {σ} {τ} cσ cτ x g y g' k w' _ _ rep d seq))
+
+-- 予想 4 の証明。`runs` の事後条件を、予想 3 で書き換える。
+split-either-copy : SplitEitherCopy
+split-either-copy {σ} {τ} cσ cτ f x k e g w =
+  triple-conseq (λ r → r) (runs f x g w) λ w' m →
+    after-any-copy {σ} {τ} cσ cτ x g (⟦ f ⟧ᶠ x .fst) k w'
+      (subst (λ b → After σ τ x g b w' _) (λ i → ⟦ f ⟧ᶠ x .fst , λ q → e q i) m)
+
+-- 例。`long` の参照を `short` として借り直し、すぐに使い終える関数 `ended` に、`split-either-copy` を当てる。
+-- `ended` は、`lend` の外で `shorten` を使い、ここでは、結果の型が `short` の参照である。
+-- `TwoLifetimes.plain-runs` の条件も、`LifetimeOrder.long-only-either` の条件も、満たさない関数である。
+module Example (x z : ⟦ u64 ⟧) (g : Where (ref long u64 ⊗ ref short u64) (x , z)) (w : Val) where
+  either : CountedTriple 0 (Rep (ref long u64 ⊗ ref short u64) (x , z) g w)
+    (exec (ended {a = u64} {σ = ref short u64}) w)
+    (AfterAny (ref long u64 ⊗ ref short u64) (ref short u64) (x , z) g
+      (z , λ ℓ q → keep long ℓ x , q))
+  either = split-either-copy {σ = ref long u64 ⊗ ref short u64} {τ = ref short u64} (tt , tt) tt
+    (ended {a = u64} {σ = ref short u64}) (x , z) (λ ℓ q → keep long ℓ x , q) (λ _ → refl) g w
