@@ -121,16 +121,6 @@ lend-fst-read : {B : A .Pure → Sem} → ∀ {v w} → Returns A B v v w
 lend-fst-read {A = A} {B = B} = keeps-returns {A = A} {B = B} λ r → r
 
 private
-  union-cancel : Disjoint h h₁ → Disjoint h h₂ → h ∪ h₁ ≡ h ∪ h₂ → h₁ ≡ h₂
-  union-cancel {h = h} d₁ d₂ e = funExt λ a → go (h a) (d₁ a) (d₂ a) λ i → e i a
-    where
-    go : ∀ o {x y : Maybe Val} → (o ≡ nothing) ⊎ (x ≡ nothing) → (o ≡ nothing) ⊎ (y ≡ nothing) →
-      orElse o x ≡ orElse o y → x ≡ y
-    go nothing _ _ e = e
-    go (just _) (inr e₁) (inr e₂) _ = e₁ ∙ sym e₂
-    go (just _) (inl e₁) _ _ = ⊥.rec (¬just≡nothing e₁)
-    go (just _) _ (inl e₂) _ = ⊥.rec (¬just≡nothing e₂)
-
   -- `P` を満たす部分が一つしかなければ、`P ∗ Q` の断片からそれを取り除いた残りは、`Q` を満たす。
   cancel : (∀ {h₁ h₂ H} → P h₁ → P h₂ → h₁ ⊆ H → h₂ ⊆ H → h₁ ≡ h₂) →
     P h₁ → Disjoint h₁ h₂ → (P ∗ Q) H → H ≡ h₁ ∪ h₂ → Q h₂
