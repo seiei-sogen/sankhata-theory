@@ -36,6 +36,7 @@
 -- 実行は、別々の二つの分離含意を残す (`ended-any`)。
 -- `plain-only-fails` (予想 `PlainOnly` の否定) は、ここから出る。`PlainOnly` は、仮定から後方関数の等式を落とした、強い予想である。
 -- `ended` は、`shorten` を使わない `prim end` と、純粋な意味も、機械での動きも同じである (`ended-meaning`、`ended-exec`)。
+-- `prim end` は条件を満たし、`ended` は満たさない (`end-plain`、`ended-not-plain`)。
 -- だから、この反例が示すのは、`lend` の外に `shorten` がないという条件が、意味の同じ関数の間で保たれないことである。
 --
 -- `rev-empty`、`rev-fails`、`shorten-ordered` (予想 `ShortenOrdered`)。
@@ -900,6 +901,13 @@ ended-exec (inl _) = refl
 ended-exec (inr _) = refl
 ended-exec (addr _) = refl
 
+-- `prim end` は条件 `Plain` を満たし、`ended` は満たさない。
+end-plain : Plain (prim (end {ℓ = long} {a = a} {σ = σ}))
+end-plain = tt
+
+ended-not-plain : ¬ Plain (ended {a = a} {σ = σ})
+ended-not-plain p = p .fst
+
 private
   -- 空の断片は、どの領域も持たない。
   emp-nothing : emp h → (p : Addr) → h p ≡ nothing
@@ -965,7 +973,7 @@ private
   owes-discrete (_ ⊕ τ) (inr y) = owes-discrete τ y
   owes-discrete (box σ) x = owes-discrete σ x
 
-  -- 中身を変えずに返す。
+  -- 中身を変えずに返す。`decided` が要るのは、返す値の型に元があることだけで、どの元でもよい。
   unchanged : (σ : RTy) (x : gives σ) (ℓ : Life) → owes σ x ℓ
   unchanged (val _) _ _ = tt
   unchanged (ref ℓ _) x ℓ' = keep ℓ ℓ' x
