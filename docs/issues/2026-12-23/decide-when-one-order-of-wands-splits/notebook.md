@@ -2,7 +2,7 @@
 
 - 対象: #18 (README のネクストアクション 1)。この周は、その「最初にすること」である、言語によらない補題だけを扱う。
 - 始めた日: 2026-12-23
-- いまの段: 6
+- いまの段: 7
 
 「いまの段」は、段を移るたびに書き換える。
 台帳の行ごとに段が違うときは、いちばん遅れている行の段を書く。
@@ -48,7 +48,7 @@
 二つ目に、当たった。
 `one-apart-no-common` の証明が使うのは、前もって決めた四つだけである。
 `Exact` の定義。
-断片の合併と差の計算 (`union-assoc`、`union-comm`、`union-cancel-right`、`subset-union-right`、`disjoint-subset`、`disjoint-union-left`、このモジュールの `diff-union` と `diff-disjoint`)。
+断片の合併と差の計算 (`union-assoc`、`union-comm`、`union-cancel-right`、`subset-union-right`、`disjoint-subset`、`disjoint-union-left`、`disjoint-sym`、このモジュールの `diff-union` と `diff-disjoint`)。
 分離含意と分離積を、定義のとおりに使うこと (`unsep`、`sep`、分離含意に断片を渡すこと)。
 番地ごとの場合分け (`h a` が領域を持つかどうか)。
 同じ文の補題は、読んだ範囲には見つからなかったが、基準は、証明の作りについてのものである。
