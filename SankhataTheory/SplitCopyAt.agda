@@ -12,6 +12,15 @@
 -- `split-rest-at`。引数の型の `long` の参照と、結果の型の `short` の参照の、指す先の型が、どれも領域を持たないとする。
 -- 結果の表現の断片と交わらない残りの断片が、`short` を先に終える順の述語 (`ShortFirst`) を、
 -- ライフタイムごとの関数 `k` に分かれた後方関数の組について満たすなら、残りは、どちらの順でも終えられる述語 (`Either`) を満たす。
+-- `split-either-at`。同じ型の条件のもとで、関数 `f` と引数 `x` について、純粋な意味の後方関数の組が `k` に分かれるなら、
+-- `f` の実行は、どちらの順でも終えられる仕様 (`AfterAny`) を満たす。
+--
+-- 証明は、`SplitCopy` の証明の、`CopyRefs` を `CopyRefsAt` に取り替えたものである。
+-- 参照一つについての補題 (`points-exact`、`points-apart`、`points-no-common`) は、`SplitCopy` のものを、そのまま使う。
+--
+-- 示していないこと。
+-- 二つの条件の片方を外した文は、このモジュールでは、扱っていない。
+-- `SplitCopy` の `CopyRefs` から `CopyRefsAt` が出ること (`SplitCopy` の定理が、ここの定理の特別な場合であること) も、ここでは示していない。
 open import SankhataTheory.Allocator
 
 module SankhataTheory.SplitCopyAt (L : Allocator) where
@@ -141,3 +150,17 @@ split-rest-at {σ} {τ} cσ cτ x g y g' k w' a h rep dah seq =
        R₀ (disjoint-sym (disjoint-subset sr dah))
        (owed-exact-at {σ} long cσ x g (k long j₀))
        seq
+
+-- 実行のあとの述語 (`After`) の中の、残りの断片に、`split-rest-at` を当てる。
+after-any-at : ∀ {σ τ} → CopyRefsAt long σ → CopyRefsAt short τ → (x : gives σ) (g : Where σ x)
+  (y : gives τ) (k : Apart σ τ x y) (w' : Val) →
+  After σ τ x g (y , λ q → k short q , k long) w' ⊢ AfterAny σ τ x g (y , k) w'
+after-any-at {σ} {τ} cσ cτ x g y k w' (after {g' = g'} (sep d rep seq)) =
+  after (sep d rep (split-rest-at {σ} {τ} cσ cτ x g y g' k w' _ _ rep d seq))
+
+-- 予想 3 の証明。前からある定理 `runs` の事後条件を、上の補題で言い換える。
+split-either-at : SplitEitherAt
+split-either-at {σ} {τ} cσ cτ f x k e g w =
+  triple-conseq (λ r → r) (runs f x g w) λ w' m →
+    after-any-at {σ} {τ} cσ cτ x g (⟦ f ⟧ᶠ x .fst) k w'
+      (subst (λ b → After σ τ x g b w' _) (λ i → ⟦ f ⟧ᶠ x .fst , λ q → e q i) m)
