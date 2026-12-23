@@ -878,9 +878,10 @@ ended-any {a = a} x z ((l , C) , _) _ = counted λ where
       .spec h f s (sep d r r')
 
 -- 予想 6 の反例。`ended` は、後方関数の等式も満たす。
+-- 残す型 `σ` は、`short` の参照 `ref short u64` に取る。結果が `short` の参照を持つ場合の反例である。
 plain-exactly-fails : ¬ PlainExactly
 plain-exactly-fails H =
-  H (ended {a = u64} {σ = val u64})
+  H (ended {a = u64} {σ = ref short u64})
     (λ (x , z) → (λ ℓ q → keep long ℓ x , q) , (λ _ → refl) , ended-any x z) .fst
 
 -- 予想 5 の反例。予想 5 は、仮定が弱いので、予想 6 より強い。
@@ -938,7 +939,8 @@ rev-empty {a = a} {x = x} {g = l , C} {m = y , k} (after (sep d (ref {l = l'} {C
         Gives (Owed (ref short a) y (l' , C') short) (Owed (ref long a) x (l , C) short) (k tt .snd))
       (t tt))
 
--- だから、`ref long a` を表す値から始めるどんな機械の計算も、その仕様を満たさない。
+-- だから、引数の表現を持つ断片 `h` と、それに合う割り当て器の状態 `s` が一つでもあれば、
+-- `ref long a` を表す値から始めるどんな機械の計算も、その仕様を満たさない。
 rev-fails : (mm : M Val) (x : ⟦ a ⟧) (g : Where (ref long a) x) (w : Val) (h : Heap Val) (s : State) →
   Rep (ref long a) x g w h → Valid h s →
   (n : ℕ) (m : Σ[ y ∈ ⟦ a ⟧ ] BackRev (ref long a) (ref short a) x y) →
@@ -1032,6 +1034,14 @@ _ : ∀ {x y q q' : ⟦ u64 ⟧} →
   ⟦ halves {a = u64} {b = u64} ⟧ᶠ (x , y) .snd (q , tt) .snd (tt , q') ≡ (q , q')
 _ = refl
 
+-- `runs` を、`halves` に当てる。結果は、二つのライフタイムの参照を、両方持つ。
+_ : (x : ⟦ u64 ⟧ × ⟦ u64 ⟧) (g : Where (ref long (prod (own u64) (own u64))) x) (w : Val) →
+  CountedTriple 0 (Rep (ref long (prod (own u64) (own u64))) x g w)
+    (exec (halves {a = u64} {b = u64}) w)
+    (After (ref long (prod (own u64) (own u64))) (ref short u64 ⊗ ref long u64) x g
+      (x , λ (q , _) → tt , λ (_ , q') → q , q'))
+_ = runs halves
+
 -- 例。`plain-runs` を、`short` の参照と `long` の参照を入れ替える関数に当てる。
 -- 実行は、別々の二つの分離含意を残す。二つのライフタイムを、どちらの順で終えてもよい。
 _ : (x : ⟦ u64 ⟧ × ⟦ u64 ⟧) (g : Where (ref short u64 ⊗ ref long u64) x) (w : Val) →
@@ -1047,3 +1057,11 @@ _ : (x v : ⟦ u64 ⟧) (g : Where (val (own u64) ⊗ val u64) (x , v)) (w : Val
     (AfterAny (val (own u64) ⊗ val u64) (val (own u64) ⊗ val u64) (x , v) g
       ((v , x) , λ _ _ → tt , tt))
 _ = λ x v → plain-runs (lend overwrite) tt (x , v) .snd .snd
+
+-- 関数をつないだものにも、`plain-runs` を当てられる。対の二つの成分を借りて、入れ替える。
+_ : (x : ⟦ u64 ⟧ × ⟦ u64 ⟧) (g : Where (ref long (prod (own u64) (own u64))) x) (w : Val) →
+  CountedTriple 0 (Rep (ref long (prod (own u64) (own u64))) x g w)
+    (exec (prim (both {ℓ = long} {a = u64} {b = u64}) ⨾ prim swap) w)
+    (AfterAny (ref long (prod (own u64) (own u64))) (ref long u64 ⊗ ref long u64) x g
+      ((x .snd , x .fst) , plain-runs (prim (both {ℓ = long} {a = u64} {b = u64}) ⨾ prim swap) (tt , tt) x .fst))
+_ = λ x → plain-runs (prim both ⨾ prim swap) (tt , tt) x .snd .snd
