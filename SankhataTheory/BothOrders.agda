@@ -19,6 +19,7 @@
 -- - `both-apart-any-fails`。述語に何も仮定しないと、余地があっても、どちらの順でも順に使える断片が、別々に使えるとは限らない。
 -- - `both-apart-own-room-fails`。余地のうち、渡す二つの断片が互いに交わらないことを落とすと、返す述語が二つとも精密でも、同じく限らない。
 -- - `comb-both-apart-fails`。順に使う形を櫛の形に替えると、返す述語が二つとも精密で、余地があっても、同じく限らない。
+--   この反例の余地は、空の断片二つである。櫛の形に渡せるのも、空の断片だけである。
 module SankhataTheory.BothOrders where
 
 open import Cubical.Foundations.Prelude
@@ -297,6 +298,7 @@ both-apart-any-fails H = not-apart01
 -- 返す述語は、二つとも、番地 0 の領域である。
 -- 櫛の形では、空を渡し、番地 0 の領域から `Opt` を作る断片として空を渡すと、`h` がそのまま返る (`comb-live`)。
 -- どちらの順でも、返るのは同じ領域なので、別々には使えない。
+-- 余地を満たすのは、空の断片二つだけである。`h` と交わらずに `Opt` を満たす断片が、空の断片だけだからである。
 Opt : HProp Unit
 Opt h = (h ≡ ∅) ⊎ (h ≡ single 0 tt)
 

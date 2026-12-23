@@ -131,6 +131,7 @@ NoShort (box σ) = NoShort σ
 
 -- 予想 12。結果の型が `short` の参照を含まなければ、どの関数も、
 -- 純粋な意味の後方関数がライフタイムごとの後方関数に分かれ、実行が、別々の二つの分離含意を残す。
+-- この仮定のもとでは、`short` の終わりに渡す値が一つしかないので、後方関数は、どれも、形の上で分かれる。
 LongOnlyEither : Type
 LongOnlyEither = ∀ {σ τ} → NoShort τ → (f : Fn σ τ) (x : gives σ) →
   Σ[ k ∈ Apart σ τ x (⟦ f ⟧ᶠ x .fst) ]
