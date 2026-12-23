@@ -374,6 +374,17 @@ private
     _ : Apart (0 ↦ tt) Q₀ (1 ↦ tt) S₀ h₀
     _ = both-apart (0 ↦ tt) Q₀ (1 ↦ tt) S₀ h₀ precise room (orders .fst) (orders .snd)
 
-    -- 順に使えるので、櫛の形でも使える。
-    _ : Comb (0 ↦ tt) Q₀ (1 ↦ tt) S₀ h₀
-    _ = seq-comb (0 ↦ tt) Q₀ (1 ↦ tt) S₀ h₀ (orders .fst)
+    -- 順に使える断片を、櫛の形で使う。
+    -- 上の断片 `h₀` では、櫛の形に渡せる断片がないので、櫛の形の文は、中身なしに成り立つ。
+    -- だから、別の断片で確かめる。空の断片は、番地 0 の領域を受け取って、そのまま返す。
+    -- そこへ、番地 0 の領域から、番地 1 と番地 0 の領域を作る断片 (番地 1 の領域) を渡すと、二つの領域が返る。
+    Q₁ : HProp Unit
+    Q₁ = 1 ↦ tt ∗ 0 ↦ tt
+
+    seq-live : Seq (0 ↦ tt) (0 ↦ tt) Q₁ Q₁ ∅
+    seq-live d p = sep-comm (sep (disjoint-empty-left _) (λ _ r → r) p)
+
+    _ : Q₁ ((∅ ∪ single 0 tt) ∪ single 1 tt)
+    _ = seq-comb (0 ↦ tt) (0 ↦ tt) Q₁ Q₁ ∅ seq-live (disjoint-empty-left _) pts
+          (disjoint-sym (disjoint-single-left {h = single 0 tt} {a = 1} {w = tt} refl))
+          (λ { d pts → sep d pts pts })

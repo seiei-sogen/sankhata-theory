@@ -518,32 +518,58 @@ private
     _ = both-back {σ = ref long u64} {τ = ref long u64} z g₀ z (λ q → q , λ q' → q')
           (λ q → q , λ q' → q') _ _ short-first long-first
 
-    -- 残りの断片には、余地がある。返す断片として、番地 0 の領域を取れる。
-    room : Room (Owed (ref long u64) z g₀ short tt) (Owed (ref long u64) z g₀ long z) (∅ ∪ ∅)
-    room = ∅ , single 0 (int z) ∪ ∅ , ε , cell ,
-      disjoint-empty-left _ , disjoint-empty-right _ , disjoint-empty-left _
+    -- 例。`short` の参照と `long` の参照を一つずつ持つ対を、そのまま返したあとの、残りの断片。
+    -- `short` の参照は番地 0 の領域を、`long` の参照は番地 1 の領域を指す。残りは空で、返された断片を、そのまま返す。
+    σ₁ : RTy
+    σ₁ = ref short u64 ⊗ ref long u64
+
+    x₁ : gives σ₁
+    x₁ = z , z
+
+    g₁ : Where σ₁ x₁
+    g₁ = ((0 , []) , (λ w → w) , hole-root) , ((1 , []) , (λ w → w) , hole-root)
+
+    -- ライフタイムの終わりに渡す値は、もとの中身と違う。
+    i₁ j₁ : ⟦ u64 ⟧
+    i₁ = fromℕ 5
+    j₁ = fromℕ 7
+
+    rest₁ : Either σ₁ σ₁ x₁ g₁ x₁ g₁ (λ _ q → q) (∅ ∪ ∅)
+    rest₁ = sep (disjoint-empty-left ∅) (λ _ _ o → o) (λ _ _ o → o)
+
+    -- 残りの断片には、余地がある。`short` の終わりに番地 0 の領域を、`long` の終わりに番地 1 の領域を返せる。
+    room₁ : Room (Owed σ₁ x₁ g₁ short (i₁ , tt)) (Owed σ₁ x₁ g₁ long (tt , j₁)) (∅ ∪ ∅)
+    room₁ = (single 0 (int i₁) ∪ ∅) ∪ ∅ , ∅ ∪ (single 1 (int j₁) ∪ ∅) ,
+      sep (disjoint-empty-right _) (int i₁ , sep (disjoint-empty-right _) pts (u64 ε)) ε ,
+      sep (disjoint-empty-left _) ε (int j₁ , sep (disjoint-empty-right _) pts (u64 ε)) ,
+      disjoint-union-left
+        (disjoint-union-left
+          (disjoint-single-left {h = ∅ ∪ (single 1 (int j₁) ∪ ∅)} {a = 0} {w = int i₁} refl)
+          (disjoint-empty-left _))
+        (disjoint-empty-left _) ,
+      disjoint-empty-left _ , disjoint-empty-left _
 
     -- 残りの断片は、どちらの順にも使える。
-    short-rest : ShortFirst (ref long u64) (ref long u64) z g₀ z g₀ (λ q → q , λ q' → q') (∅ ∪ ∅)
+    short-rest : ShortFirst σ₁ σ₁ x₁ g₁ x₁ g₁ (λ q → q , λ q' → q') (∅ ∪ ∅)
     short-rest =
-      apart-seq-all {P = Owed (ref long u64) z g₀ short} {Q = λ q → Owed (ref long u64) z g₀ short q}
-        {R = Owed (ref long u64) z g₀ long} {S = λ q → Owed (ref long u64) z g₀ long q} rest
+      apart-seq-all {P = Owed σ₁ x₁ g₁ short} {Q = λ q → Owed σ₁ x₁ g₁ short q}
+        {R = Owed σ₁ x₁ g₁ long} {S = λ q → Owed σ₁ x₁ g₁ long q} rest₁
 
-    long-rest : LongFirst (ref long u64) (ref long u64) z g₀ z g₀ (λ q → q , λ q' → q') (∅ ∪ ∅)
-    long-rest = either-long {σ = ref long u64} {τ = ref long u64} z g₀ z g₀ (λ _ q → q) rest
+    long-rest : LongFirst σ₁ σ₁ x₁ g₁ x₁ g₁ (λ q → q , λ q' → q') (∅ ∪ ∅)
+    long-rest = either-long {σ = σ₁} {τ = σ₁} x₁ g₁ x₁ g₁ (λ _ q → q) rest₁
 
     -- 予想 8、9、11 を、残りの断片に当てる。
-    _ : Either (ref long u64) (ref long u64) z g₀ z g₀
-      (pick {σ = ref long u64} {τ = ref long u64} {x = z} {y = z}
-        (λ q → q , λ q' → q') (λ q → q , λ q' → q') tt z)
+    _ : Either σ₁ σ₁ x₁ g₁ x₁ g₁
+      (pick {σ = σ₁} {τ = σ₁} {x = x₁} {y = x₁}
+        (λ q → q , λ q' → q') (λ q → q , λ q' → q') (i₁ , tt) (tt , j₁))
       (∅ ∪ ∅)
-    _ = both-either {σ = ref long u64} {τ = ref long u64} z g₀ z g₀ (λ q → q , λ q' → q')
-          (λ q → q , λ q' → q') (∅ ∪ ∅) tt z room short-rest long-rest
+    _ = both-either {σ = σ₁} {τ = σ₁} x₁ g₁ x₁ g₁ (λ q → q , λ q' → q')
+          (λ q → q , λ q' → q') (∅ ∪ ∅) (i₁ , tt) (tt , j₁) room₁ short-rest long-rest
 
-    _ : (tt ≡ tt) × (z ≡ z)
-    _ = both-split {σ = ref long u64} {τ = ref long u64} z g₀ z g₀ (λ q → q , λ q' → q')
-          (λ q → q , λ q' → q') (∅ ∪ ∅) tt z room short-rest long-rest
+    _ : ((i₁ , tt) ≡ (i₁ , tt)) × ((tt , j₁) ≡ (tt , j₁))
+    _ = both-split {σ = σ₁} {τ = σ₁} x₁ g₁ x₁ g₁ (λ q → q , λ q' → q')
+          (λ q → q , λ q' → q') (∅ ∪ ∅) (i₁ , tt) (tt , j₁) room₁ short-rest long-rest
 
-    _ : (tt ≡ tt) × (z ≡ z)
-    _ = either-split {σ = ref long u64} {τ = ref long u64} z g₀ z g₀ (λ q → q , λ q' → q')
-          (λ _ q → q) (∅ ∪ ∅) tt z room short-rest rest
+    _ : ((i₁ , tt) ≡ (i₁ , tt)) × ((tt , j₁) ≡ (tt , j₁))
+    _ = either-split {σ = σ₁} {τ = σ₁} x₁ g₁ x₁ g₁ (λ q → q , λ q' → q')
+          (λ _ q → q) (∅ ∪ ∅) (i₁ , tt) (tt , j₁) room₁ short-rest rest₁
