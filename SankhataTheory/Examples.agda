@@ -1,19 +1,28 @@
 -- 例
 --
--- 型の付く例を二つと、型が付かずに機械がメモリエラーを起こす例を二つ置く。
+-- 引き算の値の例を一つ、型の付く項の例を三つ、型が付かずに機械がメモリエラーを起こす例を二つ置く。
 module SankhataTheory.Examples where
 
 open import Cubical.Foundations.Prelude
+open import Cubical.Data.Bool using (true)
 open import Cubical.Data.Empty using (⊥)
-open import Cubical.Data.List using ([])
-open import Cubical.Data.Sigma using (Σ-syntax; _,_)
+open import Cubical.Data.List using ([]; _∷_)
+open import Cubical.Data.Sigma using (Σ-syntax; _×_; _,_)
 open import Cubical.Data.Unit using (tt)
 open import SankhataTheory.Syntax
 open import SankhataTheory.Typing
 open import SankhataTheory.Pure
+open import SankhataTheory.Cells
 open import SankhataTheory.Heap
-open import SankhataTheory.Machine
-open import SankhataTheory.Adequacy
+open import SankhataTheory.Value
+open import SankhataTheory.Allocator using (bump)
+open import SankhataTheory.Machine word64 bump
+open import SankhataTheory.Adequacy bump
+
+-- 引き算は、第一引数から第二引数を引く。負になるときは 2^64 を足す。
+_ : (eval sub (fromℕ 5) (fromℕ 3) ≡ fromℕ 2) ×
+  (eval sub (fromℕ 3) (fromℕ 5) ≡ fromℕ 18446744073709551614)
+_ = refl , refl
 
 -- 領域を確保して `1` を入れ、その場で `41` に書き換え、解放する。
 -- 古い中身と、解放して取り出した中身を足す。
@@ -57,6 +66,28 @@ caseOnCopy-typed =
 
 _ : denote caseOnCopy-typed tt ≡ fromℕ 42
 _ = refl
+
+-- 入れ子の `own` の内側の領域を借りて、その場で `1` を足す。
+-- 外側の `own` の値は持ち主に残り、確保も解放もしない。
+addOneInside : Tm
+addOneInside =
+  borrow (var 0) (onOwn (seq
+    (exchange (lit (fromℕ 0)))
+    (exchange (binop add (var 0) (lit (fromℕ 1))))))
+
+-- `addOneInside` に型が付く。返り値の第二成分は、途中で入れた `0` である。
+addOneInside-typed :
+  HasType (own (own u64) ∷ []) (true ∷ []) addOneInside (prod (own (own u64)) u64)
+addOneInside-typed =
+  borrow (left nil) (var (here nil)) (onOwn (seq (skip nil)
+    (exchange (lit (skip nil)))
+    (exchange (binop (left (skip nil)) (var (here (skip nil))) (lit (skip (skip nil)))))))
+
+_ : ∀ n → denote addOneInside-typed (n , tt) ≡ (eval add n (fromℕ 1) , fromℕ 0)
+_ = λ _ → refl
+
+_ : ∀ n → (allocs addOneInside-typed (n , tt) ≡ 0) × (frees addOneInside-typed (n , tt) ≡ 0)
+_ = λ _ → refl , refl
 
 -- 同じ `own` の値を二度解放する。変数 `0` を二度使うので、型は付かない。
 doubleFree : Tm

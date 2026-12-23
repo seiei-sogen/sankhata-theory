@@ -11,7 +11,7 @@ module SankhataTheory.Typing where
 open import Cubical.Foundations.Prelude
 open import Cubical.Data.Bool using (Bool; true; false)
 open import Cubical.Data.List using (List; []; _∷_; length)
-open import Cubical.Data.Nat using (ℕ; zero; suc)
+open import Cubical.Data.Nat using (ℕ; suc)
 open import Cubical.Data.Unit using (Unit)
 open import SankhataTheory.Syntax
 
@@ -24,6 +24,7 @@ private variable
   u u₁ u₂ : Usage
   a b σ τ : Ty
   e e₁ e₂ : Tm
+  c c₁ c₂ : Cmd
   i : ℕ
   n : Word64
   op : BinOp
@@ -56,9 +57,15 @@ data Var : List Ty → Usage → ℕ → Ty → Type where
   there : Droppable o σ → Var Δ u i τ → Var (σ ∷ Δ) (o ∷ u) (suc i) τ
 
 -- 型付けの導出。`HasType Δ u e τ` は、型の並び `Δ` のもとで、項 `e` が `u` の変数を消費して
--- 型 `τ` を持つことを表す。README の `Γ ⊢ e : τ` の `Γ` は、`Δ` と `u` の組に当たる。
+-- 型 `τ` を持つことを表す。`docs/scaffold.md` の `Γ ⊢ e : τ` の `Γ` は、`Δ` と `u` の組に当たる。
 -- 純粋な意味は、この導出の上の再帰で定義する。
-data HasType : List Ty → Usage → Tm → Ty → Type where
+data HasType : List Ty → Usage → Tm → Ty → Type
+
+-- 借りた場所を使う手続きの型付け。`HasCmd Δ u a c τ` は、型 `a` の値がある場所を借りた手続き `c` が、
+-- `u` の変数を消費して型 `τ` の値を返し、場所に型 `a` の値を残すことを表す。
+data HasCmd : List Ty → Usage → Ty → Cmd → Ty → Type
+
+data HasType where
   var : Var Δ u i τ → HasType Δ u (var i) τ
   lit : Discard Δ u → HasType Δ u (lit n) u64
   binop : Split Δ u u₁ u₂ → HasType Δ u₁ e₁ u64 → HasType Δ u₂ e₂ u64 →
@@ -76,8 +83,21 @@ data HasType : List Ty → Usage → Tm → Ty → Type where
     HasType Δ u (letIn e₁ e₂) τ
   alloc : HasType Δ u e τ → HasType Δ u (alloc e) (own τ)
   free : HasType Δ u e (own τ) → HasType Δ u (free e) τ
-  replace : Split Δ u u₁ u₂ → HasType Δ u₁ e₁ (own τ) → HasType Δ u₂ e₂ τ →
-    HasType Δ u (replace e₁ e₂) (prod (own τ) τ)
+  -- 新しい中身の型 `τ` は、古い中身の型 `σ` と違ってよい。
+  replace : Split Δ u u₁ u₂ → HasType Δ u₁ e₁ (own σ) → HasType Δ u₂ e₂ τ →
+    HasType Δ u (replace e₁ e₂) (prod (own τ) σ)
+  borrow : Split Δ u u₁ u₂ → HasType Δ u₁ e (own a) → HasCmd Δ u₂ a c τ →
+    HasType Δ u (borrow e c) (prod (own a) τ)
+
+data HasCmd where
+  exchange : HasType Δ u e a → HasCmd Δ u a (exchange e) a
+  ret : HasType Δ u e τ → HasCmd Δ u a (ret e) τ
+  seq : Split Δ u u₁ u₂ → HasCmd Δ u₁ a c₁ σ → HasCmd (σ ∷ Δ) (true ∷ u₂) a c₂ τ →
+    HasCmd Δ u a (seq c₁ c₂) τ
+  onFst : HasCmd Δ u a c τ → HasCmd Δ u (prod a b) (onFst c) τ
+  onSnd : HasCmd Δ u b c τ → HasCmd Δ u (prod a b) (onSnd c) τ
+  onOwn : HasCmd Δ u a c τ → HasCmd Δ u (own a) (onOwn c) τ
+  onSum : HasCmd Δ u a c₁ τ → HasCmd Δ u b c₂ τ → HasCmd Δ u (sum a b) (onSum c₁ c₂) τ
 
 Discard-length : Discard Δ u → length u ≡ length Δ
 Discard-length nil = refl
@@ -109,3 +129,4 @@ HasType-length (letIn s _ _) = Split-length s
 HasType-length (alloc d) = HasType-length d
 HasType-length (free d) = HasType-length d
 HasType-length (replace s _ _) = Split-length s
+HasType-length (borrow s _ _) = Split-length s

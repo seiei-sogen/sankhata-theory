@@ -3,19 +3,26 @@
 -- `Triple P m Q` は、分離論理の三つ組である。
 -- フレームを定義に入れてあるので、三つのことを一度に言う。
 -- 計算はメモリエラーを起こさずに停止する。
--- 計算は、自分が所有しない断片に触れない。
+-- 計算は、自分が所有しない断片を書き換えない。
 -- 停止したときに残る断片は、事後条件が述べるものだけである。
-module SankhataTheory.Triple where
+--
+-- `CountedTriple k P m Q` は、これに確保の回数を加えたものである。
+-- 規則はこちらについて示す。割り当て器 `L` は何でもよい。
+open import SankhataTheory.Allocator
+
+module SankhataTheory.Triple (L : Allocator) where
 
 open import Cubical.Foundations.Prelude
 open import Cubical.Data.Maybe as Maybe using (just)
-open import Cubical.Data.Nat using (suc)
-open import Cubical.Data.Nat.Order using (≤-refl; ≤-sucℕ)
-open import Cubical.Data.Sigma using (Σ-syntax; _×_; _,_; fst; snd)
+open import Cubical.Data.Nat using (ℕ; _+_; +-assoc; +-comm; +-zero)
+open import Cubical.Data.Sigma using (Σ-syntax; _×_; _,_)
+open import SankhataTheory.Syntax using (word64)
 open import SankhataTheory.Heap
 open import SankhataTheory.HProp
-open import SankhataTheory.Machine
+open import SankhataTheory.Value
+open import SankhataTheory.Machine word64 L
 
+open Allocator L
 open M using (_>>=_)
 
 private variable
@@ -26,20 +33,31 @@ private variable
 -- `m` は `h ∪ f` から始めてエラーなく停止する。
 -- 停止したときのヒープは `h' ∪ f` の形で、結果 `a` と `h'` は `Q a h'` を満たす。
 --
--- `n` は機械が次に確保するアドレスである。
--- `h ∪ f` が `n` 以上のアドレスを使っていないことを仮定し、停止したときにも同じことが成り立つと結論する。
+-- `s` は割り当て器の状態である。
+-- `s` が `h ∪ f` に合っていることを仮定し、停止したときにも同じことが成り立つと結論する。
 --
 -- レコードで包むのは、`P`、`m`、`Q` を型検査器が推論できるようにするためである。
 record Triple (P : HProp Val) (m : M A) (Q : A → HProp Val) : Type where
   constructor triple
   field
-    spec : ∀ h f n → P h → Disjoint h f → Fresh (h ∪ f) n →
-      Σ[ a ∈ A ] Σ[ h' ∈ Heap Val ] Σ[ n' ∈ Addr ]
-        (m (mem (h ∪ f) n) ≡ ok a (mem (h' ∪ f) n')) × Disjoint h' f × Fresh (h' ∪ f) n' × Q a h'
+    spec : ∀ h f s → P h → Disjoint h f → Valid (h ∪ f) s →
+      Σ[ a ∈ A ] Σ[ h' ∈ Heap Val ] Σ[ s' ∈ State ]
+        (m (mem (h ∪ f) s) ≡ ok a (mem (h' ∪ f) s')) × Disjoint h' f × Valid (h' ∪ f) s' × Q a h'
+
+-- `Triple P m Q` が成り立ち、`m` はちょうど `k` 回だけ確保する。
+record CountedTriple (k : ℕ) (P : HProp Val) (m : M A) (Q : A → HProp Val) : Type where
+  constructor counted
+  field
+    spec : ∀ h f s → P h → Disjoint h f → Valid (h ∪ f) s →
+      Σ[ a ∈ A ] Σ[ h' ∈ Heap Val ] Σ[ s' ∈ State ]
+        (m (mem (h ∪ f) s) ≡ ok a (mem (h' ∪ f) s')) × Disjoint h' f × Valid (h' ∪ f) s' ×
+          Q a h' × (count s' ≡ k + count s)
 
 open Triple public
+open CountedTriple public
 
 private variable
+  i j k : ℕ
   P P' P₁ P₂ F : HProp Val
   Q Q' Q₁ : A → HProp Val
   Q₂ : B → HProp Val
@@ -47,74 +65,110 @@ private variable
   m : M A
   m₂ : M B
 
-triple-pure : {a : A} → P ⊢ Q a → Triple P (M.pure a) Q
-triple-pure {a = a} hQ .spec h _ n hP hd hn = a , h , n , refl , hd , hn , hQ hP
+-- 確保の回数を忘れる。
+forget : CountedTriple k P m Q → Triple P m Q
+forget hm .spec h f s hP hd hv =
+  let (a , h' , s' , e , hd' , hv' , hQ , _) = hm .spec h f s hP hd hv
+  in a , h' , s' , e , hd' , hv' , hQ
 
-triple-bind : {k : A → M B} → Triple P m Q → (∀ a → Triple (Q a) (k a) S) → Triple P (m >>= k) S
-triple-bind {k = k} hm hk .spec h f n hP hd hn =
-  let (a , h₁ , n₁ , e₁ , hd₁ , hn₁ , hQ) = hm .spec h f n hP hd hn
-      (b , h₂ , n₂ , e₂ , hd₂ , hn₂ , hS) = hk a .spec h₁ f n₁ hQ hd₁ hn₁
-  in b , h₂ , n₂ , cong (λ r → M.bindRes r k) e₁ ∙ e₂ , hd₂ , hn₂ , hS
+-- 等しい回数に取り替える。
+triple-count : i ≡ j → CountedTriple i P m Q → CountedTriple j P m Q
+triple-count {P = P} {m = m} {Q = Q} e = subst (λ k → CountedTriple k P m Q) e
+
+triple-pure : {a : A} → P ⊢ Q a → CountedTriple 0 P (M.pure a) Q
+triple-pure {a = a} hQ .spec h _ s hP hd hv = a , h , s , refl , hd , hv , hQ hP , refl
+
+triple-bind : {g : A → M B} → CountedTriple i P m Q → (∀ a → CountedTriple j (Q a) (g a) S) →
+  CountedTriple (i + j) P (m >>= g) S
+triple-bind {i = i} {j = j} {g = g} hm hg .spec h f s hP hd hv =
+  let (a , h₁ , s₁ , e₁ , hd₁ , hv₁ , hQ , c₁) = hm .spec h f s hP hd hv
+      (b , h₂ , s₂ , e₂ , hd₂ , hv₂ , hS , c₂) = hg a .spec h₁ f s₁ hQ hd₁ hv₁
+  in b , h₂ , s₂ , cong (λ r → M.bindRes r g) e₁ ∙ e₂ , hd₂ , hv₂ , hS ,
+     c₂ ∙ cong (j +_) c₁ ∙ +-assoc j i (count s) ∙ cong (_+ count s) (+-comm j i)
+
+-- 続きの計算が確保しないとき。
+triple-then : {g : A → M B} → CountedTriple i P m Q → (∀ a → CountedTriple 0 (Q a) (g a) S) →
+  CountedTriple i P (m >>= g) S
+triple-then hm hg = triple-count (+-zero _) (triple-bind hm hg)
 
 -- 事前条件を強め、事後条件を弱める。
-triple-conseq : P' ⊢ P → Triple P m Q → (∀ a → Q a ⊢ Q' a) → Triple P' m Q'
-triple-conseq hP hm hQ .spec h f n hP' hd hn =
-  let (a , h' , n' , e , hd' , hn' , hQa) = hm .spec h f n (hP hP') hd hn
-  in a , h' , n' , e , hd' , hn' , hQ a hQa
+triple-conseq : P' ⊢ P → CountedTriple k P m Q → (∀ a → Q a ⊢ Q' a) → CountedTriple k P' m Q'
+triple-conseq hP hm hQ .spec h f s hP' hd hv =
+  let (a , h' , s' , e , hd' , hv' , hQa , c) = hm .spec h f s (hP hP') hd hv
+  in a , h' , s' , e , hd' , hv' , hQ a hQa , c
 
-triple-exists : {P : X → HProp Val} → (∀ x → Triple (P x) m Q) → Triple (ex P) m Q
-triple-exists H .spec h f n (x , hP) = H x .spec h f n hP
+triple-exists : {P : X → HProp Val} → (∀ x → CountedTriple k (P x) m Q) → CountedTriple k (ex P) m Q
+triple-exists H .spec h f s (x , hP) = H x .spec h f s hP
 
 -- フレーム規則。計算は、`F` が所有する断片に触れない。
-triple-frame : (F : HProp Val) → Triple P m Q → Triple (P ∗ F) m (λ a → Q a ∗ F)
-triple-frame {m = m} F hm .spec _ f n (sep {h₁ = h₁} {h₂ = h₂} d₁₂ hP hF) hd hn =
+triple-frame : (F : HProp Val) → CountedTriple k P m Q → CountedTriple k (P ∗ F) m (λ a → Q a ∗ F)
+triple-frame {m = m} F hm .spec _ f s (sep {h₁ = h₁} {h₂ = h₂} d₁₂ hP hF) hd hv =
   let (d₁ , d₂) = disjoint-union-left-inv hd
-      (a , h₁' , n' , e , hd' , hn' , hQ) =
-        hm .spec h₁ (h₂ ∪ f) n hP (disjoint-union-right d₁₂ d₁)
-          (subst (λ H → Fresh H n) (union-assoc h₁ h₂ f) hn)
+      (a , h₁' , s' , e , hd' , hv' , hQ , c) =
+        hm .spec h₁ (h₂ ∪ f) s hP (disjoint-union-right d₁₂ d₁)
+          (subst (λ H → Valid H s) (union-assoc h₁ h₂ f) hv)
       (d₁₂' , d₁') = disjoint-union-right-inv hd'
-  in a , h₁' ∪ h₂ , n' ,
-     cong (λ H → m (mem H n)) (union-assoc h₁ h₂ f) ∙ e ∙
-       cong (λ H → ok a (mem H n')) (sym (union-assoc h₁' h₂ f)) ,
+  in a , h₁' ∪ h₂ , s' ,
+     cong (λ H → m (mem H s)) (union-assoc h₁ h₂ f) ∙ e ∙
+       cong (λ H → ok a (mem H s')) (sym (union-assoc h₁' h₂ f)) ,
      disjoint-union-left d₁' d₂ ,
-     subst (λ H → Fresh H n') (sym (union-assoc h₁' h₂ f)) hn' ,
-     sep d₁₂' hQ hF
+     subst (λ H → Valid H s') (sym (union-assoc h₁' h₂ f)) hv' ,
+     sep d₁₂' hQ hF , c
 
 -- `m` が `P₁` だけを使い、残りの `F` を続きの計算に渡す。
-triple-bind-frame : {k : A → M B} → P ⊢ P₁ ∗ F → Triple P₁ m Q₁ →
-  (∀ a → Triple (Q₁ a ∗ F) (k a) S) → Triple P (m >>= k) S
-triple-bind-frame {F = F} hP hm hk =
-  triple-bind (triple-conseq hP (triple-frame F hm) (λ _ hQ → hQ)) hk
+triple-bind-frame : {g : A → M B} → P ⊢ P₁ ∗ F → CountedTriple i P₁ m Q₁ →
+  (∀ a → CountedTriple j (Q₁ a ∗ F) (g a) S) → CountedTriple (i + j) P (m >>= g) S
+triple-bind-frame {F = F} hP hm hg =
+  triple-bind (triple-conseq hP (triple-frame F hm) (λ _ hQ → hQ)) hg
 
--- 二つの計算を順に動かす。事前条件を二つに分けて、一つずつ渡す。
-triple-bind₂ : {k : A → B → M C} → P ⊢ P₁ ∗ P₂ → Triple P₁ m Q₁ → Triple P₂ m₂ Q₂ →
-  (∀ a b → Triple (Q₁ a ∗ Q₂ b) (k a b) S) → Triple P (m >>= λ a → m₂ >>= λ b → k a b) S
-triple-bind₂ hP h₁ h₂ hk =
+-- 二つの計算を順に動かし、確保しない計算 `g` に結果を渡す。事前条件を二つに分けて、一つずつ渡す。
+triple-bind₂ : {g : A → B → M C} → P ⊢ P₁ ∗ P₂ → CountedTriple i P₁ m Q₁ →
+  CountedTriple j P₂ m₂ Q₂ → (∀ a b → CountedTriple 0 (Q₁ a ∗ Q₂ b) (g a b) S) →
+  CountedTriple (i + j) P (m >>= λ a → m₂ >>= λ b → g a b) S
+triple-bind₂ {i = i} hP h₁ h₂ hg =
   triple-bind-frame hP h₁ λ a →
-    triple-bind-frame sep-comm h₂ λ b → triple-conseq sep-comm (hk a b) (λ _ hQ → hQ)
+    triple-count (+-zero _)
+      (triple-bind-frame sep-comm h₂ λ b → triple-conseq sep-comm (hg a b) (λ _ hQ → hQ))
 
 -- 確保は、新しい領域を一つ作る。
-triple-alloc : (w : Val) → Triple emp (M.alloc w) (λ a → a ↦ w)
-triple-alloc w .spec _ f n ε _ hn =
-  n , single n w , suc n , cong (λ H → ok n (mem H (suc n))) (insert≡single-union f n w) ,
-  disjoint-single-left (hn n ≤-refl) ,
-  fresh-union (fresh-single ≤-refl) (fresh-mono hn ≤-sucℕ) , pts
+triple-alloc : (w : Val) → CountedTriple 1 emp (M.alloc w) (λ a → a ↦ w)
+triple-alloc w .spec _ f s ε _ hv =
+  pick s , single (pick s) w , taken s ,
+  cong (λ H → ok (pick s) (mem H (taken s))) (insert≡single-union f (pick s) w) ,
+  disjoint-single-left (pick-free hv) , taken-valid w hv , pts , count-taken s
 
 -- 解放は、領域を一つ消費して、中身を返す。
-triple-free : (a : Addr) (w : Val) → Triple (a ↦ w) (M.free a) (λ r → ⌜ r ≡ w ⌝)
-triple-free a w .spec _ f n pts hd hn =
-  w , ∅ , n ,
+triple-free : (a : Addr) (w : Val) → CountedTriple 0 (a ↦ w) (M.free a) (λ r → ⌜ r ≡ w ⌝)
+triple-free a w .spec _ f s pts hd hv =
+  w , ∅ , released a s ,
   cong (Maybe.rec _ _) (subset-union-left (single a w) f a w (single-same a w)) ∙
-    cong (λ H → ok w (mem H n)) (erase-single-union {a = a} {w = w} hd) ,
-  disjoint-empty-left f , fresh-union-inv {h₁ = single a w} hn .snd , lift refl
+    cong (λ H → ok w (mem H (released a s))) (erase-single-union {a = a} {w = w} hd) ,
+  disjoint-empty-left f , released-valid a w hd hv , lift refl , count-released a s
 
--- その場での書き換えは、領域を保ったまま中身を取り替え、古い中身を返す。
-triple-swap : (a : Addr) (w w' : Val) →
-  Triple (a ↦ w) (M.swap a w') (λ r → ⌜ r ≡ w ⌝ ∗ a ↦ w')
-triple-swap a w w' .spec _ f n pts hd hn =
-  let (hn₁ , hn₂) = fresh-union-inv {h₁ = single a w} hn in
-  w , single a w' , n ,
-  cong (Maybe.rec _ _) (subset-union-left (single a w) f a w (single-same a w)) ∙
-    cong (λ H → ok w (mem H n)) (insert-single-union a w w' f) ,
-  disjoint-single-left (disjoint-single-left-inv {a = a} {w = w} hd) ,
-  fresh-union (fresh-single (fresh-single-inv {a = a} {w = w} hn₁)) hn₂ , lift-sep⁻ refl pts
+-- `C` は、位置 `o` にある値から、領域全体の値を作る。
+record Hole (o : Offset) (C : Val → Val) : Type where
+  constructor hole
+  field
+    filled : ∀ w → focusAt o (C w) ≡ just (w , C)
+
+open Hole public
+
+-- 読み込みは、領域を変えない。
+triple-load : ∀ {o} (C : Val → Val) → Hole o C → (a : Addr) (w : Val) →
+  CountedTriple 0 (a ↦ C w) (M.load (a , o)) (λ r → ⌜ r ≡ w ⌝ ∗ a ↦ C w)
+triple-load C hC a w .spec _ f s pts hd hv =
+  w , single a (C w) , s ,
+  cong (Maybe.rec _ _) (subset-union-left (single a (C w)) f a (C w) (single-same a (C w))) ∙
+    cong (Maybe.rec _ _) (hC .filled w) ,
+  hd , hv , lift-sep⁻ refl pts , refl
+
+-- その場での書き換えは、領域を保ったまま、位置 `o` にある値だけを取り替え、古い値を返す。
+triple-swap : ∀ {o} (C : Val → Val) → Hole o C → (a : Addr) (w w' : Val) →
+  CountedTriple 0 (a ↦ C w) (M.swap (a , o) w') (λ r → ⌜ r ≡ w ⌝ ∗ a ↦ C w')
+triple-swap C hC a w w' .spec _ f s pts hd hv =
+  w , single a (C w') , s ,
+  cong (Maybe.rec _ _) (subset-union-left (single a (C w)) f a (C w) (single-same a (C w))) ∙
+    cong (Maybe.rec _ _) (hC .filled w) ∙
+    cong (λ H → ok w (mem H s)) (insert-single-union a (C w) (C w') f) ,
+  disjoint-single-left (disjoint-single-left-inv {a = a} {w = C w} hd) ,
+  write-valid a (C w) (C w') hv , lift-sep⁻ refl pts , refl

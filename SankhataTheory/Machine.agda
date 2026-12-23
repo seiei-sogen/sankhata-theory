@@ -3,146 +3,143 @@
 -- ヒープのある抽象機械を、定義的インタプリタ `run` として与える。
 -- GC はない。領域は `alloc` が確保し、`free` が解放する。
 -- 機械は型も所有も見ない。型の付かない項も動かせて、そのときはエラーで止まりうる。
-module SankhataTheory.Machine where
+--
+-- 機械は、機械整数の代数 `A` と割り当て器 `L` について一般に定義する。
+-- C に写すのは、代数が `word64` の機械である。
+open import SankhataTheory.Syntax hiding (alloc; free)
+open import SankhataTheory.Allocator
+
+module SankhataTheory.Machine (A : Alg) (L : Allocator) where
 
 open import Cubical.Foundations.Prelude
 open import Cubical.Data.Empty using (⊥)
 open import Cubical.Data.List using (List; []; _∷_)
-open import Cubical.Data.Maybe as Maybe using (Maybe; nothing; just)
-open import Cubical.Data.Nat using (ℕ; zero; suc)
+open import Cubical.Data.Maybe as Maybe using ()
+open import Cubical.Data.Sigma using (_,_)
 open import Cubical.Data.Unit using (Unit; tt)
--- 機械の操作 `M.alloc`、`M.free` と名前が重なるので、項の構成子は `Tm.alloc`、`Tm.free` と書く。
-open import SankhataTheory.Syntax hiding (alloc; free)
 open import SankhataTheory.Heap
+open import SankhataTheory.Value
 
--- 機械の値。対と和は値の中に直接並べ、領域を使わない。
--- 領域を指すのは `addr` だけである。
-data Val : Type where
-  int : (n : Word64) → Val
-  pair : (w₁ w₂ : Val) → Val
-  inl : (w : Val) → Val
-  inr : (w : Val) → Val
-  addr : (a : Addr) → Val
+open Allocator L
 
--- 機械のメモリ。確保されている領域ごとに機械の値を一つ持つヒープと、次に確保するアドレスの組である。
--- 機械は `next` から順にアドレスを確保し、解放したアドレスを二度と使わない。
+private
+  -- この機械の値。
+  V : Type
+  V = Val[ A .Int ]
+
+-- 機械のメモリ。確保されている領域ごとに機械の値を一つ持つヒープと、割り当て器の状態の組である。
 record Mem : Type where
   constructor mem
   field
-    heap : Heap Val
-    next : Addr
+    heap : Heap V
+    next : State
 
 open Mem public
 
 -- 空のヒープから始める機械のメモリ。
 init : Mem
-init = mem ∅ 0
-
--- 機械のエラー。はじめの二つがメモリエラーである。
-data Err : Type where
-  -- 領域のないアドレス `a` を読み書きした。
-  invalidAccess : (a : Addr) → Err
-  -- 領域のないアドレス `a` を解放した。
-  invalidFree : (a : Addr) → Err
-  -- 値の形が演算に合わない。
-  stuck : Err
+init = mem ∅ start
 
 private variable
-  A B : Type
+  B C : Type
 
 -- 機械の計算の結果。エラーか、結果と新しいメモリの組である。
-data Res (A : Type) : Type where
-  ok : A → Mem → Res A
-  error : Err → Res A
+data Res (B : Type) : Type where
+  ok : B → Mem → Res B
+  error : Err → Res B
 
-ok-inj-val : {a a' : A} {σ σ' : Mem} → ok a σ ≡ ok a' σ' → a ≡ a'
+ok-inj-val : {a a' : B} {σ σ' : Mem} → ok a σ ≡ ok a' σ' → a ≡ a'
 ok-inj-val {a = a} = cong λ { (ok x _) → x ; (error _) → a }
 
-ok-inj-mem : {a a' : A} {σ σ' : Mem} → ok a σ ≡ ok a' σ' → σ ≡ σ'
+ok-inj-mem : {a a' : B} {σ σ' : Mem} → ok a σ ≡ ok a' σ' → σ ≡ σ'
 ok-inj-mem {σ = σ} = cong λ { (ok _ τ) → τ ; (error _) → σ }
 
-ok≢error : {a : A} {σ : Mem} {e : Err} → ok a σ ≡ error e → ⊥
+ok≢error : {a : B} {σ : Mem} {e : Err} → ok a σ ≡ error e → ⊥
 ok≢error p = subst (λ { (ok _ _) → Unit ; (error _) → ⊥ }) p tt
-
-int-inj : {n m : Word64} → int n ≡ int m → n ≡ m
-int-inj {n = n} = cong λ { (int k) → k ; _ → n }
 
 -- 機械の計算。メモリを受け取り、結果を返す。
 M : Type → Type
-M A = Mem → Res A
+M B = Mem → Res B
 
 module M where
 
   -- 結果を返すだけで、メモリに触れない。
-  pure : A → M A
+  pure : B → M B
   pure a σ = ok a σ
 
-  bindRes : Res A → (A → M B) → Res B
+  bindRes : Res B → (B → M C) → Res C
   bindRes (ok a σ) k = k a σ
   bindRes (error e) _ = error e
 
   infixl 1 _>>=_
 
   -- `m` のあとに `k` を動かす。`m` がエラーなら、そこで止まる。
-  _>>=_ : M A → (A → M B) → M B
+  _>>=_ : M B → (B → M C) → M C
   (m >>= k) σ = bindRes (m σ) k
 
   -- エラーで止まる。
-  fail : Err → M A
+  fail : Err → M B
   fail e _ = error e
 
   -- 領域を一つ確保して `w` を入れ、そのアドレスを返す。メモリは無限で、確保は失敗しない。
-  alloc : Val → M Addr
-  alloc w σ = ok (σ .next) (mem (insert (σ .heap) (σ .next) w) (suc (σ .next)))
+  alloc : V → M Addr
+  alloc w σ = ok (pick (σ .next)) (mem (insert (σ .heap) (pick (σ .next)) w) (taken (σ .next)))
 
   -- アドレス `a` の領域を解放して、中身を返す。
-  free : Addr → M Val
+  free : Addr → M V
   free a σ =
-    Maybe.rec (error (invalidFree a)) (λ w → ok w (mem (erase (σ .heap) a) (σ .next))) (σ .heap a)
+    Maybe.rec (error (invalidFree a))
+      (λ w → ok w (mem (erase (σ .heap) a) (released a (σ .next)))) (σ .heap a)
 
-  -- アドレス `a` の領域の中身を、その場で `w` に書き換える。古い中身を返す。
-  swap : Addr → Val → M Val
-  swap a w σ =
-    Maybe.rec (error (invalidAccess a)) (λ old → ok old (mem (insert (σ .heap) a w) (σ .next)))
+  -- 場所 `(a , o)` にある値を読む。
+  load : Place → M V
+  load (a , o) σ =
+    Maybe.rec (error (invalidAccess a))
+      (λ r → Maybe.rec (error stuck) (λ (w , _) → ok w σ) (focusAt o r)) (σ .heap a)
+
+  -- 場所 `(a , o)` にある値を、その場で `w` に書き換える。古い値を返す。
+  swap : Place → V → M V
+  swap (a , o) w σ =
+    Maybe.rec (error (invalidAccess a))
+      (λ r → Maybe.rec (error stuck)
+        (λ (old , k) → ok old (mem (insert (σ .heap) a (k w)) (σ .next))) (focusAt o r))
       (σ .heap a)
 
 open M using (_>>=_)
 
--- 環境を de Bruijn 添字で引く。
-lookup : List A → ℕ → Maybe A
-lookup [] _ = nothing
-lookup (x ∷ _) zero = just x
-lookup (_ ∷ xs) (suc i) = lookup xs i
-
 -- 機械の値の形で分岐する。形が合わなければ、`stuck` で止まる。
-matchInt : Val → (Word64 → M A) → M A
+matchInt : V → (A .Int → M B) → M B
 matchInt (int n) k = k n
 matchInt _ _ = M.fail stuck
 
-matchPair : Val → (Val → Val → M A) → M A
+matchPair : V → (V → V → M B) → M B
 matchPair (pair w₁ w₂) k = k w₁ w₂
 matchPair _ _ = M.fail stuck
 
-matchSum : Val → (Val → M A) → (Val → M A) → M A
+matchSum : V → (V → M B) → (V → M B) → M B
 matchSum (inl w) k₁ _ = k₁ w
 matchSum (inr w) _ k₂ = k₂ w
 matchSum _ _ _ = M.fail stuck
 
-matchAddr : Val → (Addr → M A) → M A
+matchAddr : V → (Addr → M B) → M B
 matchAddr (addr a) k = k a
 matchAddr _ _ = M.fail stuck
 
 -- 機械の実行。`run e ρ σ` は、項 `e` を、環境 `ρ` とメモリ `σ` から動かす。
 -- 環境は機械の値の並びで、de Bruijn 添字で引く。
--- 変数を使っても環境からは消えない。同じ `own` の値を二度使う項も動き、
--- そのアドレスが解放済みならメモリエラーで止まる。
-run : Tm → List Val → M Val
+-- 変数を使っても環境からは消えない。同じ `own` の値を二度使う項も動く。
+run : Tm → List V → M V
+
+-- 借りた場所 `p` を使う手続きの実行。
+-- 対の成分に進むときは位置が変わるだけで、メモリに触れない。
+runCmd : Cmd → Place → List V → M V
+
 run (var i) ρ = Maybe.rec (M.fail stuck) M.pure (lookup ρ i)
-run (lit n) _ = M.pure (int n)
+run (lit n) _ = M.pure (int (A .const n))
 run (binop op e₁ e₂) ρ = do
   w₁ ← run e₁ ρ
   w₂ ← run e₂ ρ
-  matchInt w₁ λ x → matchInt w₂ λ y → M.pure (int (eval op x y))
+  matchInt w₁ λ x → matchInt w₂ λ y → M.pure (int (A .apply op x y))
 run (pair e₁ e₂) ρ = do
   w₁ ← run e₁ ρ
   w₂ ← run e₂ ρ
@@ -173,5 +170,27 @@ run (replace e₁ e₂) ρ = do
   w₁ ← run e₁ ρ
   w₂ ← run e₂ ρ
   matchAddr w₁ λ a → do
-    old ← M.swap a w₂
+    old ← M.swap (a , []) w₂
     M.pure (pair (addr a) old)
+-- 貸すときも返すときも、メモリに触れない。`own` の値は、同じアドレスのまま持ち主に残る。
+run (borrow e c) ρ = do
+  w ← run e ρ
+  matchAddr w λ a → do
+    r ← runCmd c (a , []) ρ
+    M.pure (pair (addr a) r)
+
+runCmd (exchange e) p ρ = do
+  w ← run e ρ
+  M.swap p w
+runCmd (ret e) _ ρ = run e ρ
+runCmd (seq c₁ c₂) p ρ = do
+  w ← runCmd c₁ p ρ
+  runCmd c₂ p (w ∷ ρ)
+runCmd (onFst c) (a , o) ρ = runCmd c (a , π₁ ∷ o) ρ
+runCmd (onSnd c) (a , o) ρ = runCmd c (a , π₂ ∷ o) ρ
+runCmd (onOwn c) p ρ = do
+  w ← M.load p
+  matchAddr w λ a → runCmd c (a , []) ρ
+runCmd (onSum c₁ c₂) (a , o) ρ = do
+  w ← M.load (a , o)
+  matchSum w (λ _ → runCmd c₁ (a , ι₁ ∷ o) ρ) (λ _ → runCmd c₂ (a , ι₂ ∷ o) ρ)

@@ -1,0 +1,931 @@
+{
+ "meta": {
+  "schema_version": 2,
+  "subject": "issue #2〜#6 に着手する前の sankhata-theory の仕組みと設計理由",
+  "generated_at": "2026-12-22T10:46:37Z",
+  "repo_root": "/home/user/sankhata-theory",
+  "git_ref": "origin/main 218cde50f4975205d0a2e3cd6586eb0b2441f32c",
+  "investigations": [
+   {"skill": "pstack:how", "question": "機械、三つ組、表現関係、適合性、アドレス不変性、降下はどうつながるか。確保の計数、アドレスの再利用、二級の借用はどこに入るか。変更の入り口を決めるために選んだ。子エージェントを起動する道具がないので、この担当が全モジュールを直接読んだ。"},
+   {"skill": "pstack:why", "question": "いまの定義と範囲は、どの理由で選ばれたか。残すべき決定と変えてよい決定を分けるために選んだ。README、コミット、PR、issue を読んだ。"}
+  ],
+  "omitted": "218cde5 の 21 ファイルのうち、LICENSE、.gitignore、flake.lock の 3 ファイルを省いた。README の問い 3 と問い 4、M3 以降の計画は、issue #2〜#6 に関わる行だけを拾った。ヒープの等式の補題は代表だけを載せた。"
+ },
+ "problem": {
+  "summary": "機械化した最小の言語 M1 の上で、確保しない計算の特徴づけ (#2)、アドレスを再利用する機械での降下 (#3)、返す操作が命令を持たない二級の借用 (#4) に、定理か反例で答える。あわせて README をレビューし (#5)、読めていない文献を確かめる (#6)。",
+  "scope": "含めた範囲は、218cde5 の全モジュール、README、設定ファイル、全 4 コミット、PR #1 と #7、issue #2〜#6 である。外した範囲は、作業ブランチにある 218cde5 より後のコミット、論文の本文、M3 以降の設計、新しい証明の作成である。型検査は実行していない。変更がどこに入るかは、コードを読んで導いた推論である。"
+ },
+ "related_files": [
+  {
+   "path": "SankhataTheory/Machine.agda",
+   "relevance": "high",
+   "role": "機械の状態、基本操作、項の実行を定義する。#2 の計数と #3 の再利用は、まずここに入る。",
+   "key_symbols": [
+    {"name": "Val", "kind": "type", "location": "SankhataTheory/Machine.agda:20", "note": "機械の値。対と和は値の中に直接並ぶ。領域を指すのは `addr` だけである。"},
+    {"name": "Mem", "kind": "type", "location": "SankhataTheory/Machine.agda:29", "note": "ヒープ `heap` と、次に確保するアドレス `next` の組。"},
+    {"name": "M", "kind": "type", "location": "SankhataTheory/Machine.agda:71", "note": "`M A = Mem → Res A`。Agda の任意の関数が入る。"},
+    {"name": "alloc", "kind": "function", "location": "SankhataTheory/Machine.agda:95", "note": "`Val → M Addr`。`next` に領域を作り、`next` を一つ進める。"},
+    {"name": "free", "kind": "function", "location": "SankhataTheory/Machine.agda:99", "note": "`Addr → M Val`。領域を取り除いて中身を返す。`next` は変えない。"},
+    {"name": "swap", "kind": "function", "location": "SankhataTheory/Machine.agda:104", "note": "`Addr → Val → M Val`。中身をその場で書き換え、古い中身を返す。"},
+    {"name": "run", "kind": "function", "location": "SankhataTheory/Machine.agda:139", "note": "`Tm → List Val → M Val`。項の構造で再帰するインタプリタ。"}
+   ]
+  },
+  {
+   "path": "SankhataTheory/Invariance.agda",
+   "relevance": "high",
+   "role": "アドレスの付け替えと、項の実行の不変性を定義して証明する。#3 で最も多く変わる見込みである。",
+   "key_symbols": [
+    {"name": "Ren", "kind": "type", "location": "SankhataTheory/Invariance.agda:33", "note": "`Addr → Addr → Type`。二つのメモリのアドレスの対応。"},
+    {"name": "Le", "kind": "type", "location": "SankhataTheory/Invariance.agda:44", "note": "付け替え `β'` が `β` を広げたものであること。"},
+    {"name": "MemRel", "kind": "type", "location": "SankhataTheory/Invariance.agda:140", "note": "二つのメモリの対応。`bij`、`bound`、`cells` の三つの欄を持つ。"},
+    {"name": "ResRel", "kind": "type", "location": "SankhataTheory/Invariance.agda:164", "note": "二つの結果の対応。`β` を広げた `β'` で対応することを求める。"},
+    {"name": "AddrInvariant", "kind": "type", "location": "SankhataTheory/Invariance.agda:189", "note": "`(Val → M Val) → Type₁`。付け替えについての不変性。"},
+    {"name": "mrel-bind", "kind": "theorem", "location": "SankhataTheory/Invariance.agda:203", "note": "不変性は逐次合成で閉じている。issue #3 の `M.Rel.bind` に当たる。"},
+    {"name": "mrel-alloc", "kind": "theorem", "location": "SankhataTheory/Invariance.agda:214", "note": "確保は不変である。`bound` を使う。"},
+    {"name": "mrel-free", "kind": "theorem", "location": "SankhataTheory/Invariance.agda:243", "note": "解放は不変である。`β` を変えない。"},
+    {"name": "run-rel", "kind": "theorem", "location": "SankhataTheory/Invariance.agda:308", "note": "どの項の実行も、対応する環境から対応する結果を作る。型は使わない。"},
+    {"name": "Linked", "kind": "type", "location": "SankhataTheory/Invariance.agda:377", "note": "結ばれたアドレスには両側に領域があり、中身が対応する。"},
+    {"name": "R-iso", "kind": "theorem", "location": "SankhataTheory/Invariance.agda:383", "note": "一つの純粋な値の二つの表現を、部分全単射で結ぶ。"},
+    {"name": "R-transport", "kind": "theorem", "location": "SankhataTheory/Invariance.agda:434", "note": "表現を、付け替えに沿って他方のメモリへ移す。"}
+   ]
+  },
+  {
+   "path": "SankhataTheory/Descent.agda",
+   "relevance": "high",
+   "role": "降下の定理と、三つの反例の計算を置く。#2 の特徴づけは、この定理に条件を足す形になる見込みである。",
+   "key_symbols": [
+    {"name": "descent-value", "kind": "theorem", "location": "SankhataTheory/Descent.agda:67", "note": "不変な計算の結果は、入力の表現、フレーム、`next` によらず一つの純粋な値を表す。"},
+    {"name": "descent", "kind": "theorem", "location": "SankhataTheory/Descent.agda:97", "note": "不変で、表現を表現に移す計算は、ちょうど一つの純粋な関数を計算する。"},
+    {"name": "run-descent", "kind": "theorem", "location": "SankhataTheory/Descent.agda:108", "note": "項についての降下。型が付く必要はない。"},
+    {"name": "denote-unique", "kind": "theorem", "location": "SankhataTheory/Descent.agda:115", "note": "型の付いた項が計算する関数は、導出の純粋な意味だけである。"},
+    {"name": "freshAddr", "kind": "function", "location": "SankhataTheory/Descent.agda:184", "note": "`next` を整数で返す反例。確保してすぐ解放する。"},
+    {"name": "GlobalAddrInvariant", "kind": "type", "location": "SankhataTheory/Descent.agda:240", "note": "メモリ全体の付け替えについての不変性。降下には足りない。"},
+    {"name": "anyBelow", "kind": "function", "location": "SankhataTheory/Descent.agda:246", "note": "`Heap Val → ℕ → Bool`。上限までヒープを走査する唯一の関数。"}
+   ]
+  },
+  {
+   "path": "SankhataTheory/Triple.agda",
+   "relevance": "high",
+   "role": "機械の計算の仕様を定義する。#2 の回数、#3 の割り当て器の仮定、#4 の返却は、どれもここを通る。",
+   "key_symbols": [
+    {"name": "Triple", "kind": "type", "location": "SankhataTheory/Triple.agda:33", "note": "事前条件 `P`、計算 `m`、事後条件 `Q` のレコード。フレームを定義に含む。"},
+    {"name": "spec", "kind": "field", "location": "SankhataTheory/Triple.agda:36", "note": "すべての `h`、`f`、`n` について成り立つ。停止後の `n'` は存在だけを言う。"},
+    {"name": "triple-bind", "kind": "theorem", "location": "SankhataTheory/Triple.agda:53", "note": "二つの計算の仕様を順につなぐ。"},
+    {"name": "triple-conseq", "kind": "theorem", "location": "SankhataTheory/Triple.agda:60", "note": "含意 `⊢` で事前条件を強め、事後条件を弱める。機械は動かない。"},
+    {"name": "triple-frame", "kind": "theorem", "location": "SankhataTheory/Triple.agda:69", "note": "触れない断片 `F` を事前と事後に足す。"},
+    {"name": "triple-alloc", "kind": "theorem", "location": "SankhataTheory/Triple.agda:97", "note": "確保の仕様。空いていることを `Fresh` から得る。"}
+   ]
+  },
+  {
+   "path": "SankhataTheory/Rep.agda",
+   "relevance": "high",
+   "role": "純粋な値、機械の値、ヒープの断片を結ぶ。#4 の焦点と残りの分け方は、`own` の節から始まる。",
+   "key_symbols": [
+    {"name": "R", "kind": "type", "location": "SankhataTheory/Rep.agda:33", "note": "表現関係 `R τ v w h`。断片で添字付けた型の族。"},
+    {"name": "own", "kind": "constructor", "location": "SankhataTheory/Rep.agda:38", "note": "指す領域と、中身を表す断片の分離積。"},
+    {"name": "REnv", "kind": "type", "location": "SankhataTheory/Rep.agda:43", "note": "環境の表現。所有する変数だけが断片を持つ。"},
+    {"name": "REnv-split", "kind": "theorem", "location": "SankhataTheory/Rep.agda:61", "note": "変数の分け方に沿って、環境の断片を二つに分ける。"}
+   ]
+  },
+  {
+   "path": "SankhataTheory/Adequacy.agda",
+   "relevance": "high",
+   "role": "型の付いた項の実行が、純粋な意味の表現を作ることを証明する。#4 では節と結論が増える。",
+   "key_symbols": [
+    {"name": "replace-post", "kind": "theorem", "location": "SankhataTheory/Adequacy.agda:66", "note": "書き換えた後の断片を、新しい `own` の値と古い中身の対に組み直す。"},
+    {"name": "fundamental", "kind": "theorem", "location": "SankhataTheory/Adequacy.agda:75", "note": "適合性の三つ組の形。導出の構造で再帰する。"},
+    {"name": "adequacy", "kind": "theorem", "location": "SankhataTheory/Adequacy.agda:124", "note": "主定理。フレームと `Fresh` を明示した形。"},
+    {"name": "adequacy-closed", "kind": "theorem", "location": "SankhataTheory/Adequacy.agda:134", "note": "空のヒープから始める閉じたプログラムの形。"}
+   ]
+  },
+  {
+   "path": "SankhataTheory/Syntax.agda",
+   "relevance": "high",
+   "role": "型と項を定義する。#4 の借用の構文と、#2 で要るかもしれない整数の分岐はここに入る。",
+   "key_symbols": [
+    {"name": "Ty", "kind": "type", "location": "SankhataTheory/Syntax.agda:16", "note": "`u64`、`prod`、`sum`、`own` の四つ。"},
+    {"name": "Copy", "kind": "function", "location": "SankhataTheory/Syntax.agda:28", "note": "`own` を含まない型。複製と破棄ができる。"},
+    {"name": "BinOp", "kind": "type", "location": "SankhataTheory/Syntax.agda:35", "note": "加算、減算、乗算だけ。比較はない。"},
+    {"name": "Tm", "kind": "type", "location": "SankhataTheory/Syntax.agda:46", "note": "項。関数も再帰もない。"}
+   ]
+  },
+  {
+   "path": "SankhataTheory/Typing.agda",
+   "relevance": "high",
+   "role": "型付けと線形性を定義する。#4 では、借りる間と返した後で同じ変数を使う規則が要る。",
+   "key_symbols": [
+    {"name": "Usage", "kind": "type", "location": "SankhataTheory/Typing.agda:19", "note": "変数ごとに、所有するかどうかを示す真偽値の並び。"},
+    {"name": "Split", "kind": "type", "location": "SankhataTheory/Typing.agda:34", "note": "所有する変数を二つの部分項に分ける。"},
+    {"name": "both", "kind": "constructor", "location": "SankhataTheory/Typing.agda:38", "note": "`Copy` の型の変数だけを両方に渡す。"},
+    {"name": "HasType", "kind": "type", "location": "SankhataTheory/Typing.agda:61", "note": "型付けの導出 `HasType Δ u e τ`。"}
+   ]
+  },
+  {
+   "path": "SankhataTheory/Pure.agda",
+   "relevance": "high",
+   "role": "純粋な意味を定義する。#4 では、借りた値の更新後の値を返す必要がある。",
+   "key_symbols": [
+    {"name": "⟦_⟧", "kind": "function", "location": "SankhataTheory/Pure.agda:16", "note": "型の純粋な値。`⟦ own a ⟧ = ⟦ a ⟧` なので `own` は消える。"},
+    {"name": "denote", "kind": "function", "location": "SankhataTheory/Pure.agda:39", "note": "`HasType Δ u e τ → Env Δ → ⟦ τ ⟧`。確保と解放は恒等関数になる。"}
+   ]
+  },
+  {
+   "path": "SankhataTheory/HProp.agda",
+   "relevance": "high",
+   "role": "ヒープ述語を定義する。#4 で使う分離含意は、まだない。",
+   "key_symbols": [
+    {"name": "_⊢_", "kind": "type", "location": "SankhataTheory/HProp.agda:24", "note": "含意。機械を動かさずに断片を読み替える。"},
+    {"name": "_∗_", "kind": "type", "location": "SankhataTheory/HProp.agda:44", "note": "分離積。断片を交わらない二つに分ける。"},
+    {"name": "ex", "kind": "function", "location": "SankhataTheory/HProp.agda:48", "note": "存在量化。関数で書いた述語の前例である。"}
+   ]
+  },
+  {
+   "path": "README.md",
+   "relevance": "high",
+   "role": "問い、結果、潰れた予想、次の作業を書く唯一の文書である。#5 と #6 の対象で、#2〜#4 の結果もここに書く。",
+   "key_symbols": [
+    {"name": "問い 1", "kind": "section", "location": "README.md:55", "note": "#2 と #3 の出どころ。"},
+    {"name": "問い 2", "kind": "section", "location": "README.md:81", "note": "#4 の出どころ。"},
+    {"name": "これまでに確かめたこと", "kind": "section", "location": "README.md:132", "note": "証明できた結果を書く場所。"},
+    {"name": "潰れた予想", "kind": "section", "location": "README.md:189", "note": "反例で偽と分かった予想を書く場所。"},
+    {"name": "言っていないこと", "kind": "section", "location": "README.md:229", "note": "読めていない文献の一覧がある。"},
+    {"name": "現在の状態", "kind": "section", "location": "README.md:408", "note": "M1 で決めたことと、残っていることを書く。"}
+   ]
+  },
+  {
+   "path": "SankhataTheory/Examples.agda",
+   "relevance": "high",
+   "role": "型の付く例と、機械がエラーで止まる例を置く。再利用する機械では結果が変わる例がある。",
+   "key_symbols": [
+    {"name": "useAfterFree", "kind": "function", "location": "SankhataTheory/Examples.agda:73", "note": "解放し、別の領域を確保してから、解放した値を書き換える項。"},
+    {"name": "run-useAfterFree", "kind": "theorem", "location": "SankhataTheory/Examples.agda:81", "note": "いまの機械では `invalidAccess` で止まる。"},
+    {"name": "useAfterFree-untypable", "kind": "theorem", "location": "SankhataTheory/Examples.agda:90", "note": "型が付かないことを、機械のエラーから導く。"}
+   ]
+  },
+  {
+   "path": "SankhataTheory.agda",
+   "relevance": "high",
+   "role": "ルートのモジュールである。新しいモジュールは、ここに import を足さないと CI が検査しない。",
+   "key_symbols": [
+    {"name": "SankhataTheory", "kind": "module", "location": "SankhataTheory.agda:1", "note": "13 モジュールを import するだけで、定義は持たない。"}
+   ]
+  },
+  {
+   "path": "SankhataTheory/Coherence.agda",
+   "relevance": "medium",
+   "role": "表現の一意性と存在を証明する。降下が使う。読むだけで済む見込みだが、`Mem` の形を変えると `R-agree` の文が変わる。",
+   "key_symbols": [
+    {"name": "R-precise", "kind": "theorem", "location": "SankhataTheory/Coherence.agda:39", "note": "同じヒープの中の同じ機械の値は、純粋な値と断片を一つに決める。"},
+    {"name": "R-agree", "kind": "theorem", "location": "SankhataTheory/Coherence.agda:63", "note": "同じ計算の二つの停止の結果は、同じ純粋な値を表す。"},
+    {"name": "R-exists", "kind": "theorem", "location": "SankhataTheory/Coherence.agda:73", "note": "どの純粋な値にも表現がある。機械の `alloc` は使わない。"},
+    {"name": "denote-coherent", "kind": "theorem", "location": "SankhataTheory/Coherence.agda:117", "note": "同じ判定の二つの導出は、同じ純粋な意味を与える。"}
+   ]
+  },
+  {
+   "path": "SankhataTheory/Heap.agda",
+   "relevance": "medium",
+   "role": "ヒープの断片と、その等式を定義する。新しい操作の三つ組は、ここの等式を使って書く。",
+   "key_symbols": [
+    {"name": "Heap", "kind": "type", "location": "SankhataTheory/Heap.agda:53", "note": "`Addr → Maybe A`。有限とは限らない関数である。"},
+    {"name": "Disjoint", "kind": "type", "location": "SankhataTheory/Heap.agda:84", "note": "二つの断片が同じアドレスに領域を持たない。"},
+    {"name": "Fresh", "kind": "type", "location": "SankhataTheory/Heap.agda:88", "note": "`n` 以上のアドレスに領域がない。"},
+    {"name": "insert≡single-union", "kind": "theorem", "location": "SankhataTheory/Heap.agda:187", "note": "確保を、領域一つの断片との合併に直す。"}
+   ]
+  },
+  {
+   "path": "sankhata-theory.agda-lib",
+   "relevance": "medium",
+   "role": "検査の厳しさを決める。新しいモジュールにも同じ指定が掛かる。",
+   "key_symbols": [
+    {"name": "flags", "kind": "config", "location": "sankhata-theory.agda-lib:9", "note": "`--cubical --safe --guardedness -WnoUnsupportedIndexedMatch -Werror`。"}
+   ]
+  },
+  {
+   "path": ".github/workflows/ci.yml",
+   "relevance": "low",
+   "role": "push のたびにルートのモジュールを型検査する。",
+   "key_symbols": [
+    {"name": "nix shell", "kind": "config", "location": ".github/workflows/ci.yml:14", "note": "`nix shell -c agda SankhataTheory.agda` を実行する。"}
+   ]
+  },
+  {
+   "path": "flake.nix",
+   "relevance": "low",
+   "role": "Agda と cubical ライブラリの版を固定する。",
+   "key_symbols": [
+    {"name": "nixpkgs", "kind": "config", "location": "flake.nix:3", "note": "nixpkgs のリリースを URL で固定する。"}
+   ]
+  }
+ ],
+ "responsibilities": [
+  {
+   "component": "対象言語",
+   "path": "SankhataTheory/Syntax.agda",
+   "responsibility": "型と項、型付け、純粋な意味を定義する。機械もヒープも参照しない。",
+   "collaborators": ["SankhataTheory/Typing.agda", "SankhataTheory/Pure.agda"]
+  },
+  {
+   "component": "ヒープとヒープ述語",
+   "path": "SankhataTheory/HProp.agda",
+   "responsibility": "断片、交わらないこと、使っていないアドレス、分離積を定義する。対象言語にも機械の値の形にも依存しない。",
+   "collaborators": ["SankhataTheory/Heap.agda"]
+  },
+  {
+   "component": "機械",
+   "path": "SankhataTheory/Machine.agda",
+   "responsibility": "型も所有も見ずに項を動かす。領域のないアドレスへの操作をメモリエラーにする。",
+   "collaborators": ["SankhataTheory/Syntax.agda", "SankhataTheory/Heap.agda"]
+  },
+  {
+   "component": "三つ組",
+   "path": "SankhataTheory/Triple.agda",
+   "responsibility": "機械の計算の仕様を定義し、基本操作と逐次合成の仕様を証明する。対象言語の型は知らない。",
+   "collaborators": ["SankhataTheory/Machine.agda", "SankhataTheory/HProp.agda"]
+  },
+  {
+   "component": "表現関係",
+   "path": "SankhataTheory/Rep.agda",
+   "responsibility": "純粋な値、機械の値、断片を結ぶ。環境の分割、破棄、変数の取り出しもここで示す。",
+   "collaborators": ["SankhataTheory/Pure.agda", "SankhataTheory/Machine.agda", "SankhataTheory/HProp.agda"]
+  },
+  {
+   "component": "適合性",
+   "path": "SankhataTheory/Adequacy.agda",
+   "responsibility": "型の付いた項の実行が、純粋な意味の表現を作ることを示す。",
+   "collaborators": ["SankhataTheory/Triple.agda", "SankhataTheory/Rep.agda"]
+  },
+  {
+   "component": "整合性",
+   "path": "SankhataTheory/Coherence.agda",
+   "responsibility": "表現が純粋な値を一つに決めることと、どの純粋な値にも表現があることを示す。",
+   "collaborators": ["SankhataTheory/Rep.agda", "SankhataTheory/Adequacy.agda"]
+  },
+  {
+   "component": "アドレス不変性",
+   "path": "SankhataTheory/Invariance.agda",
+   "responsibility": "付け替えで対応する二つのメモリの上の実行を比べる。三つ組と適合性には依存しない。",
+   "collaborators": ["SankhataTheory/Machine.agda", "SankhataTheory/Rep.agda"]
+  },
+  {
+   "component": "降下",
+   "path": "SankhataTheory/Descent.agda",
+   "responsibility": "不変性、三つ組、表現の一意性を合わせて、機械の計算から純粋な関数を取り出す。仮定が欠けたときの反例も置く。",
+   "collaborators": ["SankhataTheory/Invariance.agda", "SankhataTheory/Coherence.agda", "SankhataTheory/Triple.agda"]
+  },
+  {
+   "component": "検査",
+   "path": ".github/workflows/ci.yml",
+   "responsibility": "固定した版の Agda で、ルートのモジュールを型検査する。厳しさは .agda-lib の flags が決める。",
+   "collaborators": ["sankhata-theory.agda-lib", "flake.nix", "SankhataTheory.agda"]
+  },
+  {
+   "component": "研究の記録",
+   "path": "README.md",
+   "responsibility": "問い、確かめた定理、潰れた予想、次の作業、読めていない文献を一つのファイルに書く。",
+   "collaborators": []
+  }
+ ],
+ "how": {
+  "overview": "型の付いた項には、二つの意味がある。一つは Agda の関数としての純粋な意味で、もう一つはヒープを書き換える機械の実行である。表現関係 `R` は、機械の値とヒープの断片が純粋な値を表すことを言う。適合性は、実行の結果が純粋な意味を表すことを、三つ組で示す。向きは純粋な意味から機械へである。降下は逆を向く。表現を表現に移し、アドレスの付け替えについて不変な機械の計算は、ちょうど一つの純粋な関数を計算する。どの項の実行も不変なので、降下は項にも使える。#2 は機械と三つ組に、#3 は機械と不変性に、#4 は構文、型付け、ヒープ述語、適合性に入る。",
+  "key_concepts": [
+   {"name": "フレーム", "meaning": "計算が所有しない断片 `f` のこと。三つ組は、どんな `f` についても、停止した後に `f` がそのまま残ることを言う。", "evidence": "SankhataTheory/Triple.agda:25"},
+   {"name": "Fresh", "meaning": "ヒープが `n` 以上のアドレスに領域を持たないこと。`next` への確保が何も上書きしないことを保証する。", "evidence": "SankhataTheory/Heap.agda:88"},
+   {"name": "Triple", "meaning": "事前条件を満たす断片と任意のフレームから始めて、エラーなく停止し、事後条件を満たす断片だけを残すという仕様。", "evidence": "SankhataTheory/Triple.agda:33"},
+   {"name": "R", "meaning": "機械の値 `w` が、断片 `h` を所有して、純粋な値 `v` を表すという関係。`own` の値は、アドレスと、その領域と、中身の断片からなる。", "evidence": "SankhataTheory/Rep.agda:33"},
+   {"name": "denote", "meaning": "型付けの導出の純粋な意味。`own` は消えるので、確保と解放は恒等関数になる。", "evidence": "SankhataTheory/Pure.agda:39"},
+   {"name": "Split", "meaning": "所有する変数を二つの部分項に分ける判定。`own` を含む型の変数は、ちょうど一方に渡る。", "evidence": "SankhataTheory/Typing.agda:34"},
+   {"name": "Ren", "meaning": "二つのメモリのアドレスの対応。部分全単射だけを使う。", "evidence": "SankhataTheory/Invariance.agda:33"},
+   {"name": "MemRel", "meaning": "結ばれたアドレスには、ともに領域がないか、ともにあって中身が対応する。結ばれない領域と `next` の値には何も課さない。", "evidence": "SankhataTheory/Invariance.agda:140"},
+   {"name": "AddrInvariant", "meaning": "対応する入力とメモリから始めた二つの実行が、どちらもエラーになるか、対応を広げて対応する結果に着くこと。", "evidence": "SankhataTheory/Invariance.agda:189"},
+   {"name": "降下", "meaning": "機械の計算から、それが計算するただ一つの純粋な関数を得ること。適合性とは逆の向きである。", "evidence": "SankhataTheory/Descent.agda:97"},
+   {"name": "確保しない計算", "meaning": "#2 が特徴づける対象。README は言葉で述べるだけで、形式的な定義はない。", "evidence": "README.md:72"},
+   {"name": "二級の借用", "meaning": "値として保存も返却もできない借用。引数と字句的なスコープの中だけで使う。純粋な意味では、値を受け取り、更新後の値を返す。", "evidence": "README.md:399"},
+   {"name": "焦点と残り", "meaning": "持ち主の表現を、借りる部分の表現と、書き換えた後に持ち主へ戻す分離含意とに分ける見方。分離含意はまだ定義されていない。", "evidence": "README.md:96"}
+  ],
+  "flows": [
+   {
+    "trigger": "型付けの導出、環境の表現、交わらないフレーム、`Fresh` の仮定を `adequacy` に渡す。",
+    "steps": [
+     {"location": "SankhataTheory/Adequacy.agda:124", "symbol": "adequacy", "action": "仮定を `fundamental` の三つ組にそのまま渡す。"},
+     {"location": "SankhataTheory/Adequacy.agda:75", "symbol": "fundamental", "action": "導出の構造で再帰する。事前条件は `REnv`、計算は `run e ρ`、事後条件は `R τ (denote d γ)` である。"},
+     {"location": "SankhataTheory/Rep.agda:61", "symbol": "REnv-split", "action": "部分項が二つある項では、環境の断片を `Split` に沿って交わらない二つに分ける。"},
+     {"location": "SankhataTheory/Triple.agda:84", "symbol": "triple-bind-frame", "action": "一つ目の部分項を動かす間、二つ目の断片をフレームとして残す。"},
+     {"location": "SankhataTheory/Machine.agda:139", "symbol": "run", "action": "項の構造で再帰し、`alloc`、`free`、`swap` でヒープを変える。変数は、使っても環境から消えない。"},
+     {"location": "SankhataTheory/Triple.agda:97", "symbol": "triple-alloc", "action": "`next` の領域が空いていることを `Fresh` から得て、新しい領域を一つ所有させる。`free` と `swap` にも同じ形の補題がある。"},
+     {"location": "SankhataTheory/Rep.agda:38", "symbol": "own", "action": "操作の後の断片を `R` の構成子で組み直し、結果の値を表す断片にする。"}
+    ],
+    "result": "`run` は `ok` で止まる。残るヒープは、結果が所有する `h'` とフレーム `f` だけで、`R τ (denote d γ) w h'` が成り立つ。停止後の `next` は、存在することだけが述べられる。"
+   },
+   {
+    "trigger": "任意の項 `e` に `run-invariant` を使う。型は要らない。",
+    "steps": [
+     {"location": "SankhataTheory/Invariance.agda:348", "symbol": "run-invariant", "action": "変数一つの環境について `run-rel` を呼ぶ。"},
+     {"location": "SankhataTheory/Invariance.agda:308", "symbol": "run-rel", "action": "項の構造で再帰する。二つの環境は、成分ごとに付け替え `β` で対応している。"},
+     {"location": "SankhataTheory/Invariance.agda:203", "symbol": "mrel-bind", "action": "先の計算が広げた付け替え `β'` を、続きの計算へ渡す。`Le` を合成して、全体でも広がっていることを示す。"},
+     {"location": "SankhataTheory/Invariance.agda:122", "symbol": "ValRels-mono", "action": "環境全体の対応を、`Le` に沿って `β` から `β'` へ持ち上げる。"},
+     {"location": "SankhataTheory/Invariance.agda:214", "symbol": "mrel-alloc", "action": "両側の `next` の対を `β` に足す。古い対と重ならないことは `bound` から得る。"},
+     {"location": "SankhataTheory/Invariance.agda:243", "symbol": "mrel-free", "action": "結ばれた二つの領域をともに空にする。解放した対は `β` に残る。"},
+     {"location": "SankhataTheory/Invariance.agda:254", "symbol": "mrel-swap", "action": "結ばれた二つの領域の中身を、対応する値に書き換える。`β` は変えない。"}
+    ],
+    "result": "項の実行は `AddrInvariant` を満たす。二つの実行は、どちらもエラーで止まるか、広げた付け替えで対応する結果とメモリを残して停止する。"
+   },
+   {
+    "trigger": "不変な計算 `m` と、`m` が表現を表現に移すという三つ組を `descent` に渡す。",
+    "steps": [
+     {"location": "SankhataTheory/Descent.agda:97", "symbol": "descent", "action": "純粋な値 `v` ごとに `descent-value` を呼び、得た値を並べて関数 `f` にする。"},
+     {"location": "SankhataTheory/Descent.agda:67", "symbol": "descent-value", "action": "基準の表現から `m` を動かして、結果が表す値 `y` を取り出す。ほかの表現、フレーム、`next` でも同じ `y` になることを以下で示す。"},
+     {"location": "SankhataTheory/Coherence.agda:73", "symbol": "R-exists", "action": "`v` の基準の表現を、空のヒープの上に作る。"},
+     {"location": "SankhataTheory/Invariance.agda:383", "symbol": "R-iso", "action": "任意の表現と基準の表現を、部分全単射 `β` で結ぶ。"},
+     {"location": "SankhataTheory/Descent.agda:76", "symbol": "MemRel", "action": "`β` で対応する二つのメモリを作る。フレームは `β` に入らず、`next` の値も比べない。"},
+     {"location": "SankhataTheory/Descent.agda:86", "symbol": "ResRel", "action": "`m` の不変性を使い、二つの結果を `β'` で結ぶ。`β'` が `β` を広げたという証明は使わずに捨てる。"},
+     {"location": "SankhataTheory/Invariance.agda:434", "symbol": "R-transport", "action": "任意の側の結果の表現を、`β'` に沿って基準の側のヒープへ移す。"},
+     {"location": "SankhataTheory/Coherence.agda:39", "symbol": "R-precise", "action": "基準の側のヒープで二つの表現を比べ、表す値が等しいことを得る。"},
+     {"location": "SankhataTheory/Descent.agda:56", "symbol": "descent-unique", "action": "同じ計算が計算する二つの関数が等しいことを示す。ここでは不変性を使わない。"}
+    ],
+    "result": "`m` が計算する純粋な関数 `f` が、ちょうど一つある。`m` は `v` のどの表現からも、フレームを保って `f v` の表現を作る。"
+   },
+   {
+    "trigger": "同じ判定の二つの導出を `denote-coherent` に渡す。",
+    "steps": [
+     {"location": "SankhataTheory/Coherence.agda:117", "symbol": "denote-coherent", "action": "環境の表現を一つ選び、二つの導出に適合性を使う。"},
+     {"location": "SankhataTheory/Coherence.agda:98", "symbol": "REnv-exists", "action": "どの純粋な環境にも表現があることを使い、実行の出発点を作る。"},
+     {"location": "SankhataTheory/Coherence.agda:63", "symbol": "R-agree", "action": "同じ実行の二つの結果を `R-precise` で比べ、表す値が等しいことを得る。"},
+     {"location": "SankhataTheory/Descent.agda:115", "symbol": "denote-unique", "action": "変数一つの項では、機械が計算する関数が `denote d` だけであることを、`descent-unique` と `fundamental` から出す。"}
+    ],
+    "result": "純粋な意味は導出の選び方によらず、機械の実行が決める。"
+   },
+   {
+    "trigger": "確保の回数を数える変更 (issue #2)。入る場所は、コードを読んだ推論である。",
+    "steps": [
+     {"location": "SankhataTheory/Machine.agda:95", "symbol": "alloc", "action": "基本操作のうち `next` を進めるのはこれだけである。`run` が確保した回数は、`next` の差に等しいと読める。この補題はまだない。"},
+     {"location": "SankhataTheory/Machine.agda:29", "symbol": "Mem", "action": "`next` の差を使わないなら、回数の欄をここか `Res` に足す。`Mem` に足すと、`mem` を二引数で書く 23 行 (7 モジュール) が変わる。"},
+     {"location": "SankhataTheory/Triple.agda:36", "symbol": "spec", "action": "停止後の `next` は存在だけが述べられ、開始時との関係は出てこない。回数を述べるには、ここか、これと並ぶ新しい仕様に足す。"},
+     {"location": "SankhataTheory/Triple.agda:53", "symbol": "triple-bind", "action": "続けて動かす二つの計算の回数を足し合わせる。"},
+     {"location": "SankhataTheory/Adequacy.agda:75", "symbol": "fundamental", "action": "`alloc` を含まない項の回数が 0 であることを、同じ形の再帰で示す。"},
+     {"location": "SankhataTheory/Invariance.agda:140", "symbol": "MemRel", "action": "二つのメモリの回数には条件を課さない。等しいと課すと、回数を整数で返す計算が不変になり、降下が崩れる。"},
+     {"location": "SankhataTheory/Descent.agda:97", "symbol": "descent", "action": "「確保しない」を `m` への仮定に足し、`f` が満たす条件を結論に足す。"}
+    ],
+    "result": "確保しない計算が計算する純粋な関数の条件を、降下の結論として述べられる形になる。"
+   },
+   {
+    "trigger": "解放したアドレスを再利用する変更 (issue #3)。入る場所は、コードを読んだ推論である。",
+    "steps": [
+     {"location": "SankhataTheory/Machine.agda:95", "symbol": "alloc", "action": "確保するアドレスを、`next` ではなく割り当て器が選ぶ。空きの情報を `Mem` に持たせるか、機械の引数にする。"},
+     {"location": "SankhataTheory/Triple.agda:97", "symbol": "triple-alloc", "action": "`next` の領域が空いていることを `Fresh` から得ている。割り当て器が空いたアドレスを返すという性質に替える。"},
+     {"location": "SankhataTheory/Invariance.agda:243", "symbol": "mrel-free", "action": "解放した対が `β` に残る。再利用するなら、ここで対を外す。"},
+     {"location": "SankhataTheory/Invariance.agda:214", "symbol": "mrel-alloc", "action": "新しい対が古い対と重ならないことを `bound` から得ている。解放済みの対が残ったまま片側だけが同じアドレスを選ぶと、部分全単射が崩れる。"},
+     {"location": "SankhataTheory/Invariance.agda:165", "symbol": "Le", "action": "停止後の付け替えが元の `β` を広げることを求めている。対を外すと成り立たない。"},
+     {"location": "SankhataTheory/Invariance.agda:203", "symbol": "mrel-bind", "action": "`Le` を合成して続きの計算に渡している。issue #3 が壊れる場所として挙げる `M.Rel.bind` はこれである。"},
+     {"location": "SankhataTheory/Invariance.agda:308", "symbol": "run-rel", "action": "環境の値をすべて `β'` へ持ち上げる。解放済みのアドレスを含む値は、対を外すと持ち上がらない。型を使わないので、所有しない変数を除くこともできない。"},
+     {"location": "SankhataTheory/Descent.agda:67", "symbol": "descent-value", "action": "`Le` を使わないので、対を外しても証明の筋は残る見込みである。影響は、項の実行が不変性を満たすという側に出る。"},
+     {"location": "SankhataTheory/Examples.agda:81", "symbol": "run-useAfterFree", "action": "再利用する機械では、この実行がエラーにならないことがある。この例と、これに頼る `useAfterFree-untypable` を書き直す。"}
+    ],
+    "result": "降下の文は、付け替えの条件を弱めて述べ直せる見込みである。`run-invariant` がすべての項で成り立つかは、割り当て器によって変わる見込みである。"
+   },
+   {
+    "trigger": "二級の借用を足す変更 (issue #4)。入る場所は、コードを読んだ推論である。",
+    "steps": [
+     {"location": "SankhataTheory/Syntax.agda:46", "symbol": "Tm", "action": "借用の構文を足す。M1 に関数はないので、借用の範囲は字句的な束縛になる。"},
+     {"location": "SankhataTheory/Typing.agda:38", "symbol": "both", "action": "両方の部分項に渡せるのは `Copy` の型だけである。借りる間と返した後で同じ `own` の変数を使う規則を別に足す。"},
+     {"location": "SankhataTheory/Pure.agda:39", "symbol": "denote", "action": "いまは結果の値だけを返す。借用の本体には、書き換えた後の値も返させる。"},
+     {"location": "SankhataTheory/Machine.agda:139", "symbol": "run", "action": "借用の節を足す。変数は環境から消えないので、持ち主のアドレスは借用の間も環境に残る。"},
+     {"location": "SankhataTheory/HProp.agda:44", "symbol": "_∗_", "action": "分離積はあるが、分離含意がない。残りの部分を書くために足す。"},
+     {"location": "SankhataTheory/Rep.agda:43", "symbol": "REnv", "action": "所有しない変数には何も課さない。貸している間の持ち主の断片は、分離含意として別に持つ。"},
+     {"location": "SankhataTheory/Triple.agda:69", "symbol": "triple-frame", "action": "借用の本体を動かす間、残りの部分をフレームとして運ぶ。"},
+     {"location": "SankhataTheory/Triple.agda:60", "symbol": "triple-conseq", "action": "本体の後で、焦点と残りを含意で持ち主の表現に戻す。機械は動かないので、ここが命令を持たない返却になる。"},
+     {"location": "SankhataTheory/Adequacy.agda:75", "symbol": "fundamental", "action": "借用の節を足す。README は、借りた領域を持ち主に返すことを結論に加えると決めている。"},
+     {"location": "SankhataTheory/Invariance.agda:308", "symbol": "run-rel", "action": "新しい構文の節を足す。足さないと、`run-invariant` と `run-descent` が型検査を通らない。"}
+    ],
+    "result": "返す操作が `M` の計算を足さず、含意の一段で済めば、issue #4 の主張が適合性の証明の中で示される。"
+   }
+  ],
+  "gotchas": [
+   {
+    "description": "機械の計算 `M A` は、Agda の任意の関数である。`M.alloc` を通らずに領域を作る関数も入る。このため、任意の計算が `M.alloc` を何回呼んだかは、関数からは読み取れない。",
+    "evidence": ["SankhataTheory/Machine.agda:72", "SankhataTheory/Descent.agda:12"]
+   },
+   {
+    "description": "一回の実行だけを見ると、`next` が変わらないことは、領域が増えないことを意味しない。`next` より前の空いたアドレスに領域を作れるからである。どのフレームでも `next` が変わらないと仮定すれば、空きを埋めたフレームを選んで、増えないことを導ける見込みである。",
+    "evidence": ["SankhataTheory/Triple.agda:38", "SankhataTheory/Heap.agda:89"]
+   },
+   {
+    "description": "M1 の項は機械整数で分岐できない。`case` は和の値しか受け取らず、和の値は整数から作れない。機械の計算なら整数で分岐できるので、二つの表現力には差がある。",
+    "evidence": ["SankhataTheory/Syntax.agda:36", "SankhataTheory/Typing.agda:72", "SankhataTheory/Machine.agda:118"]
+   },
+   {
+    "description": "ヒープは関数なので、領域の個数を数える定義がない。数えるなら、上限まで走査する `anyBelow` の形か、`R` の導出に沿って `own` を数える形になる。",
+    "evidence": ["SankhataTheory/Heap.agda:54", "SankhataTheory/Descent.agda:246", "SankhataTheory/Rep.agda:38"]
+   },
+   {
+    "description": "`R-iso` が返す `Linked` は、結ばれたアドレスに領域があることだけを言う。すべての領域が結ばれることは言わない。二つの表現の領域の個数が等しいことは、ここからは出ない。",
+    "evidence": ["SankhataTheory/Invariance.agda:377", "SankhataTheory/Invariance.agda:383"]
+   },
+   {
+    "description": "`M.alloc` は、`next` の領域が空いているかを確かめずに書き込む。上書きが起きないことは、`Fresh` の仮定だけが守っている。",
+    "evidence": ["SankhataTheory/Machine.agda:96", "SankhataTheory/Triple.agda:100"]
+   },
+   {
+    "description": "ヒープは有限とは限らないので、すべてのアドレスが埋まったヒープもある。割り当て器が空きを返せると言うには、`Fresh` のような有限性の条件が残る。",
+    "evidence": ["SankhataTheory/Heap.agda:54", "SankhataTheory/Heap.agda:88"]
+   },
+   {
+    "description": "解放済みの対は、`MemRel` の中で「ともに領域がない」対として残る。再利用で片側だけに領域ができると、`MaybeRel` が偽になる。",
+    "evidence": ["SankhataTheory/Invariance.agda:97", "SankhataTheory/Invariance.agda:144"]
+   },
+   {
+    "description": "再利用する機械では、解放後の使用がエラーにならないことがある。適合性の「メモリエラーを起こさない」だけでは、解放後の使用がないことを言えなくなる。",
+    "evidence": ["SankhataTheory/Examples.agda:72", "README.md:300", "README.md:454"]
+   },
+   {
+    "description": "機械に命令や手数の定義がない。`run` は結果だけを返すインタプリタである。「返す操作が命令を持たない」を定理にするには、何を命令と数えるかを先に決める必要がある。",
+    "evidence": ["SankhataTheory/Machine.agda:3", "SankhataTheory/Machine.agda:54"]
+   },
+   {
+    "description": "一つの領域には値が一つ入り、対と和はその値の中に並ぶ。領域の中の一成分を指すアドレスはない。成分だけを借りると、書き戻しの操作が要る見込みである。",
+    "evidence": ["SankhataTheory/Machine.agda:18", "SankhataTheory/Machine.agda:32"]
+   },
+   {
+    "description": "領域を読むだけの操作がない。`free` は領域を消し、`swap` は中身を取り替える。入れ子の `own` の内側を借りるには、内側のアドレスを読む操作が要る見込みである。",
+    "evidence": ["SankhataTheory/Machine.agda:99", "SankhataTheory/Machine.agda:104", "README.md:442"]
+   },
+   {
+    "description": "新しい項の構成子を足すと、`HasType`、`HasType-length`、`denote`、`run`、`fundamental`、`run-rel` の 6 か所に節が要る。",
+    "evidence": ["SankhataTheory/Typing.agda:61", "SankhataTheory/Typing.agda:99", "SankhataTheory/Pure.agda:39", "SankhataTheory/Machine.agda:139", "SankhataTheory/Adequacy.agda:75", "SankhataTheory/Invariance.agda:308"]
+   },
+   {
+    "description": "新しい型の構成子を足すと、少なくとも `Copy`、`⟦_⟧`、`R`、`R-precise`、`R-exists`、`R-iso`、`R-transport` の 7 か所に節が要る。複製できる型なら、`R-copy` にも要る。",
+    "evidence": ["SankhataTheory/Syntax.agda:28", "SankhataTheory/Pure.agda:16", "SankhataTheory/Rep.agda:33", "SankhataTheory/Coherence.agda:39", "SankhataTheory/Coherence.agda:73", "SankhataTheory/Invariance.agda:383", "SankhataTheory/Invariance.agda:434", "SankhataTheory/Rep.agda:50"]
+   },
+   {
+    "description": "issue の本文は Lean 版の名前で書かれている。`AddrInvariant.descent` は `descent` に、`M.Rel.bind` は `mrel-bind` に当たる。「`sorry` なし」は、`--safe` で穴がないことに当たる。",
+    "evidence": ["SankhataTheory/Descent.agda:97", "SankhataTheory/Invariance.agda:203", "sankhata-theory.agda-lib:9"]
+   },
+   {
+    "description": "「潰れた予想」の反例は、リポジトリに入っていない。使い捨てのファイルで確かめたと書いてあるだけである。定理の前提に使うなら、証明し直す必要がある。",
+    "evidence": ["README.md:193", "README.md:194"]
+   }
+  ]
+ },
+ "why": {
+  "findings": [
+   {
+    "id": "why-1",
+    "decision": "機械は、解放したアドレスを再利用しない。",
+    "rationale": "解放後の使用と二重解放を、領域のないアドレスへの操作として、メモリエラーで止めるためと読める。",
+    "confidence": "supported",
+    "evidence": [
+     {"source": "README.md:443", "supports": "再利用しないことと、そのため二つの誤りがメモリエラーで止まることを続けて書く。"},
+     {"source": "SankhataTheory/Examples.agda:72", "supports": "再利用する機械では、解放後の書き換えが成功してしまうと書く。"},
+     {"source": "https://github.com/seiei-sogen/sankhata-theory/issues/3", "supports": "再利用すると、解放後の使用がメモリエラーにならなくなると注意する。"}
+    ],
+    "reasoning": "README は決定と効果を並べて書くが、目的だとは明記していない。例のコメントと issue #3 が同じ効果を挙げるので、これを理由と読んだ。",
+    "alternatives": [
+     {
+      "explanation": "不変性の証明を簡単にするために選んだ。",
+      "evidence_for": ["README.md:160 は、再利用しないので対応が広がるだけで済むと書く。"],
+      "evidence_against_or_missing": ["機械を定義したコミット b252abe は、不変性を証明したコミット f343f58 より約 2 時間半早い。機械を定義したときに不変性を考えたという記録はない。"]
+     }
+    ]
+   },
+   {
+    "id": "why-2",
+    "decision": "三つ組の定義にフレームを入れる。",
+    "rationale": "エラーなしの停止、所有しない断片に触れないこと、残る断片が事後条件のとおりであることを、一度に言うためである。",
+    "confidence": "direct",
+    "evidence": [
+     {"source": "SankhataTheory/Triple.agda:4", "supports": "フレームを定義に入れてあるので、三つのことを一度に言うと書く。"},
+     {"source": "README.md:444", "supports": "三つ組が言う三つのことを挙げる。"}
+    ],
+    "reasoning": null,
+    "alternatives": []
+   },
+   {
+    "id": "why-3",
+    "decision": "適合性は、次に確保するアドレス以上が使われていないことを仮定する。",
+    "rationale": "確保が既存の領域を上書きしないことを、機械の検査ではなく仮定で守るためと読める。空のヒープから始める実行は、この仮定を満たす。",
+    "confidence": "supported",
+    "evidence": [
+     {"source": "README.md:448", "supports": "仮定の内容と、空のヒープから始めた実行がそれを満たすことを書く。"},
+     {"source": "SankhataTheory/Adequacy.agda:122", "supports": "README の文にない仮定は、これだけだと書く。"},
+     {"source": "SankhataTheory/Machine.agda:96", "supports": "`alloc` は、空きを確かめずに `next` へ書き込む。"},
+     {"source": "https://github.com/seiei-sogen/sankhata-theory/pull/1", "supports": "この形で進めてよいかをレビューアーに尋ねている。"}
+    ],
+    "reasoning": "README は仮定の内容を書き、理由は書いていない。`alloc` が空きを確かめないことから、仮定の役割を読み取った。",
+    "alternatives": []
+   },
+   {
+    "id": "why-4",
+    "decision": "純粋な意味を、項ではなく型付けの導出に付ける。",
+    "rationale": "項が型の注釈を持たないので、意味を決める型の情報が導出にしかないためと読める。導出の選び方によらないことは、`denote-coherent` で補う。",
+    "confidence": "supported",
+    "evidence": [
+     {"source": "README.md:437", "supports": "項は型の注釈を持たず、機械はこの項をそのまま実行すると書く。"},
+     {"source": "README.md:438", "supports": "型付けを、項とは別の判定にすると書く。"},
+     {"source": "README.md:449", "supports": "意味が導出のものであることと、どの導出も同じ意味を与えることを書く。"}
+    ],
+    "reasoning": "README は決定を並べて書く。注釈のない項と別の判定から、導出に意味を付ける必要が生じるとつないだ。",
+    "alternatives": []
+   },
+   {
+    "id": "why-5",
+    "decision": "不変性を、メモリ全体の同型ではなく、部分的な付け替えで述べる。",
+    "rationale": "全体の付け替えではフレームも対象になる。そのため、フレームを読む `anyLive` が不変になり、降下が成り立たない。",
+    "confidence": "direct",
+    "evidence": [
+     {"source": "SankhataTheory/Descent.agda:21", "supports": "`anyLive` が全体の付け替えについて不変なので、その不変性では降下が成り立たないと書く。"},
+     {"source": "SankhataTheory/Descent.agda:343", "supports": "その主張を定理として証明する。"},
+     {"source": "README.md:144", "supports": "全体の同型についての不変性では、仮定として足りないと書く。"}
+    ],
+    "reasoning": null,
+    "alternatives": []
+   },
+   {
+    "id": "why-6",
+    "decision": "項の実行の不変性を、型を使わずにすべての項で証明する。",
+    "rationale": "純粋な意味は人が与える型付けではなく機械から決まる、と言うためと読める。",
+    "confidence": "inferred",
+    "evidence": [
+     {"source": "README.md:64", "supports": "前半が成り立てば、純粋な意味は機械から決まるものになると書く。"},
+     {"source": "SankhataTheory/Descent.agda:9", "supports": "型が付くかどうかによらず、項についても同じことが言えると書く。"},
+     {"source": "SankhataTheory/Invariance.agda:7", "supports": "不変性は、純粋な値も表現関係も使わずに述べると書く。"}
+    ],
+    "reasoning": "型に頼らないことを繰り返し書く三つの文と、問い 1 の前半の狙いを合わせて読んだ。目的を直接述べた文はない。",
+    "alternatives": [
+     {
+      "explanation": "再利用しない機械では型がなくても証明できたので、仮定を付けなかっただけである。",
+      "evidence_for": ["README.md:160 は、対応が広がるだけで済むと書く。"],
+      "evidence_against_or_missing": ["どちらを意図したかを述べた記録はない。"]
+     }
+    ]
+   },
+   {
+    "id": "why-7",
+    "decision": "掘る場所を問い 1 の後半に置き、機械に確保の回数を数えさせる。",
+    "rationale": "純粋な意味は、箱に入れた値と入れていない値を区別しない。このため、確保がないことを純粋な意味の定理として書けない。後半に答えが出れば、G3 の条件が純粋な意味についての定理になる。",
+    "confidence": "direct",
+    "evidence": [
+     {"source": "README.md:36", "supports": "純粋な意味から機械が見えないという継ぎ目を説明する。"},
+     {"source": "README.md:65", "supports": "後半に答えが出たときの効果を書く。"},
+     {"source": "README.md:76", "supports": "掘る場所は後半にあると書く。"},
+     {"source": "https://github.com/seiei-sogen/sankhata-theory/issues/2", "supports": "機械に回数を数えさせ、型の言葉で特徴づけると書く。"}
+    ],
+    "reasoning": null,
+    "alternatives": []
+   },
+   {
+    "id": "why-8",
+    "decision": "問いごとに捨てる条件を先に決め、既知の理論で足りる結果は成果として主張しない。",
+    "rationale": "既存の理論の組み合わせではなく、新しい数学を探すことが目的だからである。",
+    "confidence": "direct",
+    "evidence": [
+     {"source": "README.md:9", "supports": "既存の理論を組み合わせて三つをそろえることは、目的にしないと書く。"},
+     {"source": "README.md:53", "supports": "既知のものは、プロジェクトの成果としては主張しないと書く。"},
+     {"source": "README.md:79", "supports": "LFPL の完全性に確保の回数を足しただけなら、新しい数学はないと書く。"},
+     {"source": "https://github.com/seiei-sogen/sankhata-theory/issues/3", "supports": "既知の回避策で通るなら、問い 1 の前半に新しい数学はないと README に書くと決めている。"}
+    ],
+    "reasoning": null,
+    "alternatives": []
+   },
+   {
+    "id": "why-9",
+    "decision": "問い 2 の最初の実験に、返す操作が命令を持たない二級の借用を選ぶ。",
+    "rationale": "借り手を表現する対象という定義は既知だったので、残った適合性の側を最初の実験にした。一級の借用は研究課題なので、狭い二級から始める。",
+    "confidence": "supported",
+    "evidence": [
+     {"source": "README.md:179", "supports": "既知だった部分と残った問いを並べ、残った問いを最初の実験にしたと書く。"},
+     {"source": "README.md:393", "supports": "問い 2 は二級の借用で始め、一級へ進むと書く。"},
+     {"source": "README.md:470", "supports": "一級の借用は研究課題で、できなければ二級にとどめると書く。"}
+    ],
+    "reasoning": "最初の実験にした経緯は 179 行に明記されている。二級を先にする理由は、470 行のリスクの書き方から読み取った。",
+    "alternatives": []
+   },
+   {
+    "id": "why-10",
+    "decision": "ヒープを所有する値を線形に扱い、ヒープを持たない値だけを自由に複製、破棄できるようにする。",
+    "rationale": "メモリリークがないことまで証明するためである。",
+    "confidence": "direct",
+    "evidence": [
+     {"source": "README.md:494", "supports": "こうすると、メモリリークがないことまで証明できると書く。"},
+     {"source": "README.md:490", "supports": "この決定は、計画を書くために仮に決めたものだと書く。"},
+     {"source": "https://github.com/seiei-sogen/sankhata-theory/pull/1", "supports": "この緩め方でよいかをレビューアーに尋ねている。"}
+    ],
+    "reasoning": null,
+    "alternatives": []
+   },
+   {
+    "id": "why-11",
+    "decision": "書き換え `replace` は、古い中身を返す。",
+    "rationale": "所有する値は暗黙に捨てられないので、上書きで消える中身を返す必要があったと読める。",
+    "confidence": "inferred",
+    "evidence": [
+     {"source": "README.md:442", "supports": "書き換えは古い中身を返すと書く。"},
+     {"source": "README.md:494", "supports": "ヒープを所有する値は、暗黙に捨てられないと書く。"},
+     {"source": "SankhataTheory/Typing.agda:80", "supports": "結果の型は、`own` の値と古い中身の対である。"}
+    ],
+    "reasoning": "古い中身を返さないと、`own` を含む中身が漏れる。README は返すことだけを書き、理由は書いていない。",
+    "alternatives": []
+   },
+   {
+    "id": "why-12",
+    "decision": "Iris を使わず、自前のヒープ述語と三つ組で証明する。",
+    "rationale": "Iris の論理は停止を保証せず、資源を捨てることを許す。そのままでは、適合性の「停止する」と「メモリリークはない」を示せない。",
+    "confidence": "direct",
+    "evidence": [
+     {"source": "README.md:405", "supports": "証明の道具は借りず、M1 で作るヒープ述語を使うと書き、その理由を述べる。"}
+    ],
+    "reasoning": null,
+    "alternatives": []
+   },
+   {
+    "id": "why-13",
+    "decision": "論理層に Cubical Agda を使い、対象言語をその中に定義する (A 案)。",
+    "rationale": "G1 を論理層がそのまま満たし、機械化する対象が一階の言語で済む。成果は、資源を数える依存型理論 (B 案) に進んでも使える。",
+    "confidence": "direct",
+    "evidence": [
+     {"source": "README.md:317", "supports": "A 案の利点と難点を書く。"},
+     {"source": "README.md:324", "supports": "資源層と、それを結び付ける定理に労力を集めると書く。"},
+     {"source": "README.md:326", "supports": "A 案の成果は、B 案に進んでも使えると書く。"},
+     {"source": "README.md:493", "supports": "A 案で始めることを、仮に決めたことに挙げる。"}
+    ],
+    "reasoning": null,
+    "alternatives": []
+   },
+   {
+    "id": "why-14",
+    "decision": "M1 を、機械整数、積、和、`own` だけの小さな言語に保つ。",
+    "rationale": "ヒープの分割の推論を手で書くと証明が長くなる。小さい言語で補題をそろえてから、言語を広げるためである。",
+    "confidence": "direct",
+    "evidence": [
+     {"source": "README.md:471", "supports": "証明が長くなるリスクへの代替策として、M1 を小さく保つと書く。"},
+     {"source": "README.md:384", "supports": "最小の言語で三層すべてを定義し、適合性まで証明すると書く。"}
+    ],
+    "reasoning": null,
+    "alternatives": []
+   },
+   {
+    "id": "why-15",
+    "decision": "存在を、命題に切り詰めない `Σ` で述べる。",
+    "rationale": "`descent` が純粋な関数を証明から取り出せるので、選択公理が要らない。",
+    "confidence": "direct",
+    "evidence": [
+     {"source": "218cde5 README.md", "supports": "コミットの本文は、切り詰めない `Σ` で述べるので、選択公理が要らなくなったと書く。"},
+     {"source": "README.md:162", "supports": "同じ理由を README に書く。"},
+     {"source": "SankhataTheory/Descent.agda:96", "supports": "関数は証明から取り出せて、選択公理は使わないと書く。"}
+    ],
+    "reasoning": null,
+    "alternatives": []
+   },
+   {
+    "id": "why-16",
+    "decision": "警告をエラーにする指定を、コマンドラインではなく .agda-lib に置く。",
+    "rationale": "コマンドラインの指定は cubical ライブラリにも掛かる。ライブラリの再検査が起き、読み取り専用の nix ストアに書けずに CI が失敗したためである。",
+    "confidence": "direct",
+    "evidence": [
+     {"source": "c30c507 sankhata-theory.agda-lib", "supports": "コミットの本文が、CI の失敗の原因と、指定を移すことを書く。"},
+     {"source": "sankhata-theory.agda-lib:7", "supports": "同じ理由をコメントに残す。"}
+    ],
+    "reasoning": null,
+    "alternatives": []
+   },
+   {
+    "id": "why-17",
+    "decision": "機械化を Lean 4 から Cubical Agda に置き換える。",
+    "rationale": "動機は、コミット、PR、README のどこにも書かれていない。書かれているのは、選択公理が要らなくなったという効果だけである。",
+    "confidence": "speculative",
+    "evidence": [
+     {"source": "https://github.com/seiei-sogen/sankhata-theory/pull/7", "supports": "証明を書く道具を替え、証明する定理は変わらないと書く。動機は書いていない。"},
+     {"source": "README.md:412", "supports": "はじめ Lean 4 で書き、そのあと移したという経緯だけを書く。"}
+    ],
+    "reasoning": "動機を述べた資料がないので、理由は確定できない。候補を競合する説明に並べる。",
+    "alternatives": [
+     {
+      "explanation": "Lean の論理が一価性と両立しないことを避けた。",
+      "evidence_for": ["未マージのコミット aff0909 の README.md は、Lean では同一性の証明が一意になり、一価性と両立しないと書く。置き換えの 13 日前である。"],
+      "evidence_against_or_missing": ["218cde5 のモジュールは、一価性も高次帰納型も使っていない。PR #7 もこの点に触れない。"]
+     },
+     {
+      "explanation": "選択公理を使わずに済ませたかった。",
+      "evidence_for": ["コミット 218cde5 の本文は、選択公理が要らなくなったと書く。"],
+      "evidence_against_or_missing": ["効果として書かれていて、目的としては書かれていない。"]
+     }
+    ]
+   }
+  ],
+  "sources_consulted": [
+   {"category": "source_control", "source": "git log と git show", "status": "searched", "scope": "218cde5 までの全 4 コミットの本文と、218cde5 の全ファイル。", "result_or_reason": "Agda への置き換えの本文から、`Σ`、レコード、版の固定の理由が分かった。はじめの 2 コミットは雛形だけで、設計の理由はない。"},
+   {"category": "source_control", "source": "gh api の pulls/1 と pulls/7", "status": "searched", "scope": "二つの PR の本文、19 個のコミット、コメント、レビュー。", "result_or_reason": "本文に、決めたことと、レビューアーへの質問がある。コメントとレビューは 0 件で、質問に答えた記録はない。"},
+   {"category": "source_control", "source": "gh api の branches と commits/aff0909", "status": "searched", "scope": "PR のないブランチ claude/optimistic-feynman-akl7xm。", "result_or_reason": "2026-12-09 に README へ文献メモを 52 行足したコミットが一つある。main には入っていない。"},
+   {"category": "issue_tracker", "source": "gh api の issues/2 から issues/6", "status": "searched", "scope": "本文、コメント、タイムライン、ラベル。", "result_or_reason": "本文に、最初に試すことと捨てる条件がある。コメント、イベント、ラベルは 0 件で、作成の後に議論した記録はない。"},
+   {"category": "documents", "source": "README.md と各モジュールのコメント", "status": "searched", "scope": "218cde5 の README 全 558 行と 13 モジュール。", "result_or_reason": "設計の理由の大半は README にある。ほかの設計文書はない。"},
+   {"category": "documents", "source": "README が挙げる論文の本文", "status": "unavailable", "scope": null, "result_or_reason": "リポジトリの外の資料を参照しない条件の調査なので、読んでいない。文献についての記述は、README が書くとおりに扱った。"},
+   {"category": "team_chat", "source": null, "status": "unavailable", "scope": null, "result_or_reason": "リポジトリの外のサービスに接続しない条件の調査なので、確かめていない。"},
+   {"category": "observability", "source": "GitHub Actions の実行結果 (gh api の check-runs)", "status": "searched", "scope": "コミット 218cde5、c30c507、835f27e。", "result_or_reason": "218cde5 と c30c507 は成功、835f27e は失敗である。c30c507 の本文が書く失敗の説明と合う。"},
+   {"category": "error_tracking", "source": null, "status": "irrelevant", "scope": null, "result_or_reason": "証明のライブラリで、動いているサービスがない。CI は型検査だけを行う (.github/workflows/ci.yml:14)。"},
+   {"category": "analytics", "source": null, "status": "irrelevant", "scope": null, "result_or_reason": "利用者の行動や実行時間を測る仕組みがない。実行時間の測定は M3 の計画である (README.md:379)。"}
+  ],
+  "confidence_summary": "フレーム入りの三つ組、部分的な付け替え、A 案、線形のコア、Iris を使わないことの理由は、README かコードのコメントに明記されている。再利用しない機械と、適合性の仮定の理由は、複数の記述が一致するので確からしい。すべての項で不変性を示した狙いは解釈である。Cubical Agda に置き換えた動機は記録がない。#2、#3、#4 の変更がどこに入るかは、コードを読んだ推論で、型検査器では確かめていない。"
+ },
+ "constraints": [
+  {"type": "technical", "description": "全モジュールを `--cubical --safe --guardedness -Werror` で検査する。postulate、未解決の穴、警告があると失敗する。", "evidence": "sankhata-theory.agda-lib:9、README.md:371、README.md:372"},
+  {"type": "technical", "description": "CI はルートのモジュールだけを指定して検査する。ルートから import されないモジュールは検査されない。", "evidence": ".github/workflows/ci.yml:14、SankhataTheory.agda:3"},
+  {"type": "technical", "description": "`-Werror` をコマンドラインに書くと、cubical ライブラリの再検査が起きる。指定は .agda-lib に置く。", "evidence": "sankhata-theory.agda-lib:7"},
+  {"type": "technical", "description": "機械は項の構造で再帰する全域関数なので、停止は定義から出る。繰り返しを足すと、停止の証明が新しく要る。", "evidence": "README.md:440、README.md:455、SankhataTheory/Machine.agda:139"},
+  {"type": "dependency", "description": "依存するライブラリは cubical だけである。版は Agda 2.8.0.2 と cubical 0.9 で、flake.nix が固定する。cubical だけに依存することは、README が仮に決めたことに挙げている。", "evidence": "README.md:500、README.md:413、flake.nix:3、README.md:490"},
+  {"type": "convention", "description": "証明は「これまでに確かめたこと」に、反例は「潰れた予想」に、既知と分かったものは「試した候補」に書く。", "evidence": "README.md:224"},
+  {"type": "convention", "description": "答えは、Agda の型検査器が検査できる定理か反例にする。issue #2 の「Lean の定理」は、いまは Cubical Agda の定理と読む。", "evidence": "README.md:223、README.md:226、https://github.com/seiei-sogen/sankhata-theory/issues/2"},
+  {"type": "convention", "description": "予想を立てた者とは別の検証役が、先行研究との重なりと反例を探す。README のレビューも、書き手とは別のエージェントが行う。", "evidence": "README.md:222、README.md:213"},
+  {"type": "business", "description": "新しい数学を見つけたとは主張しない。「見つからない」は、読んだ範囲に見つからなかったという意味で使う。", "evidence": "README.md:231、README.md:234"},
+  {"type": "business", "description": "借用は二級から始める。値として保存も返却もできない範囲に限る。", "evidence": "README.md:393、README.md:399"},
+  {"type": "business", "description": "対象言語のプログラムは必ず停止する。`while` と一般の再帰は入れない。README は、これを仮に決めたことに挙げ、異論があれば変えると書く。", "evidence": "README.md:495、README.md:490、README.md:491"},
+  {"type": "business", "description": "論理層は、問い 3 に答えが出るまで作り直さない。", "evidence": "README.md:463"}
+ ],
+ "existing_patterns": [
+  {
+   "name": "基本操作ごとに補題を二つ置く",
+   "description": "機械の操作ごとに、三つ組の補題と不変性の補題を一つずつ書く。名前は `triple-` と `mrel-` で始める。",
+   "examples": ["SankhataTheory/Triple.agda:97", "SankhataTheory/Invariance.agda:214", "SankhataTheory/Triple.agda:112", "SankhataTheory/Invariance.agda:254"],
+   "applies_to": "#3 の割り当て器と、#4 で機械の操作を足す場合。"
+  },
+  {
+   "name": "ヒープの変化を断片の等式で述べる",
+   "description": "確保、解放、書き換えを、`single a w ∪ h` の形の等式に直してから三つ組を示す。",
+   "examples": ["SankhataTheory/Heap.agda:187", "SankhataTheory/Heap.agda:196", "SankhataTheory/Heap.agda:205"],
+   "applies_to": "#3 と #4 の新しい操作の三つ組。"
+  },
+  {
+   "name": "導出の再帰で部分項をつなぐ",
+   "description": "部分項が一つなら `triple-bind` を使う。二つなら `triple-bind-frame` か `triple-bind₂` を使い、環境の断片を `REnv-split` で分ける。",
+   "examples": ["SankhataTheory/Adequacy.agda:90", "SankhataTheory/Adequacy.agda:99", "SankhataTheory/Adequacy.agda:106"],
+   "applies_to": "#4 の `fundamental` の新しい節と、#2 の回数の証明。"
+  },
+  {
+   "name": "反例を四つの定理でそろえる",
+   "description": "反例の計算ごとに、仕様を満たすこと、値が一つに決まらないこと、純粋な関数を計算しないこと、不変でないことを示す。名前の終わりは `-spec`、`-not-const`、`-not-pure`、`-not-addrInvariant` である。",
+   "examples": ["SankhataTheory/Descent.agda:202", "SankhataTheory/Descent.agda:210", "SankhataTheory/Descent.agda:221", "SankhataTheory/Descent.agda:226"],
+   "applies_to": "#2 と #3 の答えが反例になる場合。"
+  },
+  {
+   "name": "計算についての述語はレコードで包む",
+   "description": "計算を引数に取る述語は、レコードにする。型検査器が計算を推論できるようにするためである。",
+   "examples": ["SankhataTheory/Triple.agda:32", "SankhataTheory/Invariance.agda:178"],
+   "applies_to": "#2 の回数付きの仕様と、#3 の新しい関係。"
+  },
+  {
+   "name": "述語は断片で添字付けた型の族にする",
+   "description": "ヒープ述語と表現関係は、断片で添字付けた型の族にする。パターンで分解すると、断片の形が決まる。関数で書いた述語の前例は `ex` だけである。",
+   "examples": ["SankhataTheory/HProp.agda:4", "SankhataTheory/HProp.agda:44", "SankhataTheory/Rep.agda:33", "SankhataTheory/HProp.agda:48"],
+   "applies_to": "#4 の分離含意と、借りた変数の表現。"
+  },
+  {
+   "name": "定義に日本語の説明を添える",
+   "description": "モジュールの冒頭に見出しと説明を書く。定義と定理の直前に、何を言うかを日本語で書く。",
+   "examples": ["SankhataTheory/Machine.agda:1", "SankhataTheory/Invariance.agda:136", "SankhataTheory/Descent.agda:91"],
+   "applies_to": "すべての新しいモジュール、定義、定理。"
+  },
+  {
+   "name": "例は Examples に置く",
+   "description": "型の付く項には、導出と計算の結果を書く。型の付かない項には、機械のエラーと、型が付かないことの証明を書く。",
+   "examples": ["SankhataTheory/Examples.agda:27", "SankhataTheory/Examples.agda:38", "SankhataTheory/Examples.agda:68", "SankhataTheory/Examples.agda:85"],
+   "applies_to": "#3 の再利用で結果が変わる例と、#4 の借用の例。"
+  }
+ ],
+ "change_guidance": [
+  {
+   "action": "preserve",
+   "description": "`--safe`、穴なし、警告なしの検査を保つ。新しいモジュールは、ルートのモジュールに import を足す。",
+   "basis": ["sankhata-theory.agda-lib:9", ".github/workflows/ci.yml:14", "README.md:371"],
+   "confidence": "direct"
+  },
+  {
+   "action": "preserve",
+   "description": "存在を `Σ` で述べ、純粋な関数を証明から取り出せる形を保つ。",
+   "basis": ["why-15"],
+   "confidence": "direct"
+  },
+  {
+   "action": "preserve",
+   "description": "`MemRel` が、結ばれない領域と `next` の値に何も課さないことを保つ。課すと、フレームや `next` を読む計算が不変になり、降下が崩れる。",
+   "basis": ["why-5", "SankhataTheory/Invariance.agda:139", "SankhataTheory/Descent.agda:226"],
+   "confidence": "supported"
+  },
+  {
+   "action": "change",
+   "description": "#2: 回数は、`Triple` に欄を足すか、並べて置く新しい仕様で述べる。`Triple` に足すと、`triple-` で始まる補題と `fundamental` をすべて直すことになる。",
+   "basis": ["SankhataTheory/Triple.agda:36", "SankhataTheory/Adequacy.agda:75"],
+   "confidence": "inferred"
+  },
+  {
+   "action": "change",
+   "description": "#2: 型と純粋な値から、表現が使う領域の個数を数える関数を足す。出力の個数が入力の個数を超えないことが、特徴づけの候補になる。Hofmann (2002) の題も大きさを増やさない計算なので、捨てる条件に当たるかを先に確かめる。",
+   "basis": ["SankhataTheory/Rep.agda:33", "README.md:79", "README.md:523"],
+   "confidence": "inferred"
+  },
+  {
+   "action": "change",
+   "description": "#3: 付け替えを広げるという条件を、生きている対だけを保つ条件に弱める。生きている対だけを結ぶ条件は、`Linked` としてすでに書かれている。直す中心は `mrel-bind` と `run-rel` である。",
+   "basis": ["SankhataTheory/Invariance.agda:165", "SankhataTheory/Invariance.agda:377", "SankhataTheory/Descent.agda:86"],
+   "confidence": "inferred"
+  },
+  {
+   "action": "change",
+   "description": "#4: 分離含意を HProp に足し、返す操作を `triple-conseq` の含意で書く。`M` の計算を足さずに済めば、issue #4 の主張を支える。",
+   "basis": ["README.md:96", "SankhataTheory/Triple.agda:60", "https://github.com/seiei-sogen/sankhata-theory/issues/4"],
+   "confidence": "inferred"
+  },
+  {
+   "action": "change",
+   "description": "#5: 469 行の「潰れた案」は、189 行の節の名前「潰れた予想」と食い違う。名前をそろえる。",
+   "basis": ["README.md:469", "README.md:189"],
+   "confidence": "direct"
+  },
+  {
+   "action": "change",
+   "description": "#5: 主張が証拠より強い文を直す。155 行の「どちらも他方を含まない」は、全体の不変性が部分の不変性を含まない向きの例しかライブラリにない。318 行の「確立したものがない」には、読んだ範囲でという断りがない。",
+   "basis": ["README.md:155", "SankhataTheory/Descent.agda:291", "SankhataTheory/Descent.agda:339", "README.md:318"],
+   "confidence": "direct"
+  },
+  {
+   "action": "change",
+   "description": "#5: 155 行は、逆の向きの例を証明して残すこともできる見込みである。`next` の値を書き込んだ領域を作り、そのまま漏らす計算が例になる見込みである。部分の不変性は結ばれない領域に何も課さず、全体の不変性はすべての領域を結ぶからである。",
+   "basis": ["README.md:155", "SankhataTheory/Invariance.agda:139", "SankhataTheory/Descent.agda:239"],
+   "confidence": "inferred"
+  },
+  {
+   "action": "change",
+   "description": "#5 と #6: 234 行は、RustHornBelt と Wagner ほか (2025) を読めていないと書く。348 行、350 行、403 行、405 行は、同じ文献を出典や候補に使っている。読んでから直すか、読めていないと断る。",
+   "basis": ["README.md:234", "README.md:348", "README.md:350", "README.md:403", "README.md:405"],
+   "confidence": "direct"
+  },
+  {
+   "action": "change",
+   "description": "#6: 文献が問いに答えていれば、「見つからない」を「既知」に直す。issue の一覧の 6 件のうち、参考文献にあるのは 2 件だけなので、使う文献は一覧に足す。",
+   "basis": ["https://github.com/seiei-sogen/sankhata-theory/issues/6", "README.md:52", "README.md:536", "README.md:555"],
+   "confidence": "direct"
+  },
+  {
+   "action": "avoid",
+   "description": "#4: 借用を型の構成子として足すこと。対や `own` の中に入れられるようになり、値として保存も返却もできないという決まりと合わない。",
+   "basis": ["README.md:399", "SankhataTheory/Syntax.agda:16"],
+   "confidence": "inferred"
+  },
+  {
+   "action": "avoid",
+   "description": "#2 と #4: 型と純粋な意味だけから、その場で動くことを言うこと。`free` してから `alloc` する項が反例として挙がっている。",
+   "basis": ["README.md:202"],
+   "confidence": "direct"
+  },
+  {
+   "action": "avoid",
+   "description": "#2: 確保の回数を、項ごとに一つの数で述べること。和の値で分岐し、片方の枝だけで確保する項が反例として挙がっている。",
+   "basis": ["README.md:196"],
+   "confidence": "direct"
+  },
+  {
+   "action": "avoid",
+   "description": "新しい数学を見つけた、または定理が新しいと書くこと。既知の技法で出たなら、そう書く。#3 が既知の回避策で通ったら、問い 1 の前半に新しい数学はないと書く。",
+   "basis": ["why-8", "README.md:231", "README.md:232"],
+   "confidence": "direct"
+  },
+  {
+   "action": "risk",
+   "description": "#3: 適合性の「メモリエラーを起こさない」から G2 を出す筋が弱くなる。再利用する機械では、解放後の使用が成功しうるからである。",
+   "basis": ["why-1", "README.md:300", "README.md:454"],
+   "confidence": "supported"
+  },
+  {
+   "action": "risk",
+   "description": "#2 と #3: どちらも `Mem` と `alloc` に触れる。`next` の差を回数に使うと、再利用する機械では数えられなくなる。先に共通の形を決めないと、二度直すことになる。",
+   "basis": ["SankhataTheory/Machine.agda:29", "SankhataTheory/Machine.agda:96"],
+   "confidence": "inferred"
+  },
+  {
+   "action": "risk",
+   "description": "#2: M1 のままでは、確保しない計算が計算する関数を、確保しない項で書けるとは限らない。0 かどうかを返す計算が反例になる見込みである。加算、減算、乗算だけでは、偶数の入力どうしで結果の偶奇がそろうからである。",
+   "basis": ["SankhataTheory/Syntax.agda:36", "SankhataTheory/Typing.agda:72", "README.md:72"],
+   "confidence": "inferred"
+  }
+ ],
+ "open_questions": [
+  "#2: 「確保しない」を何で定義するか。任意の計算では `M.alloc` を呼んだ回数が読めないので、選び方で定理の形が変わる。候補は、`next` が変わらないこと、`Res` に足した回数が 0 であること、領域が増えないことの三つである。コードと README に定義はなかった。次は、README.md:202 の `free` してから `alloc` する項で、三つの候補がどう分かれるかを確かめる。",
+  "#2: 特徴づけをどの言語について述べるか。M1 の項は機械整数で分岐できず、再帰もないので、項で書ける範囲が狭い。README.md:79 が比べる LFPL との差も、このままでは測れない見込みである。README は M1 か M2 かを決めていない。次は、SankhataTheory/Syntax.agda:46 の項に何を足すかを決め、項の側の結果と計算の側の結果を分けて述べる。",
+  "#3: 再利用する機械をどう作るか。空きの一覧を `Mem` に持つか、割り当て器を機械の引数にするかで、証明し直す範囲が変わる。README.md:392 は機械を取り替えると書くだけである。次は、SankhataTheory/Triple.agda:97 と SankhataTheory/Invariance.agda:214 が割り当て器に求める性質を書き出す。",
+  "#3: 型の付かない項にも、不変性と降下が残るか。いまの `run-invariant` はすべての項で成り立つ。再利用すると、解放済みのアドレスを使う項の結果が、割り当て器によって変わる見込みである。型の付いた項に限ると、型によらず機械が意味を決めるという主張が弱くなる。次は、SankhataTheory/Examples.agda:73 の `useAfterFree` を変数一つの項に直し、反例になるかを確かめる。",
+  "#4: 「命令を持たない」をどう定義するか。機械に命令の数え方がないので、`M` の計算を足さないこととするか、回数を付けた機械で 0 と示すかを選ぶ必要がある。issue #4 は、残りの部分が機械の値を持つ必要が出たら主張を捨てると書く。`run` は変数を環境から消さないので、持ち主のアドレスは借用の間も残る (SankhataTheory/Machine.agda:137)。これを残りが値を持つことに数えるかも決める。次は、#2 で決める数え方と合わせる。",
+  "#4: 借りられる場所をどこまで許すか。`own` の領域全体だけなら、いまの値の形で足りる。領域の中の成分や、入れ子の `own` の内側まで許すと、書き戻しか読み取りの操作が要る見込みである。issue #4 は範囲を決めていない。次は、SankhataTheory/Machine.agda:20 の値の形と SankhataTheory/Rep.agda:38 を見て決める。",
+  "共通: M1 の定義を書き換えるか、別のモジュールに並べるか。書き換えると、README.md:137 の表の定理を、新しい機械の上で証明し直すことになる。README.md:241 は足場を作り直すと書き、README.md:392 は機械を取り替えると書く。いまの定理を残すかには触れていない。次は、計画で方針を決めて README に書く。",
+  "#5: レビューアーへの質問に、答えた記録がない。PR #1 は、複製と破棄の緩め方と、適合性の文の形を尋ねた。PR #7 は、G1 の文言と、止めた警告を尋ねた。どちらもコメントとレビューが 0 件のままマージされた。README で決まったこととして書けるかが変わる。次は、依頼者に確かめる。",
+  "#6: 読めていない文献が、どの「見つからない」を変えるか。対象の行は README.md:72、README.md:92、README.md:108、README.md:124、README.md:125 である。この調査では論文を読んでいない。README.md:234 は、issue #6 にない 1990 年代から 2000 年代の文献も挙げるので、issue #6 を終えても断り書きは残る。次は、issue #6 の一覧を読む。",
+  "#5 と #6: PR のない文献メモを取り込むか。コミット aff0909 は、arXiv:2612.10708 を四つの問いに直接は使えないと判断した。論理層が Lean だという前提で書かれているので、そのままでは今の README と合わない。次は、README を整理するときに、取り込むか捨てるかを決める。",
+  "共通: 機械化を Cubical Agda に替えた動機は何か。一価性や高次帰納型を使うことが目的なら、新しい証明でもそれを使うかが変わる。コミット、PR、README を調べたが、効果しか書かれていない (why-17)。次は、依頼者に確かめる。"
+ ],
+ "suggested_entry_points": [
+  {"path": "SankhataTheory/Machine.agda:95", "reason": "#2 と #3 の出発点である。確保の回数もアドレスの選び方も、この操作で決まる。"},
+  {"path": "SankhataTheory/Triple.agda:36", "reason": "#2 の回数をどこに出すかを、停止後の状態の述べ方から決められる。"},
+  {"path": "SankhataTheory/Invariance.agda:164", "reason": "#3 で弱める条件が、この定義の中の `Le` にある。"},
+  {"path": "SankhataTheory/Descent.agda:67", "reason": "#3 で残せる証明である。`Le` を使わないことを、ここで確かめられる。"},
+  {"path": "SankhataTheory/Rep.agda:38", "reason": "#4 の焦点と残りの分け方は、`own` の表現から始まる。"},
+  {"path": "SankhataTheory/Adequacy.agda:75", "reason": "#4 の借用の節を足し、返す操作が含意で済むかを見る場所である。"},
+  {"path": "README.md:132", "reason": "#5 のレビューは、ここの主張とライブラリの定理の対応から照らす。"},
+  {"path": "README.md:234", "reason": "#6 の読めていない文献の一覧がある。"}
+ ]
+}

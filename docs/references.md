@@ -1,0 +1,169 @@
+# 文献
+
+## 読めていない文献
+
+次の文献は、本文を読めていない。
+「見つからない」は、これらを除いた、読んだ範囲での話である。
+理由の多くは、作業に使う環境のネットワークの設定が、論文のあるサイトを許可していないことである。
+
+| 文献 | 分かっていること | 関わる問い |
+|---|---|---|
+| Petersen ほか (2003) | DeYoung & Pfenning (2022) 5 節の説明だけを読んだ。順序付きの型で、確保とデータの並びを表す。確保しないことについての定理があるかどうかは分からない。 | 問い 1、問い 4 |
+| Wagner, Eisbach, Ahmed (2024) | 公開の講演要旨だけを読んだ。C に似た言語の上で、参照カウントの持ち分を分離論理で表す。コストを数えるかどうかは分からない。 | 問い 4 |
+| Wagner, Gierczak, Marshall, Li, Ahmed (2025) | [第三者による Lean の形式化](https://github.com/empath-nirvana/bolo-formalization)で、定義と定理の写しを読んだ。本文とは照合していない。Matsushita & Ishii (2026) の 7 節は、借用を扱う既知の分離論理はどれもメモリリークがないことを保証しない、と書く。この文は、Lean で証明された定理と食い違う。ここでは、定理のほうに従う。 | 問い 2 |
+| Wilshaw & Hutton (2027) | 第三者による Lean の形式化と、著者の配布コードの写しを一部読んだ。 | 問い 2 |
+| Hofmann (2000, 2002) | 2000 年の論文は要旨だけを、2002 年の論文は Glover & Hoffmann (2026) による説明だけを読んだ。2000 年の論文は、再帰のある言語で書ける関数を特徴づけている。その言語のプログラムは `malloc` を呼ばない C に翻訳できるので、確保の回数は 0 である。入力ごとの領域の数と、解放の回数まで述べているかは分からない。 | 問い 1 |
+| Ahmed ほか (2007) | 要約だけを見た。 | 問い 1、問い 2 |
+| Peters ほか (2026) | 要旨だけを読んだ。OxCaml で、値の型によってモードを自動で強めてよい条件を扱う。 | 問い 2 |
+| Lorenzen, Gupta, Lindley (2026) | 草稿を開けていない。題名から、モードを一つの代数で説明する論文とみられる。借用を扱うかどうかは分からない。 | 問い 2 |
+| Haslbeck & Lammich (2021) | 要旨だけを読んだ。LLVM の意味論にコストのモデルを足し、整列のプログラムの正しさと、最悪の計算量の上界を証明する。ヒープの断片とコストを一つの分離代数で扱うかどうかは、本文で確かめていない。 | 問い 4 |
+| Loader (1994) | 要旨と、後の論文による説明だけを読んだ。 | 問い 2 |
+| Rabern ほか (2013) | Gadouleau (2023) による説明だけを読んだ。 | 問い 2 |
+| Grossman (2002)、Condit ほか (2007) | 要旨だけを読んだ。別名のある場所や、型が依存する場所を書き換えるときの制限を扱う。添字を貸す条件と同じことを述べているかもしれない。 | 問い 3 |
+| Moran & Sands (1999)、Gustavsson & Sands (1999, 2001) | 1999 年の Gustavsson & Sands は要旨だけを、ほかは Schmidt-Schauß & Dallmeyer (2018) による説明だけを読んだ。必要呼びの言語で、時間と領域を悪くしない変形を調べている。1999 年の要旨は、「一度しか使わない」ことを言う型で導いた束縛を展開しても、時間も領域も悪くならないことを証明した、と書いている。 | 問い 4 |
+
+次の文献も、要旨か、ほかの文献による説明だけを読んだ。
+Abel ほか (2023)、Kovács (2024)、Marshall ほか (2022)、Boisseau & Gibbons (2018)、Pédrot & Tabareau (2020)、Atkey (2018)、McBride (2016)、Jung ほか (2018a, 2018b)、Wadler (1990)、Stam (1999)、Reynolds (2002)、Xi (2003)、Leroy (2009)。
+Racordon ほか (2022) は、同じ著者の 2021 年の予稿 (arXiv:2106.12678) だけを読んだ。
+O'Connor ほか (2021) は、2016 年の版 (arXiv:1601.05520) だけを読んだ。
+Vezzosi ほか (2019) の本文は、今回の調査では開いていない。
+arXiv にない 1990 年代から 2000 年代の文献は、ほかにも読めていないものがある。
+
+## 読んで分かったこと
+
+[#6](https://github.com/seiei-sogen/sankhata-theory/issues/6) の調査で、本文か公開された証明を読んだ文献のうち、主なものを書く。[四つの問い](questions.md)の表で引く文献の、すべてではない。
+
+| 文献 | 分かったこと | この文書での扱い |
+|---|---|---|
+| Matsushita ほか (2022) | 予言の意味を、予言変数への割り当ての上の関数で与える。借用を手放す規則と、ライフタイムを終える規則の命令は空である。 | 予言の意味のモデルは、既知とした。分離論理を使うものがこの論文に、使わないものが RustHorn (Matsushita ほか 2020、定理 1) にある。 |
+| Matsushita (2023) 7.2.2 節、Matsushita & Tsukada (2025) の証明コード | 借用を分ける一般の規則がある。規則は、後方関数の形の関数 `f` を引数に取り、予言どうしの等式と、持ち主へ戻す分離含意を結ぶ。 | 焦点と分離含意に分ける補題の形は、既知とした。残るのは、`f` が翻訳の作る後方関数と一致することと、両方を普遍性から出すことである。 |
+| Lorenzen ほか (2024) | 空き枠を値として持つと、同じ場所に違う型の値を書ける。確保しないことについての定理はない。 | 書き換えで中身の型を変えられるようにする根拠になった。 |
+| Glover & Hoffmann (2026) | 要素がセルを含まないリストについて、多項式時間で計算でき、長さを増やさない関数は、どれも LFPL の項で書ける。等しさは、決めた表現の上の等しさである。 | 「確保しないことと、大きさを増やさないことが同じ」という形は、これが先である。 |
+| Haziza ほか (2016) | 解放したポインタを使わないプログラムでは、アドレスを再利用する意味論と、再利用しない意味論が、有効なポインタの上で一致する。 | アドレスの再利用の問題は、既に答えがある。 |
+| Kim ほか (2025) の証明コード | 整数のアドレスだけで動く機械が、ブロックに番号を付ける機械を詳細化する。ブロックの番号は使い回さない。元のプログラムが安全なことを仮定する、一方向の定理である。論文の本文は読んでいない。 | アドレスを再利用する機械へ移す定理は、機械化されたものもある。 |
+| Wagner ほか (2025) の[第三者による Lean の形式化](https://github.com/empath-nirvana/bolo-formalization) | 借用を扱う分離論理を使って、`1` 型の閉じた項には、空のヒープから始めて空のヒープで終わる実行があることを示す。証明されているのは、印刷された規則と機械を一部直した版についてである。 | 借用を扱い、メモリリークがないことまで保証する分離論理は、既知とした。 |
+| Ho ほか (2024) 補遺 B | ヒープを持つポインタ言語では、借用を終えても状態が変わらない。 | 借用を終えるのに命令が要らないことは、機械の側の定理としても先にある。 |
+| Riley (2018) 2.1 節 | optic の構成は、厳密な対称モノイダル圏に、余単位の射を自由に足す。厳密でない場合は、今後の課題とされている。 | 「借用は何の普遍性か」の、純粋な側の答えの一つである。 |
+| Lorenzen ほか (2023) | 再利用できる領域を、大きさごとの資源として型で数える。型の付いた関数がヒープの大きさを変えないことを示す。どの関数が書けるかについての定理はない。 | 領域に大きさがあるときの特徴づけで、大きさごとに数える根拠になった。 |
+| Fähndrich & DeLine (2002) 2 節、3.3 節 | 借りている間だけ中身の型を変えてよく、終わりに元の型へ戻す。貸し借りの構文は `let` と同じように動く。健全性の定理はない。 | 借用を終えるのに命令が要らないことの、早い先例である。読み取り専用の借用では、Wadler (1990) の `let!` のほうが早い。 |
+| Benton & Tabareau (2009) | 型が付くことだけから、割り当て器の返すアドレスが結果を変えないことを、Coq で示す。ヒープの値の解放は扱わない。 | 「型の付いた項の結果は割り当て器によらない」という形は、これが先である。 |
+| Atkey (2011) | ヒープの断片とコストの組が、一つの分離代数になる。コストの上界を言う。データ構造の要素ごとに、使ってよい資源を結び付けて書ける (これは要旨で読んだ)。 | ヒープの断片とコストを一つの代数で数えることは、既知とした。足場の機械では、この組で、確保の回数をちょうど数えた (`Credits`)。 |
+| Barthe ほか (2021) の証明コード | もとのプログラムの分岐ごとの実行回数から、x86 の命令の実行回数の上界を出す。関数の展開も証明に入る。 | 問い 4 の「見つからない」の行に、近いものとして書いた。 |
+| Gadouleau & Riis (2011)、Engelfriet ほか (2019) | Gadouleau & Riis (2011) は、固定長の配列の上のどの写像も、余分な記憶なしに、成分を一つずつ書き換えて計算できることを示す。Engelfriet ほか (2019) は、決定性の木歩行型の木変換器を合成して書ける変換のうち、出力の大きさが入力の定数倍で抑えられるものを、同じ節点を同じ状態で二度訪れない変換器で特徴づける。 | 大きさの条件と、書き方の制限とが一致するという形は、後者が先である。どちらも、確保の回数は扱わない。 |
+| Baumeler & Wolf (2016)、Baumeler ほか (2019)、Leitherer ほか (2026)、Wilson (2026) | 決まった順のない過程を調べている。どの局所的な関数と合わせても値が一つに決まるのに、だれも最初になれない、三者の例がある。二者ではこうした例はない。有限の場合には、相手の範囲をここまで広げても、矛盾しないものは変わらない。 | どの関数とも矛盾しない呼び出し側が、順に動かせるとは限らないことの、既知の例である。借用か予言に結び付けた文献は、読んだ範囲では見つからない。 |
+| Kissinger & Uijlen (2019)、Simmons & Kissinger (2024) | 有限の確率的な過程と量子の過程では、向こう側のどの過程とも正しくつながることが、出力があとの入力に左右されないことと同値である。 | 参照を返す関数で、予言の関係が後方関数の組に限られるという定理は、有限の場合にはここから出る。 |
+| Adámek ほか (2020) | 逆像を保つ集合の関手では、再帰の方程式がいつもちょうど一つの解を持つことと、整礎であることが同値である。 | 値が一つに決まるプログラムの特徴づけは、既知の定理の言い換えである。 |
+| Atkey (2024) | データの大きさと計算の手間を、一つのモノイドに入れる。機械は型のない λ 計算である。 | 問い 4 にいちばん近い。残るのは、大きさをヒープの断片に替えて、C 水準の機械に下ろすことである。 |
+
+## 参考文献
+
+- Abel, Danielsson, Eriksson. A Graded Modal Dependent Type Theory with a Universe and Erasure, Formalized. ICFP 2023.
+- Aberlé. Foundations of Substructural Dependent Type Theory. arXiv:2401.15258, 2024.
+- Acín, Fritz, Leverrier, Sainz. A Combinatorial Approach to Nonlocality and Contextuality. Communications in Mathematical Physics, 2015. arXiv:1212.4084.
+- Adámek, Milius, Moss. On Well-Founded and Recursive Coalgebras. FoSSaCS 2020.
+- Ahmed, Fluet, Morrisett. L³: A Linear Language with Locations. Fundamenta Informaticae, 2007.
+- Atkey. Amortised Resource Analysis with Separation Logic. LMCS 2011.
+- Atkey. Polynomial Time and Dependent Types. POPL 2024.
+- Atkey. Syntax and Semantics of Quantitative Type Theory. LICS 2018.
+- Ayoun, Denis, Maksimović, Gardner. A Hybrid Approach to Semi-automated Rust Verification. PLDI 2025.
+- Azevedo de Amorim, Hriţcu, Pierce. The Meaning of Memory Safety. POST 2018.
+- Barthe, Grégoire, Laporte, Priya. Structured Leakage and Applications to Cryptographic Constant-Time and Cost. CCS 2021.
+- Baumeler, Costa, Ralph, Wolf, Zych. Reversible Time Travel with Freedom of Choice. Classical and Quantum Gravity, 2019. arXiv:1703.00779.
+- Baumeler, Wolf. The Space of Logically Consistent Classical Processes without Causal Order. New Journal of Physics, 2016. arXiv:1507.01714.
+- Benton, Hofmann, Nigam. Proof-Relevant Logical Relations for Name Generation. LMCS 2018.
+- Benton, Tabareau. Compiling Functional Types to Relational Specifications for Low Level Imperative Code. TLDI 2009.
+- Birkedal, Yang. Relational Parametricity and Separation Logic. LMCS 2008.
+- Boisseau, Gibbons. What You Needa Know about Yoneda: Profunctor Optics and the Yoneda Lemma. ICFP 2018.
+- Boisseau, Nester, Román. Cornering Optics. arXiv:2205.00842, 2022.
+- Boykett, Kari, Salo. Strongly Universal Reversible Gate Sets. arXiv:1602.04967, 2016.
+- Brotherston, Gorogiannis, Kanovich. Biabduction (and Related Problems) in Array Separation Logic. CADE 2017.
+- Burckel, Gioan, Thomé. Computation with No Memory, and Rearrangeable Multicast Networks. arXiv:1310.5380, 2013.
+- Capriotti, Danielsson, Vezzosi. Higher Lenses. LICS 2021.
+- Chen, Long, Xie. A Calculus for Borrowability. arXiv:2611.31798, 2026.
+- Condit, Harren, Anderson, Gay, Necula. Dependent Types for Low-Level Programming. ESOP 2007.
+- Cook, Ghentiyala, Mertz, Pyne, Sheffield. The Structure of In-Place Space-Bounded Computation. arXiv:2510.12005, 2025.
+- Dal Lago, Hofmann. Quantitative Models and Implicit Complexity. FSTTCS 2005.
+- DeYoung, Pfenning. Data Layout from a Type-Theoretic Perspective. MFPS 2022. arXiv:2212.06321.
+- Diehl, Firsov, Stump. Generic Zero-Cost Reuse for Dependent Types. ICFP 2018.
+- Dongol, Hayes, Struth. Convolution, Separation and Concurrency. arXiv:1410.4235, 2014.
+- Downen, Ariola, Peyton Jones, Eisenberg. Kinds Are Calling Conventions. ICFP 2020.
+- Engelfriet, Inaba, Maneth. Linear-Bounded Composition of Tree-Walking Tree Transducers: Linear Size Increase and Complexity. arXiv:1904.09203, 2019. 雑誌版は Acta Informatica 58 にある。定理の番号は arXiv の第 3 版による。
+- Fähndrich, DeLine. Adoption and Focus: Practical Linear Types for Imperative Programming. PLDI 2002.
+- Fu, Kishida, Selinger. Linear Dependent Type Theory for Quantum Programming Languages. LMCS 2022.
+- Fu, Xi. A Two-Level Linear Dependent Type Theory. arXiv:2309.08673, 2023.
+- Gadouleau, Riis. Memoryless Computation: New Results, Constructions, and Extensions. arXiv:1111.6026, 2011.
+- Gadouleau. Robert's Theorem and Graphs on Complete Lattices. arXiv:2309.11363, 2023.
+- Glover, Hoffmann. LFPL: Revisited and Mechanized. LICS 2026.
+- Grannan, Bílý, Fiala, Geer, de Medeiros, Müller, Summers. Place Capability Graphs: A General-Purpose Model of Rust’s Ownership and Borrowing Guarantees. OOPSLA 2025.
+- Grodin, Chu, Li, Hoffmann, Harper. Potential Functions as Types: A Synthetic Modal Formulation of Amortized Cost. arXiv:2607.08547, 2026. 本文では 2026b と書く。
+- Grodin, Li, Harper. Abstraction Functions as Types: Modular Verification of Cost and Behavior in Dependent Type Theory. POPL 2026. 本文では 2026a と書く。
+- Grossman. Existential Types for Imperative Languages. ESOP 2002.
+- Guan, Pit-Claudel. Precise Reasoning about Container-Internal Pointers with Logical Pinning. CPP 2026.
+- Gustavsson, Sands. A Foundation for Space-Safe Transformations of Call-by-Need Programs. HOOTS 1999.
+- Gustavsson, Sands. Possibilities and Limitations of Call-by-Need Space Improvement. ICFP 2001.
+- Haslbeck, Lammich. For a Few Dollars More: Verified Fine-Grained Algorithm Analysis Down to LLVM. ESOP 2021.
+- Haziza, Holík, Meyer, Wolff. Pointer Race Freedom. VMCAI 2016.
+- Ho, Fromherz, Protzenko. Sound Borrow-Checking for Rust via Symbolic Semantics. ICFP 2024.
+- Ho, Protzenko. Aeneas: Rust Verification by Functional Translation. ICFP 2022.
+- Hofmann. A Type System for Bounded Space and Functional In-Place Update. Nordic Journal of Computing, 2000.
+- Hofmann. The Strength of Non-Size Increasing Computation. POPL 2002.
+- Jung, Jourdan, Krebbers, Dreyer. RustBelt: Securing the Foundations of the Rust Programming Language. POPL 2018. 本文では 2018a と書く。
+- Jung, Krebbers, Jourdan, Bizjak, Birkedal, Dreyer. Iris from the Ground Up: A Modular Foundation for Higher-Order Concurrent Separation Logic. JFP 2018. 本文では 2018b と書く。
+- Kim ほか. Archmage and CompCertCast: End-to-End Verification Supporting Integer-Pointer Casting. POPL 2025.
+- Kissinger, Uijlen. A Categorical Semantics for Causal Structure. LMCS 2019.
+- Kock. Data Types with Symmetries and Polynomial Functors over Groupoids. MFPS 2012.
+- Kop, Simonsen. The Power of Non-Determinism in Higher-Order Implicit Complexity. ESOP 2017.
+- Kovács. Closure-Free Functional Programming in a Two-Level Type Theory. ICFP 2024.
+- Kovács. Staged Compilation with Two-Level Type Theory. ICFP 2022.
+- Lehmann, Geller, Vazou, Jhala. Flux: Liquid Types for Rust. PLDI 2023.
+- Leitherer, Simonov, Kunjwal, Acín, Sengupta, Dourdent. Bell Scenarios Encode Classical Non-Causality. arXiv:2610.23367, 2026.
+- Leroy. Formal Verification of a Realistic Compiler. CACM 2009.
+- Li, Aytac, Johnson-Freyd, Ahmed, Holtzen. A Nominal Approach to Probabilistic Separation Logic. LICS 2024.
+- Li, Doenges, Azevedo de Amorim. Fibered Separation Logic: Weakest Preconditions, Universal Constructions, and Local Independence. arXiv:2611.08685, 2026.
+- Loader. Linear Logic, Totality and Full Completeness. LICS 1994.
+- Lorenzen, Gupta, Lindley. Modes as Skew-Semirings. IMLA 2026 の草稿。
+- Lorenzen, Leijen, Swierstra. FP²: Fully in-Place Functional Programming. ICFP 2023.
+- Lorenzen, White, Dolan, Eisenberg, Lindley. Oxidizing OCaml with Modal Memory Management. ICFP 2024.
+- Lucyshyn-Wright. Commutants for Enriched Algebraic Theories and Monads. arXiv:1604.08569, 2016.
+- Marshall, Orchard. Functional Ownership through Fractional Uniqueness. OOPSLA 2024.
+- Marshall, Vollmer, Orchard. Linearity and Uniqueness: An Entente Cordiale. ESOP 2022.
+- Matsushita, Denis, Jourdan, Dreyer. RustHornBelt: A Semantic Foundation for Functional Verification of Rust Programs with Unsafe Code. PLDI 2022.
+- Matsushita, Ishii. Pure Borrow: Linear Haskell Meets Rust-Style Borrowing. PLDI 2026.
+- Matsushita, Tsukada, Kobayashi. RustHorn: CHC-based Verification for Rust Programs. ESOP 2020.
+- Matsushita, Tsukada. Nola: Later-Free Ghost State for Verifying Termination in Iris. PLDI 2025.
+- Matsushita. Non-Step-Indexed Separation Logic with Invariants and Rust-Style Borrows. 博士論文、東京大学、2023.
+- Matt, Maurer, Portmann, Renner, Tackmann. Toward an Algebraic Theory of Systems. Theoretical Computer Science, 2018.
+- McBride. I Got Plenty o' Nuttin'. A List of Successes That Can Change the World, LNCS 9600, 2016.
+- Melliès, Stefanesco. A Game Semantics of Concurrent Separation Logic. MFPS 2017.
+- Moran, Sands. Improvement in a Lazy Context: An Operational Theory for Call-by-Need. POPL 1999.
+- Murawski, Tzevelekos. Block Structure vs Scope Extrusion: Between Innocence and Omniscience. LMCS 2016.
+- Ngo, Dehesa-Azuara, Fredrikson, Hoffmann. Verifying and Synthesizing Constant-Resource Implementations with Types. IEEE S&P 2017.
+- O'Connor ほか. COGENT: Certified Compilation for a Functional Systems Language. arXiv:1601.05520, 2016.
+- O'Connor ほか. Cogent: Uniqueness Types and Certifying Compilation. JFP 2021.
+- Pak, Willie, Mathur, Muehlboeck, Potanin. Partial Borrows in Rust. arXiv:2611.20576, 2026.
+- Pédrot, Tabareau. The Fire Triangle: How to Mix Substitution, Dependent Elimination, and Effects. POPL 2020.
+- Peters, Jacobs, Kalinichenko, Stevenson, Smith, Dreyer, Eisenberg. Mode Crossing. ICFP 2026.
+- Petersen, Harper, Crary, Pfenning. A Type Theory for Memory Allocation and Data Layout. POPL 2003.
+- Protzenko ほか. Verified Low-Level Programming Embedded in F\*. ICFP 2017.
+- Rabern, Rabern, Macauley. Dangerous Reference Graphs and Semantic Paradoxes. Journal of Philosophical Logic, 2013.
+- Racordon, Shabalin, Zheng, Abrahams, Saeta. Implementation Strategies for Mutable Value Semantics. JOT 2022.
+- Reynolds. Separation Logic: A Logic for Shared Mutable Data Structures. LICS 2002.
+- Riehl, Shulman. A Type Theory for Synthetic ∞-Categories. Higher Structures 2017.
+- Riley. Categories of Optics. arXiv:1809.00738, 2018.
+- Schmidt-Schauß, Dallmeyer. Space Improvements and Equivalences in a Functional Core Language. WPTE 2017. arXiv:1802.06498, 2018.
+- Shulman. Semantics of Multimodal Adjoint Type Theory. MFPS 2023.
+- Simmons, Kissinger. A Complete Logic for Causal Consistency. arXiv:2403.09297, 2024.
+- Stam. Stable Fluids. SIGGRAPH 1999.
+- Tsukada, Asada, Hirata. Full Definability in a Profunctorial Model. arXiv:2604.26829, 2026.
+- Ullrich, de Moura. Counting Immutable Beans: Reference Counting Optimized for Purely Functional Programming. IFL 2019.
+- Ullrich. Simple Verification of Rust Programs via Functional Purification. 修士論文、Karlsruhe Institute of Technology、2016.
+- Vezzosi, Mörtberg, Abel. Cubical Agda: A Dependently Typed Programming Language with Univalence and Higher Inductive Types. ICFP 2019.
+- Wadler. Linear Types Can Change the World! Programming Concepts and Methods, 1990.
+- Wagner, Eisbach, Ahmed. Realistic Realizability: Specifying ABIs You Can Count On. OOPSLA 2024.
+- Wagner, Gierczak, Marshall, Li, Ahmed. From Linearity to Borrowing. OOPSLA 2025.
+- Weiss, Gierczak, Patterson, Ahmed. Oxide: The Essence of Rust. arXiv:1903.00982, 2021.
+- Wilshaw, Hutton. Flow Typing: A New Lens on Linearity. POPL 2027 (発表先は、論文の本文では確かめていない)。
+- Wilson. Agent Policies from Higher-Order Causal Functions. arXiv:2512.10937, 2026.
+- Xi, Zhu. To Memory Safety through Proofs. arXiv:1810.12190, 2018.
+- Xi. Applied Type System. TYPES 2003.
+- Xu. Reversible Logic Synthesis with Minimal Usage of Ancilla Bits. 修士論文、Massachusetts Institute of Technology、2015.
