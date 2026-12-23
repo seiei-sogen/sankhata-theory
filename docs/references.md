@@ -20,8 +20,10 @@
 | Loader (1994) | 要旨と、後の論文による説明だけを読んだ。 | 問い 2 |
 | Rabern ほか (2013) | Gadouleau (2023) による説明だけを読んだ。 | 問い 2 |
 | Grossman (2002)、Condit ほか (2007) | 要旨だけを読んだ。別名のある場所や、型が依存する場所を書き換えるときの制限を扱う。添字を貸す条件と同じことを述べているかもしれない。 | 問い 3 |
-| Astrauskas ほか (2019) | 本文を読めていない。Grannan ほか (2025) の 5 節の説明と、Prusti の利用者向けの説明のページだけを読んだ。借り直しを、分離含意を証明することで扱う。ライフタイムが二つ以上ある署名を扱うかどうかと、扱うなら分離含意が入れ子になるかどうかは、分からない。 | 問い 2 |
+| Astrauskas ほか (2019) | 本文を読めていない。Grannan ほか (2025) の 5 節の説明と、Prusti の利用者向けの説明のページだけを読んだ。借り直しを、分離含意を証明することで扱う。ライフタイムが二つ以上ある署名を扱うかどうかと、扱うなら分離含意が入れ子になるかどうかは、分からない。Grannan ほか (2025) の 5 節は、当時の Prusti について、こう書く。"At time of writing, Prusti did not support re-borrowing in loops, re-borrows concerning nested lifetimes in types, or function calls using multiple lifetimes." | 問い 2 |
 | Jung ほか (2018a) の本文と付録、Jung (2020) | 本文を読めていない。Coq の証明コードの、第三者による写しで、補題の文だけを読んだ。包含の関係のあるライフタイムを、長いほうから先に終えられない、という否定の形の文があるかどうかは、分からない。 | 問い 2 |
+| Xiao (2024) | 本文を開けていない。置いてあるサイト (ETH Zurich と、指導者の Dardinier のサイト) に、作業に使う環境からつながらない。検索の結果の要約だけを見た。分離含意を、渡す断片がいくつもある形に広げた結合子 (hyperwand) を扱い、それを別々の分離含意に分ける性質 (wand separation) を述べると見られる。どちらの順でも順に使える二つの分離含意が、精密さと余地のもとで別々に分かれる、という文 (`both-apart`) と重なるかどうかは、分からない。 | 問い 2 |
+| O'Hearn ほか (2004)、Gotsman ほか (2011) | 本文を開けていない。精密な述語と、連言の規則を扱う。二つの分離含意を別々に分ける文があるかどうかは、分からない。 | 問い 2 |
 | Moran & Sands (1999)、Gustavsson & Sands (1999, 2001) | 1999 年の Gustavsson & Sands は要旨だけを、ほかは Schmidt-Schauß & Dallmeyer (2018) による説明だけを読んだ。必要呼びの言語で、時間と領域を悪くしない変形を調べている。1999 年の要旨は、「一度しか使わない」ことを言う型で導いた束縛を展開しても、時間も領域も悪くならないことを証明した、と書いている。 | 問い 4 |
 
 次の文献も、要旨か、ほかの文献による説明だけを読んだ。
@@ -49,6 +51,9 @@ arXiv にない 1990 年代から 2000 年代の文献は、ほかにも読め�
 | Aeneas の実装のコメント (`src/llbc/RegionsHierarchy.ml`、`src/interp/Interp.ml`。main ブランチを 2026-12-23 に取得)。Ho (2024) の 10.1.3 節 | 実装は、領域の組に「親」(その組が長生きする相手の組) を持たせる。長いほうの領域の後方関数は、親を先に終える。返す値は、ほかの領域で返された値に依りうる。親のある場合の一部は、まだ扱えない、と書いてある。静的な領域については、順が効くかどうかを署名から控えめに判定し、本当に効くかどうかは本体での借用の流れによる、と書いてある。博士論文は、包含の関係のない二つの領域について、"the two regions are completely independent" と書く。どれも、定理ではない。 | 二つのライフタイムの言語 ([`TwoLifetimes`](../SankhataTheory/TwoLifetimes.agda)) の純粋な意味の形は、既知とした。どちらの順でも終えられることの必要十分な条件は、見つからない、とした。 |
 | Matsushita ほか (2020)、Matsushita ほか (2021)。本文の全体 | 定理 1 は、2020 年の版では、ライフタイムの引数を持たない関数に限る。雑誌版では、引数と結果の型が可変参照を含まない関数に広げてある。短いライフタイムでの借り直しは、今の値と最後の値の対の付け替えとして翻訳され、ライフタイムは翻訳に現れない。証明は、スタックの全体にわたるライフタイムの順序を、不変条件に使う。 | 可変参照を受け取るか返す関数については、この定理は何も言わない、とした。 |
 | Jung ほか (2018a) と Matsushita ほか (2022) の、Coq の証明コードの、第三者による写し。補題の文だけ | RustBelt のライフタイム論理の補題 `rebor` は、長いライフタイムの借用から、短いライフタイムの借用と、短いライフタイムが終わったら長い借用を返す更新を作る。RustHornBelt の補題 `tctx_reborrow_uniq` は、同じことを、予言の付け替えとして述べる。 | 長い参照を短い参照として借り直す規則は、既知とした。 |
+| Simmons & Kissinger (2022) の 6 節と付録 E、Kissinger & Uijlen (2019) の 6 節 | 因果の構造の理論では、片方向にだけ信号を送れる過程の型を、両方の向きで持つ過程の集合が、テンソル積の型の集合と一致する (2022 年の Theorem 35)。証明は、足し算のある圏での基底と、状態のアフィン結合を使う。一階の系では、テンソル積の型は、信号を送らない過程とちょうど一致し、片方向の過程は、櫛の型とちょうど一致する (2019 年の Theorem 6.2、Theorem 6.4)。 | 「両方の順で成り立つことと、独立であることが同じ」という形は、既知とした。ヒープの断片の上では、順に使う形では、精密さと余地のもとで成り立ち (`both-apart`)、櫛の形では成り立たない (`comb-both-apart-fails`)。 |
+| CFML、VST、Iris の証明のコード。補題の文だけ (CFML の `lib/coq/LibSepFunctor.v`、VST の `msl/wand_frame.v` と `msl/log_normalize.v`、Iris の `iris/bi/derived_laws.v` の第三者による写し。2026-12-23 に取得) | 分離含意のフレームの規則がある。CFML の `hstar_hwand` は、`(H1 \-* H2) \* H3 ==> H1 \-* (H2 \* H3)` である。VST の `wand_frame`、Iris の `wand_frame_l` も、同じ形である。分離含意をつなぐ規則 (Iris の `wand_trans`、VST の `wand_frame_ver`) もある。逆向き (順に使える断片が、別々に分かれる) の補題は、読んだファイルにはなかった。 | 別々の二つの分離含意が、どちらの順にも順に使えること (`apart-both`) と、順に使える断片が櫛の形でも使えること (`seq-comb`) は、既知とした。 |
+| Prusti の実装 (`prusti-encoder/src/encoders/impure/fn_wand.rs`。viperproject/prusti-dev の master ブランチを 2026-12-23 に取得)。Grannan ほか (2025) の 5 節 | 実装のコメントは、分離含意は、その行き先がすべて終わってから、もとを返す、と書く。結果の中の借用が、別々に終わるのに、共通の引数に依る関数は、扱わないと断る。論文ではない。 | このリポジトリの `After` (入れ子の分離含意) は、その形の関数 (`halves`) を、短いほうから終える順で扱う。別々の分離含意で足りるのは、両方の順の仕様が成り立つときである (`both-runs`)。 |
 | Riley (2018) 2.1 節 | optic の構成は、厳密な対称モノイダル圏に、余単位の射を自由に足す。厳密でない場合は、今後の課題とされている。 | 「借用は何の普遍性か」の、純粋な側の答えの一つである。 |
 | Lorenzen ほか (2023) | 再利用できる領域を、大きさごとの資源として型で数える。型の付いた関数がヒープの大きさを変えないことを示す。どの関数が書けるかについての定理はない。 | 領域に大きさがあるときの特徴づけで、大きさごとに数える根拠になった。 |
 | Fähndrich & DeLine (2002) 2 節、3.3 節 | 借りている間だけ中身の型を変えてよく、終わりに元の型へ戻す。貸し借りの構文は `let` と同じように動く。健全性の定理はない。 | 借用を終えるのに命令が要らないことの、早い先例である。読み取り専用の借用では、Wadler (1990) の `let!` のほうが早い。 |
@@ -101,6 +106,7 @@ arXiv にない 1990 年代から 2000 年代の文献は、ほかにも読め�
 - Gadouleau, Riis. Memoryless Computation: New Results, Constructions, and Extensions. arXiv:1111.6026, 2011.
 - Gadouleau. Robert's Theorem and Graphs on Complete Lattices. arXiv:2309.11363, 2023.
 - Glover, Hoffmann. LFPL: Revisited and Mechanized. LICS 2026.
+- Gotsman, Berdine, Cook. Precision and the Conjunction Rule in Concurrent Separation Logic. MFPS 2011.
 - Grannan, Bílý, Fiala, Geer, de Medeiros, Müller, Summers. Place Capability Graphs: A General-Purpose Model of Rust’s Ownership and Borrowing Guarantees. OOPSLA 2025.
 - Grodin, Chu, Li, Hoffmann, Harper. Potential Functions as Types: A Synthetic Modal Formulation of Amortized Cost. arXiv:2607.08547, 2026. 本文では 2026b と書く。
 - Grodin, Li, Harper. Abstraction Functions as Types: Modular Verification of Cost and Behavior in Dependent Type Theory. POPL 2026. 本文では 2026a と書く。
@@ -148,6 +154,7 @@ arXiv にない 1990 年代から 2000 年代の文献は、ほかにも読め�
 - Moran, Sands. Improvement in a Lazy Context: An Operational Theory for Call-by-Need. POPL 1999.
 - Murawski, Tzevelekos. Block Structure vs Scope Extrusion: Between Innocence and Omniscience. LMCS 2016.
 - Ngo, Dehesa-Azuara, Fredrikson, Hoffmann. Verifying and Synthesizing Constant-Resource Implementations with Types. IEEE S&P 2017.
+- O'Hearn, Yang, Reynolds. Separation and Information Hiding. POPL 2004.
 - O'Connor ほか. COGENT: Certified Compilation for a Functional Systems Language. arXiv:1601.05520, 2016.
 - O'Connor ほか. Cogent: Uniqueness Types and Certifying Compilation. JFP 2021.
 - Pak, Willie, Mathur, Muehlboeck, Potanin. Partial Borrows in Rust. arXiv:2611.20576, 2026.
@@ -163,6 +170,7 @@ arXiv にない 1990 年代から 2000 年代の文献は、ほかにも読め�
 - Schmidt-Schauß, Dallmeyer. Space Improvements and Equivalences in a Functional Core Language. WPTE 2017. arXiv:1802.06498, 2018.
 - Shulman. Semantics of Multimodal Adjoint Type Theory. MFPS 2023.
 - Simmons, Kissinger. A Complete Logic for Causal Consistency. arXiv:2403.09297, 2024.
+- Simmons, Kissinger. Higher-order causal theories are models of BV-logic. arXiv:2205.11219, 2022.
 - Stam. Stable Fluids. SIGGRAPH 1999.
 - Tsukada, Asada, Hirata. Full Definability in a Profunctorial Model. arXiv:2604.26829, 2026.
 - Ullrich, de Moura. Counting Immutable Beans: Reference Counting Optimized for Purely Functional Programming. IFL 2019.
@@ -174,6 +182,7 @@ arXiv にない 1990 年代から 2000 年代の文献は、ほかにも読め�
 - Weiss, Gierczak, Patterson, Ahmed. Oxide: The Essence of Rust. arXiv:1903.00982, 2021.
 - Wilshaw, Hutton. Flow Typing: A New Lens on Linearity. POPL 2027 (発表先は、論文の本文では確かめていない)。
 - Wilson. Agent Policies from Higher-Order Causal Functions. arXiv:2512.10937, 2026.
+- Xiao. Hyperwands. ETH Zurich の報告、2024 (題と年は、検索の結果による。本文は開けていない)。
 - Xi, Zhu. To Memory Safety through Proofs. arXiv:1810.12190, 2018.
 - Xi. Applied Type System. TYPES 2003.
 - Xu. Reversible Logic Synthesis with Minimal Usage of Ancilla Bits. 修士論文、Massachusetts Institute of Technology、2015.
