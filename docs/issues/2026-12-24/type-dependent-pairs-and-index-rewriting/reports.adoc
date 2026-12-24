@@ -3747,9 +3747,11 @@ postTy (onSum A₁ B₁ s _ d₁ d₂) γ =
 
 ==== 試作が、ファイルのはじめに書いたコメント
 
-試作は、止まる前に、三つのファイルのはじめに、分かったことを書いていた。
+試作は、止まる前に、ファイルのはじめのコメントに、分かったことを書いていた。
+そのうち、五つを写す。
 `ProbeDiagBundle` と `ProbeDiagFullPTag` は、試作が「診断の結論を入れた試作」と呼ぶものである。
-`ProbeDiagBundleUse` は、その一つ目を使う関数を置いたものである。
+`ProbeDiagBundleUse` と `ProbeDiagBundleUseAlias` は、一つ目を使う関数を置いたものである。
+`ProbeDiagUsePTag` は、二つ目を使う関数を置いたものである。
 コメントの中の「下書き」は、試作が始まった時点の、書き手の `DependentTyping.agda` である。
 いまの `DependentTyping.agda` とは、形が違う。
 
@@ -3818,10 +3820,40 @@ postTy (onSum A₁ B₁ s _ d₁ d₂) γ =
 -- 最後に、同じ関数が、別名 `HasTypeD`、`HasCmdD` で書いた型でも、そのまま使えることを確かめる。
 ....
 
+.`ProbeDiagBundleUseAlias.agda` のはじめのコメント
+....
+-- 診断用の試作 (ProbeDiagBundleUseAlias)。
+--
+-- `ProbeDiagBundle` (互いに依存する添字を、一つの組にまとめた型付け) を、別名 `HasTypeD`、`HasCmdD` で使う。
+-- 書き方は、下書きの型付けを使うときと同じである。
+--
+-- 一つ目は、導出を作る例である。別名でも、構成子の暗黙の引数は推論できる。
+-- 二つ目は、導出で場合分けする関数のうち、結果の型が導出そのものに依存するものである。
+-- 適合性の証明と同じ形にしてある。項と手続きの導出の上の相互再帰で、再帰呼び出しの結果を使い、
+-- 割り当て器をパラメータに持つモジュールの中に置く。
+-- 別名で書くと、添字の組が両辺とも構成子の形になり、単一化に対の構成子の単射性のステップが入る。
+-- Agda 2.8.0.2 は、このとき逆写像を作らず、輸送の上で計算する節も足さない。
+-- 添字の組を変数のままにして書く形は、`ProbeDiagBundleUse` にある。そちらでは、輸送の節も足される。
+....
+
+.`ProbeDiagUsePTag.agda` のはじめのコメント
+....
+-- 診断用の試作 (ProbeDiagUsePTag)。
+--
+-- `ProbeDiagFullPTag` (文脈 `Γ` と使用 `u` をパラメータにし、印の添字を足した型付け) を使う側を確かめる。
+--
+-- 一つ目は、導出を作る例である。`HasTypeD` と `HasCmdD` が別名でも、構成子の暗黙の引数は推論できる。
+-- 二つ目は、導出で場合分けする関数のうち、結果の型が導出そのものに依存するものである。
+-- 適合性の証明と同じ形にしてある。項と手続きの導出の上の相互再帰で、再帰呼び出しの結果を使い、
+-- 割り当て器をパラメータに持つモジュールの中に置く。
+-- 同じ関数を、印の添字のない型付け (`ProbeDiagFullP`) の上に書いた `ProbeDiagUse` は、メモリが尽きて検査が終わらない。
+....
+
 ==== 合成の小さな例
 
-試作は、足場の定義を使わない小さな族を、スクリプトで作って、時間を測った。
-どの族も、構成子が一つで、構成子の結論の添字は、どれも変数である。
+試作は、足場の定義を使わない小さな族を作って、時間を測った。
+どの族も、構成子は一つである。
+`ProbeDiagChain<k>` と `ProbeDiagFlat<k>` では、構成子の結論の添字は、どれも変数である。
 `ProbeDiagChain<k>` は、添字が k 個で、添字の型が、前の添字すべてに依存する。
 `ProbeDiagFlat<k>` は、添字が k 個で、添字の型が、互いに依存しない。
 k だけが違うファイルは、一つだけを写す。
@@ -3997,16 +4029,24 @@ g (c _) = refl
 
 ==== 試作が動かした検査と、その結果
 
-試作が Agda を動かした手順を、記録にある順に、残らず並べる。
+出力に、Agda の終了の行がある手順を、記録にある順に、残らず並べる。
 手順の番号は、試作が道具を使った回の、通し番号である。
 説明は、試作が、その手順に付けたものである。
 結果の行は、出力から、スクリプトで抜き出した。
-抜き出したのは、終了の値と時間の行、Agda の `--profile=internal` の `Total` の行、使ったメモリを言う行、試作のスクリプトがファイルを書いたことを言う行である。
+抜き出したのは、次の行である。
+終了の値と時間の行。
+Agda の `--profile=internal` の `Total` の行。
+使ったメモリを言う行と、`agda: Heap exhausted;` の行。
+試作が数えて出した `No Left Inverse count` の行。
+試作のスクリプトが、ファイルを書いたことを言う行。
 
 * `exit=` は、終了の値である。0 は通った、42 は Agda のエラー、124 は時間切れ、251 はメモリ切れ (上限は 3 GB) である。`elapsed=` は、かかった秒数である。
 * 一つの手順が、いくつかのファイルを順に検査したときは、結果の行も、その順に並ぶ。
 * 試作の道具は、終了の行を、二度出すことがある。
+* `No Left Inverse count` は、試作が、検査の表示の中の `No Left Inverse` の行を数えたものである。`cubical marks` は `cubical:` の行の数、`trees` は `tree:` の行の数である。
 * 手順 17 の終了の値 71 は、Agda のオプションの組み合わせのエラーである。手順 18 と 23 は、測定ではない。
+* 手順 59 のはじめの二行は、手順 58 のログを表示し直したものである。手順 62 は、手順 61 のログを表示し直したもので、Agda を動かしていない。
+* 手順 16 は、Agda の `--help` を読んだものである。終了の行が出力にないので、並んでいない。
 * 同じ時間帯に、ほかの二つの試作も、別の作業ツリーで Agda を動かしていた。時間は、その分、ぶれうる。
 
 .手順 14: Check the definitions-only probe (120 s cap)
@@ -4056,11 +4096,13 @@ exit=124 elapsed=300s
 ....
 wrote ProbeDiagSeqP.agda with constructors ['seq'] opts ['--params']
 exit=0 elapsed=5s
+exit=0 elapsed=5s
 ....
 
 .手順 37: Full nine-constructor family with Γ,u as parameters and a constant nine-clause function
 ....
 wrote ProbeDiagAllP.agda with constructors ['exchange', 'ret', 'seq', 'onFst', 'onSnd', 'onOwn', 'onSum', 'subCmd', 'pre'] opts ['--params']
+exit=0 elapsed=13s
 exit=0 elapsed=13s
 ....
 
@@ -4147,6 +4189,7 @@ exit=251 elapsed=125s
 .手順 49: Trace where the derivation-dependent function stalls
 ....
 exit=124 elapsed=150s
+exit=124 elapsed=150s
 ....
 
 .手順 53: Measure the seq-only probe with the dummy tag index (no parameters)
@@ -4172,6 +4215,7 @@ exit=0 elapsed=4s
 ....
 exit=0 elapsed=3s
 Total 2,638ms
+exit=0 elapsed=3s
 exit=0 elapsed=3s
 Total 2,658ms
 exit=0 elapsed=3s
@@ -4217,6 +4261,7 @@ Total 515ms
 exit=0 elapsed=0s
 exit=0 elapsed=1s
 Total 642ms
+exit=0 elapsed=1s
 exit=0 elapsed=1s
 Total 1,424ms
 exit=0 elapsed=1s
@@ -4299,6 +4344,7 @@ exit=251 elapsed=142s
 exit=0 elapsed=1s
 Total 549ms
 exit=0 elapsed=1s
+exit=0 elapsed=1s
 Total 588ms
 exit=0 elapsed=1s
 ....
@@ -4375,6 +4421,8 @@ exit=0 elapsed=3s
 wrote ProbeDiagBundleUseStrict
 wrote ProbeDiagBundleUseAliasStrict
 exit=0 elapsed=4s
+exit=0 elapsed=4s
+exit=42 elapsed=3s
 exit=42 elapsed=3s
 ....
 
