@@ -162,7 +162,7 @@ LC_ALL=C.UTF-8 timeout 600 nix shell -c agda +RTS -M3G -RTS SankhataTheory.agda
 
 - 段 6。`docs/references.md` は、論文のあるサイトにつながらないと書いている。この周では、arxiv.org と plv.mpi-sws.org から、論文を取れた。書き直す。
 - 段 6。`docs/questions.md` の問い 3 の表に、RefinedC と RefinedRust を、既知の行として足す。
-- 段 6。検査が重くなった定義の形と、軽くなった形を、`docs/scaffold.md` の「決めたこと」に書く。
+- 段 6。検査が重くなった定義の形と、軽くなった形を、`docs/scaffold.md` の「現在の状態」の、決めたことの箇条 (「これまでに次のことを決めた。」に続く箇条) に書く。
 - 段 7。issue #10 の 4 つ目 (無矛盾性と正規化を、どの範囲で問うか) は、持ち主の判断を求める issue にする。いまの設計では、型と証明の層は Cubical Agda そのものなので、対象の言語の論理としての無矛盾性と正規化は、問いにならない。案は、このまま浅く埋め込むか、TLL のように論理の層を対象の言語として定義するか、の二つである。
 - 段 7。問い 1 の後半と、予言と後方関数の一致 (`Prophecy.foresee-act`、`foresee-unique`) を、依存する型付けに広げる問いを、次の問いにする。
 - 段 7。Flux、TLL、RefinedC を小さなモデルにして止揚する周を、ネクストアクションの候補にする。

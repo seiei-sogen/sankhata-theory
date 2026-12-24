@@ -14,6 +14,7 @@
 * 文献役には、書き手が既知か未知かをどう見込んでいるかを、渡していない。反例役には、書き手の見込みと証明の案を、渡していない。
 * `<一時の場所>` は、止めたセッションの一時的なフォルダである。そこにあったファイルは、残っているとは限らない。論文は、文献の名前と arXiv の番号から、取り直せる。
 * 試作の二つの報告は、英語のままである。
+* 反例役 4 番の報告は、三つのモジュールを「コミットされていないファイルだった」と書く。これは、検証役の作業ツリーから見た話である。三つとも、段 2 のコミット `3127cd5` に入っている。検証役の作業ツリーが、それより古いコミットから作られていた。
 
 == 文献役
 
@@ -3734,15 +3735,16 @@ postTy (onSum A₁ B₁ s _ d₁ d₂) γ =
 == 引用の突き合わせ
 
 文献役の報告にある英語の引用を、文献役が手元に取ってきた本文 (`pdftotext` の出力か、取ってきたコード) と、スクリプトで突き合わせた。
-スクリプトは使い捨てのもので、2026-12-24 に、止めたセッションの一時的な場所で動かした。このリポジトリには入れていない。
-引用を、区切り (` / ` と `[...]`) と日本語の注で断片に分け、英数字が 25 字より短い断片は除いた。
+スクリプトは使い捨てのもので、2026-12-24 に、止めたセッションの一時的な場所で動かした。
+スクリプトと、取ってきた本文は、このリポジトリには入れていない。
+引用を、区切り (斜線と、角括弧に入れた三つの点) と日本語の注で断片に分け、英数字が 25 字より短い断片は除いた。
 
 * 「そのまま」は、空白をそろえ、合字と行末のハイフンを直しただけで、本文に見つかった断片の数である。
 * 「記号を除いて」は、英数字だけを比べると見つかった断片の数である。
-* 「崩れを除いて」は、どちらでも見つからなかった断片の数である。この断片は、いちばん近い箇所をスクリプトで探し、書き手が目で比べた。どれも、同じ文だった。違いは、二段組みの本文がもう一方の段と混ざっていること、数式の記号が落ちていること、スモールキャピタルの字が離れていること、脚注の番号が挟まっていること、のどれかだった。
+* 「崩れを除いて」は、どちらでも見つからなかった断片の数である。この断片は、いちばん近い箇所をスクリプトで探し、語の並びを比べた。結果は、下の「崩れを除いて比べた断片」にある。
 * 引用のない行は、文献役が本文を読めなかった文献か、引用が短い式だけの文献である。
 
-見つからない断片は、なかった。
+本文に当たる箇所のない断片は、なかった。
 ただし、突き合わせたのは引用の文だけである。
 節や定理の番号、引用の前後の文脈、「関係」の欄の読みは、書き手は確かめていない。
 
@@ -3826,149 +3828,183 @@ postTy (onSum A₁ B₁ s _ d₁ d₂) γ =
 
 === 崩れを除いて比べた断片
 
-`Q` は引用の断片、`T` は本文のいちばん近い箇所である。どちらも、英数字の語だけを、小文字にして並べてある。
+`Q` は引用の断片、`T` は本文のいちばん近い箇所である。
+どちらも、英数字の語だけを、小文字にして並べてある。
+いちばん近い箇所は、語の二つ組が引用と重なる所から探し、その前後 60 語までを足して、引用の語が順に現れる範囲を取った。
+`T` は、その範囲の、はじめの語から終わりの語までである。
+「現れない語」は、引用の語のうち、その範囲に順に現れなかった語である。
+
+24 の断片のうち 13 は、引用の語が全部、順に現れる。
+残りの 11 の断片には、現れない語がある。
+現れない語は、書き手が読んだかぎり、数式の記号、規則の名前、行の終わりで切れた語、文献役が付けた目印 (README) のどれかである。
+`T` に、引用にない語が挟まるのは、二段組みの本文の、もう一方の段の語が混ざるからである。
+書き手は、どの断片も、本文の同じ文に当たると読んだ。
 
 .1-2
 ....
 Q: readme a prototype of rusthalt a semantic foundation for total correctness verification of rust programs
-T: halt a prototype of rusthalt a semantic foundation for total correctness verification of rust programs
+T: a prototype of rusthalt a semantic foundation for total correctness verification of rust programs
+現れない語: readme
 ....
 
 .1-5
 ....
 Q: we define a framing relation which specifies exactly how evaluation may affect the mutable store
-T: only differ from the value semantics specifies exactly how evaluation may affect the mutable store
+T: we define a framing relation which most of the rules in fig 8 only differ from the value semantics specifies exactly how evaluation may affect the mutable store
+現れない語: (なし)
 ....
 
 .1-5
 ....
 Q: theorem 2 value update refinement if e and u v ro r rw w and u e u u 0 then there exists a value v and pointer sets r0 r and w0 such that v e v v and u 0 v ro r0 rw w0 and w frame w0 0
-T: theorem 2 value update refinement if e and e and u v ro r rw w and v e v v u v ro r rw w and u e u u 0 then there and u e u u 0 then there exists r0 r and w0 such that exists a value v and pointer sets r0 r and w0 such that v e v v u 0 v ro r0 rw w0 and w frame w0
+T: theorem 2 value update refinement if e and e and u v ro r rw w and v e v v u v ro r rw w and u e u u 0 then there and u e u u 0 then there exists r0 r and w0 such that exists a value v and pointer sets r0 r and w0 such that v e v v u 0 v ro r0 rw w0 and w frame w0 0 and u 0 v ro r0 rw w0 and w frame w0 0
+現れない語: (なし)
 ....
 
 .1-11
 ....
 Q: the soundness theorem states that our computations can go forward with the available resources without ever getting stuck
-T: the soundness theorem6 states that our computations can go forward with the available resources without ever getting stuck
+T: the soundness theorem 15 5 8 soundness theorem 5 11 soundness if h and a a and dom then either is a value or there exists h u 4 such that h a s h u 4 a h 4 4 a a u 0 4 h i 0 u h i 0 4 the soundness theorem6 states that our computations can go forward with the available resources without ever getting stuck
+現れない語: (なし)
 ....
 
 .1-12
 ....
 Q: theorem 3 3 soundness if then assertfail moreover the reduction does not get stuck
-T: theorem 3 3 soundness if h i then h i 6 assertfail moreover the reduction does not get stuck that is
+T: theorem 3 3 soundness if h i then h i 6 assertfail moreover the reduction does not get stuck
+現れない語: (なし)
 ....
 
 .2-1
 ....
 Q: our interpretation of types associates to every type an iris predicate own tid list val iprop
-T: our interpretation of types associates to every type an iris predicate j k own tid list val iprop this predicate
+T: our interpretation of types associates to every type an iris predicate j k own tid list val iprop
+現れない語: (なし)
 ....
 
 .2-2
 ....
 Q: toward that end it formalizes rusthorn style verification by means of a type spec system which extends rust s type system or rather the type system of rust developed in rustbelt with generation of rusthorn style fol specifications
-T: formalizes rusthorn style verification by means of over but this does not involve any explicit communication a type spec system which extends rust s type system or between the borrower and the original owner so how can rather the type system of rust developed in rustbelt with we reason about this communication formally generation of rusthorn style
+T: toward that be dropped and no longer modified before its lifetime is end it formalizes rusthorn style verification by means of over but this does not involve any explicit communication a type spec system which extends rust s type system or between the borrower and the original owner so how can rather the type system of rust developed in rustbelt with we reason about this communication formally generation of rusthorn style fol specifications
+現れない語: (なし)
 ....
 
 .2-2
 ....
 Q: first the ownership predicate has the form t a t v extending the original rustbelt ownership predicate with a representation value a t which is used for rusthorn style verification
-T: first the ownership predicate has the form jtk v to account semantically for rusthorn style prophecies to extending the original rustbelt ownership predicate with understand the challenge consider what happens when we a representation value t which is used for rusthorn try to prove soundness
+T: first the ownership predicate has the form jtk v to account semantically for rusthorn style prophecies to extending the original rustbelt ownership predicate with understand the challenge consider what happens when we a representation value t which is used for rusthorn try to prove soundness of rule mutbor for creation of a mustyle verification
+現れない語: t a t a style
 ....
 
 .2-2
 ....
 Q: as seen above our type spec system associates each fragment of safe rust code with a spec in the form of a predicate transformer
-T: as seen above our type spec system object a t its representation t is the prophesied value associates each fragment of safe rust code with a spec in the that
+T: as seen above our type spec system object a t its representation t is the prophesied value associates each fragment of safe rust code with a spec in the that a will have at the lifetime s end form of a predicate transformer
+現れない語: (なし)
 ....
 
 .2-5
 ....
 Q: we have claimed that quill is as expressive as functional languages without linearity to formalize that claim we will show that any expression typeable in oml jones s core calculus for qualified types 17 is also typeable in quill
-T: we have claimed that quill is as expressive as functional languages needed for typing in combination with theorem 3 this gives a without linearity to formalize that claim we will show that any expression typeable in oml jones s core calculus for qualified types 17 is also typeable
+T: we have claimed that quill is as expressive as functional languages needed for typing in combination with theorem 3 this gives a without linearity to formalize that claim we will show that any expression typeable in oml jones s core calculus for qualified types 17 is also typeable in quill
+現れない語: (なし)
 ....
 
 .2-5
 ....
 Q: the crux of our argument is that by construction the syntax directed typing rules of quill can each be seen as generalizations of the corresponding rules of oml
-T: 0 the crux of our argument is that by construction the syntaxdirected typing rules of quill can each be seen as generalizations 0 m ie v j fresh m ie v v x n ie0 w of the corresponding rules of oml
+T: the crux of our argument is that by construction the syntaxdirected typing rules of quill can each be seen as generalizations 0 m ie v j fresh m ie v v x n ie0 w of the corresponding rules of oml
+現れない語: syntax directed
 ....
 
 .2-6
 ....
 Q: theorem 4 2 fundamental property if e and then e
-T: rules theorem 4 2 fundamental property if and then combining
+T: theorem 4 2 fundamental property if and then
+現れない語: e e
 ....
 
 .2-8
 ....
 Q: each rf derivation tree is a valid f tree after erasure
-T: that each derivation tree is a valid tree after erasure hybrid
+T: each derivation tree is a valid tree after erasure
+現れない語: rf f
 ....
 
 .2-12
 ....
 Q: theorem 10 erasure existence for any well typed program m a there exists an extracted version of it m such that the erasure relation m m a is derivable
-T: programs qiancheng fu and hongwei xi theorem 10 erasure existence for any well typed program there exists an extracted version of it such that the erasure relation is derivable
+T: theorem 10 erasure existence for any well typed program there exists an extracted version of it such that the erasure relation is derivable
+現れない語: m a m m m a
 ....
 
 .2-14
 ....
 Q: re2 is a conservative extension of synqid s refinement type system and raml s affine type system with linear potential annotations
-T: re2 is a conservative extension of synqid s call resyn then synthesizes a program that provably meets refinement type system and raml s affine type system
+T: re2 is a conservative extension of synqid s call resyn then synthesizes a program that provably meets refinement type system and raml s affine type system with the specification assuming the soundness of components linear potential annotations
+現れない語: (なし)
 ....
 
 .4-1
 ....
 Q: the basic goal a1 a2 g is a refinedc subsumption judgment logically it is equivalent to a1 a2 g
-T: example the basic goal 1 2 is a refinedc subsumption judgment logically it is equivalent to 1 2 the
+T: the basic goal 1 2 is a refinedc subsumption judgment logically it is equivalent to
+現れない語: a1 a2 g a1 a2 g
 ....
 
 .4-1
 ....
 Q: accessing with type using evaluation context k resulting in 2 with type 2 and having type t with hole
-T: accessing with type using evaluation context place 2 2 2 2 resulting in 2 with type 2 and having type with hole reading
+T: accessing with type using evaluation context place 2 2 2 2 resulting in 2 with type 2 and having type with hole
+現れない語: k t
 ....
 
 .4-1
 ....
 Q: writing v2 with type 2 to 1 with type 1 resulting in 1 having type 3
-T: writing v2 with type 2 to 1 with type 1 write 1 1 v2 2 3 3 resulting in 1 having type 3 taking
+T: writing v2 with type 2 to 1 with type 1 write 1 1 v2 2 3 3 resulting in 1 having type 3
+現れない語: (なし)
 ....
 
 .4-2
 ....
 Q: is a place type context that describes the type of l o with a hole for the new type of l i
-T: purpose of is a place type context that describes the type of with a hole for the new type of concretely we
+T: is a place type context that describes the type of with a hole for the new type of
+現れない語: l o l i
 ....
 
 .5-2
 ....
 Q: values of the option i32 type are represented by a sequence of two base values an integer value that represents the tag 0 for none and 1 for some and if the tag is 1 a value of type i32 for the argument t of some t if the tag is 0 the second value can be anything
-T: values of the option i32 type are represented by a sequence of two base values an integer value that represents the tag 0 for none and 1 for some and if the tag is 1 a value of type i32 for the argument t of some t if the tag is 0 inj i inj i the second
+T: values of the option i32 type are represented by a sequence of two base values an integer value that represents the tag 0 for none and 1 for some and if the tag is 1 a value of type i32 for the argument t of some t if the tag is 0 inj i inj i the second value can be anything
+現れない語: (なし)
 ....
 
 .6-1
 ....
 Q: this implies that the above structural type cannot be folded to mlist a the tail field must be updated first
-T: this implies that the above structural we omit the definition of the kinding judgment it appears in the type cannot be folded to mlist a the tail field must be
+T: this implies that the above structural we omit the definition of the kinding judgment it appears in the type cannot be folded to mlist a the tail field must be updated extended version of this paper 28 first
+現れない語: (なし)
 ....
 
 .6-1
 ....
 Q: writetag type checks a tag update instruction which modifies the tag carried by a memory block like write it requires an exclusive permission for this block it further requires the new tag b to carry the same number of fields as the previous tag a
-T: type checks a tag update instruction which modifies the tag carried by a memory block like w rite it requires an this is a conjunction of a function whose precondition is p and of exclusive permission for this block it further requires the new one copy of p because p is abstract it is considered affine hence tag b to carry the same number of fields as
+T: type checks a tag update instruction which modifies the tag carried by a memory block like w rite it requires an this is a conjunction of a function whose precondition is p and of exclusive permission for this block it further requires the new one copy of p because p is abstract it is considered affine hence tag b to carry the same number of fields as the previous tag a
+現れない語: writetag write
 ....
 
 .6-1
 ....
 Q: it is worth noting that a and b need not belong to the same algebraic data type thus a memory block can be re used for a completely new purpose
-T: is desugared worth noting that a and b need not belong to the same algebraic by quantifiying x1 universally above the arrow and quantifying x2 data type thus a memory block can be re used for a
+T: it is within t1 and t2 while x2 is bound within t2 this is desugared worth noting that a and b need not belong to the same algebraic by quantifiying x1 universally above the arrow and quantifying x2 data type thus a memory block can be re used for a completely existentially in the right hand side of the arrow new purpose
+現れない語: (なし)
 ....
 
 .6-3
 ....
 Q: specifically a mut yoinked v t denotes that some of the reference s contents have been extracted here v records the original type stored in the reference which has to be put back before its lifetime ends
-T: the yoinked type specifically a mut yoinked denotes that some of the reference s contents have been extracted here records the original type stored in the reference which has to be put back before its lifetime ends
+T: specifically a mut yoinked denotes that some of the reference s contents have been extracted here records the original type stored in the reference which has to be put back before its lifetime ends
+現れない語: v t v
 ....
 
