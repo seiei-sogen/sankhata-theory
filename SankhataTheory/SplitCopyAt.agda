@@ -19,29 +19,40 @@
 -- 証明は、`SplitCopy` の証明の、`CopyRefs` を `CopyRefsAt` に取り替えたものである。
 -- 参照一つについての補題 (`points-exact`、`points-apart`、`points-no-common`) は、`SplitCopy` のものを、そのまま使う。
 --
+-- `SplitCopy` の `CopyRefs` から、どちらのライフタイムの `CopyRefsAt` も出る (`copy-refs-at`)。
+-- だから、`SplitCopy` の三つの予想 (`OwedExact`、`SplitRest`、`SplitEitherCopy`) は、ここの定理から出る
+-- (`owed-exact-from-at`、`split-rest-from-at`、`split-either-copy-from-at`)。
+--
 -- 示していないこと。
 -- 二つの条件の片方を外した文は、このモジュールでは、扱っていない。
--- `SplitCopy` の `CopyRefs` から `CopyRefsAt` が出ること (`SplitCopy` の定理が、ここの定理の特別な場合であること) も、ここでは示していない。
+-- 二つの条件を両方とも外した文 (`LifetimeOrder.SplitEither`) も、扱っていない。
 open import SankhataTheory.Allocator
 
 module SankhataTheory.SplitCopyAt (L : Allocator) where
 
 open import Cubical.Foundations.Prelude
 open import Cubical.Data.Empty as ⊥ using (⊥)
+open import Cubical.Data.List using ([])
 open import Cubical.Data.Maybe using (Maybe; nothing; just; ¬just≡nothing; ¬nothing≡just)
 open import Cubical.Data.Sigma using (_×_)
 open import Cubical.Data.Sum using (_⊎_; inl; inr)
 open import Cubical.Data.Unit using (Unit; tt)
-open import SankhataTheory.Syntax using (u64; own; Copy)
+open import SankhataTheory.Syntax using (u64; own; Copy; word64)
 open import SankhataTheory.Pure using (⟦_⟧)
 open import SankhataTheory.Heap
 open import SankhataTheory.HProp
 open import SankhataTheory.Value
+open import SankhataTheory.Rep using (R; u64; own)
+open import SankhataTheory.Machine word64 L using (M; module M)
 open import SankhataTheory.Triple L
+open import SankhataTheory.Borrow L using (hole-root)
+open import SankhataTheory.FirstClass L using (place)
 open import SankhataTheory.OneOrder using (Exact; NoCommon; one-apart-no-common)
 open import SankhataTheory.TwoLifetimes L
-open import SankhataTheory.LifetimeOrder L using (ShortFirst; Either; rep-room)
-open import SankhataTheory.SplitCopy L using (CopyRefs; points-exact; points-apart; points-no-common)
+open import SankhataTheory.LifetimeOrder L using (ShortFirst; Either; rep-room; NoShort)
+open import SankhataTheory.SplitCopy L using
+  (CopyRefs; OwedExact; SplitRest; SplitEitherCopy; points-exact; points-apart; points-no-common;
+   module ExampleExact)
 
 -- 型の中の、ライフタイムが `ℓ` の参照の指す先の型が、どれも領域を持たないこと。
 -- ライフタイムの違う参照の指す先と、参照でない成分 (`val`) の型には、条件を付けない。
@@ -167,6 +178,29 @@ split-either-at {σ} {τ} cσ cτ f x k e g w =
     after-any-at {σ} {τ} cσ cτ x g (⟦ f ⟧ᶠ x .fst) k w'
       (subst (λ b → After σ τ x g b w' _) (λ i → ⟦ f ⟧ᶠ x .fst , λ q → e q i) m)
 
+-- `SplitCopy` の条件から、どちらのライフタイムの条件も出る。
+copy-refs-at : ∀ {σ} (ℓ : Life) → CopyRefs σ → CopyRefsAt ℓ σ
+copy-refs-at {val _} ℓ _ = tt
+copy-refs-at {ref short a} short c = c
+copy-refs-at {ref long a} long c = c
+copy-refs-at {ref long a} short c = tt
+copy-refs-at {ref short a} long c = tt
+copy-refs-at {σ ⊗ τ} ℓ (c , c') = copy-refs-at {σ} ℓ c , copy-refs-at {τ} ℓ c'
+copy-refs-at {σ ⊕ τ} ℓ (c , c') = copy-refs-at {σ} ℓ c , copy-refs-at {τ} ℓ c'
+copy-refs-at {box σ} ℓ c = copy-refs-at {σ} ℓ c
+
+-- だから、`SplitCopy` の三つの予想は、このモジュールの定理から出る。
+owed-exact-from-at : OwedExact
+owed-exact-from-at {σ} c x g ℓ q = owed-exact-at {σ} ℓ (copy-refs-at {σ} ℓ c) x g q
+
+split-rest-from-at : SplitRest
+split-rest-from-at {σ} {τ} cσ cτ =
+  split-rest-at {σ} {τ} (copy-refs-at {σ} long cσ) (copy-refs-at {τ} short cτ)
+
+split-either-copy-from-at : SplitEitherCopy
+split-either-copy-from-at {σ} {τ} cσ cτ =
+  split-either-at {σ} {τ} (copy-refs-at {σ} long cσ) (copy-refs-at {τ} short cτ)
+
 -- 例。引数の型 `ref long u64 ⊗ (ref short (own u64) ⊗ ref short u64)` は、`short` の参照の指す先の型が領域を持つので、
 -- `SplitCopy` の `CopyRefs` を満たさない。`CopyRefsAt long` は、満たす。
 -- 関数 `f₀` は、`long` の参照を終え、次に、領域を指す `short` の参照を終えて、残った `short` の参照を返す。
@@ -188,8 +222,103 @@ module ExampleAt (x : ⟦ u64 ⟧) (y : ⟦ own u64 ⟧) (z : ⟦ u64 ⟧)
     prim (end {ℓ = short} {a = own u64} {σ = ref short u64})
 
   -- `split-either-at` を当てる。`f₀` の実行は、結果の表現と、別々の二つの分離含意を残す仕様 (`AfterAny`) を満たす。
-  -- この仕様が、前からある定理 (`plain-runs`、`ended-any`) から出るかどうかは、確かめていない。
+  -- ただし、この仕様は、下の `either-old` のとおり、前からある定理からも出る。
   either : CountedTriple 0 (Rep σ₀ (x , y , z) g w) (exec f₀ w)
     (AfterAny σ₀ (ref short u64) (x , y , z) g (z , λ ℓ q → keep long ℓ x , keep short ℓ y , q))
   either = split-either-at {σ = σ₀} {τ = ref short u64} (tt , tt , tt) tt f₀ (x , y , z)
     (λ ℓ q → keep long ℓ x , keep short ℓ y , q) (λ _ → refl) g w
+
+  -- `f₀` の実行は、二つの参照を、`shorten` なしで順に終える関数 `f₁` の実行と同じである (`ended-exec`)。
+  -- `f₁` には、前からある定理 `plain-runs` が当たる。だから、`either` の仕様は、`split-either-at` を使わずに出る。
+  f₁ : Fn σ₀ (ref short u64)
+  f₁ = prim (end {ℓ = long} {a = u64} {σ = ref short (own u64) ⊗ ref short u64}) ⨾
+    prim (end {ℓ = short} {a = own u64} {σ = ref short u64})
+
+  either-old : CountedTriple 0 (Rep σ₀ (x , y , z) g w) (exec f₀ w)
+    (AfterAny σ₀ (ref short u64) (x , y , z) g (z , λ ℓ q → keep long ℓ x , keep short ℓ y , q))
+  either-old =
+    subst (λ m → CountedTriple 0 (Rep σ₀ (x , y , z) g w)
+        (M._>>=_ m (exec (prim (end {ℓ = short} {a = own u64} {σ = ref short u64}))))
+        (AfterAny σ₀ (ref short u64) (x , y , z) g (z , λ ℓ q → keep long ℓ x , keep short ℓ y , q)))
+      (sym (ended-exec {a = u64} {σ = ref short (own u64) ⊗ ref short u64} w))
+      (plain-runs f₁ (tt , tt) (x , y , z) .snd .snd g w)
+
+-- 例。前からある四つの定理が、そのままでは当たらない関数に、`split-either-at` を当てる。
+-- 関数 `f₂` は、和の左の枝では `long` の参照を `short` に借り直し (`shorten`)、右の枝では何もせず、
+-- そのあと、領域を指す `short` の参照を終えて、残った `short` の参照を返す。
+-- 引数は、右の枝 (`inr`) の値である。後方関数の組は、この引数については、分かれる。
+-- `f₂` は `Plain` でなく (`not-plain`)、結果の型は `short` の参照を含み (`has-short`)、
+-- 引数の型は `SplitCopy` の `CopyRefs` を満たさない (`not-copy`)。
+-- だから、`plain-runs`、`long-only-either`、`split-either-copy` は、仮定が満たされない。
+-- `ended-any` は、別の関数 `ended` についての文である。
+-- この仕様が、別の導き方 (たとえば、右の枝だけを取り出した関数に書き換える導き方) で出るかどうかは、確かめていない。
+-- 左の枝 (`inl`) の引数では、`shorten` が動く。そこで等式を満たす `k` があるかどうかは、ここでは示していない。
+module ExampleBranch (y : ⟦ own u64 ⟧) (z : ⟦ u64 ⟧)
+    (g : Where ((ref long u64 ⊕ ref short u64) ⊗ ref short (own u64)) (inr z , y)) (w : Val) where
+  σ₂ : RTy
+  σ₂ = (ref long u64 ⊕ ref short u64) ⊗ ref short (own u64)
+
+  f₂ : Fn σ₂ (ref short u64)
+  f₂ = first (branch (shorten {a = u64}) (prim idf)) ⨾ prim swap ⨾
+    prim (end {ℓ = short} {a = own u64} {σ = ref short u64})
+
+  not-plain : Plain f₂ → ⊥
+  not-plain p = p .fst .fst .fst
+
+  has-short : NoShort (ref short u64) → ⊥
+  has-short n = n
+
+  not-copy : CopyRefs σ₂ → ⊥
+  not-copy c = c .snd
+
+  either : CountedTriple 0 (Rep σ₂ (inr z , y) g w) (exec f₂ w)
+    (AfterAny σ₂ (ref short u64) (inr z , y) g (z , λ ℓ q → q , keep short ℓ y))
+  either = split-either-at {σ = σ₂} {τ = ref short u64} ((tt , tt) , tt) tt f₂ (inr z , y)
+    (λ ℓ q → q , keep short ℓ y) (λ _ → refl) g w
+
+-- 例。`split-rest-at` を、空でない残りに当てる。仮定は、どれも満たされている。
+-- 引数の型は、領域を指す `short` の参照と、`u64` を指す `short` の参照の組で、`SplitCopy` の `CopyRefs` を満たさない。
+-- 結果は、`u64` を指す `short` の参照で、番地 0 の領域を指す。結果の表現の断片は、番地 0 の領域である。
+-- 残りは、領域を指す参照の指す先 (番地 1 の領域) と、その中身の指す領域 (番地 2) である。
+-- 残りは、番地 0 の領域を受け取ると、引数の二つの参照が `short` の終わりに返す断片になる (`seq`)。
+-- `long` の終わりに返すものは、どちらの型にもないので、`long` の側の分離含意は、空の断片で成り立つ (`long-wand`)。
+module ExampleRestAt (y z : ⟦ u64 ⟧) where
+  open ExampleExact z z using (g₀; cell; holds)
+
+  σ₁ : RTy
+  σ₁ = ref short (own u64) ⊗ ref short u64
+
+  not-copy : CopyRefs σ₁ → ⊥
+  not-copy c = c .fst
+
+  g₁ : Where σ₁ (y , z)
+  g₁ = ((1 , []) , (λ w → w) , hole-root) , g₀
+
+  k₁ : Apart σ₁ (ref short u64) (y , z) z
+  k₁ short q = y , q
+  k₁ long _ = tt , tt
+
+  rest : Heap Val
+  rest = single 1 (addr 2) ∪ (single 2 (int y) ∪ ∅)
+
+  owned : Owed (ref short (own u64)) y (g₁ .fst) short y rest
+  owned = addr 2 , sep (disjoint-single-left {h = single 2 (int y) ∪ ∅} {a = 1} {w = addr 2} refl) pts
+    (own (sep (disjoint-empty-right (single 2 (int y))) pts (u64 ε)))
+
+  long-wand : (all λ q' → Owed (ref short u64) z g₀ long q' −∗ Owed σ₁ (y , z) g₁ long (k₁ long q')) ∅
+  long-wand _ _ ε = sep (disjoint-empty-left ∅) ε ε
+
+  seq : ShortFirst σ₁ (ref short u64) (y , z) g₁ z g₀ (λ q → k₁ short q , k₁ long) rest
+  seq q {h'} d o =
+    subst (Owed σ₁ (y , z) g₁ short (y , q) ∗
+        (all λ q' → Owed (ref short u64) z g₀ long q' −∗ Owed σ₁ (y , z) g₁ long (k₁ long q')))
+      (union-empty (rest ∪ h'))
+      (sep (disjoint-empty-right (rest ∪ h')) (sep d owned o) long-wand)
+
+  cell-apart : Disjoint cell rest
+  cell-apart = disjoint-union-left (disjoint-single-left {h = rest} {a = 0} {w = int z} refl)
+    (disjoint-empty-left rest)
+
+  apart : Either σ₁ (ref short u64) (y , z) g₁ z g₀ k₁ rest
+  apart = split-rest-at {σ = σ₁} {τ = ref short u64} (tt , tt) tt (y , z) g₁ z g₀ k₁
+    (place (0 , [])) cell rest (ref holds) cell-apart seq
