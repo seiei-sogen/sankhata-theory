@@ -14,7 +14,8 @@
 -- `long` の終わりの分離含意が残る形) を、
 -- ライフタイムごとの関数 `k` に分かれた後方関数の組について満たすなら、残りは、別々の二つの分離含意の分離積 (`Either`) を満たす。
 -- `split-either-at`。同じ型の条件のもとで、関数 `f` と引数 `x` について、純粋な意味の後方関数の組が `k` に分かれるなら、
--- `f` の実行は、結果の表現と、別々の二つの分離含意を残す仕様 (`AfterAny`) を満たす。
+-- `f` の実行は、引数の表現から始めて、結果の表現と、別々の二つの分離含意を残す仕様 (`AfterAny`) を満たす。
+-- 確保の回数は、ちょうど `cost f x` である。
 --
 -- 証明は、`SplitCopy` の証明の、`CopyRefs` を `CopyRefsAt` に取り替えたものである。
 -- 参照一つについての補題 (`points-exact`、`points-apart`、`points-no-common`) は、`SplitCopy` のものを、そのまま使う。
@@ -33,17 +34,18 @@ module SankhataTheory.SplitCopyAt (L : Allocator) where
 open import Cubical.Foundations.Prelude
 open import Cubical.Data.Empty as ⊥ using (⊥)
 open import Cubical.Data.List using ([])
-open import Cubical.Data.Maybe using (Maybe; nothing; just; ¬just≡nothing; ¬nothing≡just)
+open import Cubical.Data.Maybe using (Maybe; nothing; just; ¬nothing≡just)
+open import Cubical.Data.Nat using (znots)
 open import Cubical.Data.Sigma using (_×_)
-open import Cubical.Data.Sum using (_⊎_; inl; inr)
+open import Cubical.Data.Sum using (inl; inr)
 open import Cubical.Data.Unit using (Unit; tt)
-open import SankhataTheory.Syntax using (u64; own; Copy; word64)
+open import SankhataTheory.Syntax using (u64; own; Copy; word64; toℕ; fromℕ)
 open import SankhataTheory.Pure using (⟦_⟧)
 open import SankhataTheory.Heap
 open import SankhataTheory.HProp
 open import SankhataTheory.Value
-open import SankhataTheory.Rep using (R; u64; own)
-open import SankhataTheory.Machine word64 L using (M; module M)
+open import SankhataTheory.Rep using (u64; own)
+open import SankhataTheory.Machine word64 L using (module M)
 open import SankhataTheory.Triple L
 open import SankhataTheory.Borrow L using (hole-root)
 open import SankhataTheory.FirstClass L using (place)
@@ -193,7 +195,8 @@ split-either-copy-from-at {σ} {τ} cσ cτ =
 
 -- 例。引数の型 `ref long u64 ⊗ (ref short (own u64) ⊗ ref short u64)` は、`short` の参照の指す先の型が領域を持つので、
 -- `SplitCopy` の `CopyRefs` を満たさない。`CopyRefsAt long` は、満たす。
--- 関数 `f₀` は、`long` の参照を終え、次に、領域を指す `short` の参照を終えて、残った `short` の参照を返す。
+-- 関数 `f₀` は、`long` の参照を `short` として借り直して、すぐに終え (`ended`)、次に、領域を指す `short` の参照を終えて、
+-- 残った `short` の参照を返す。
 -- 値、場所、始めの値は、何でもよい。
 module ExampleAt (x : ⟦ u64 ⟧) (y : ⟦ own u64 ⟧) (z : ⟦ u64 ⟧)
     (g : Where (ref long u64 ⊗ (ref short (own u64) ⊗ ref short u64)) (x , y , z)) (w : Val) where
@@ -242,7 +245,8 @@ module ExampleAt (x : ⟦ u64 ⟧) (y : ⟦ own u64 ⟧) (z : ⟦ u64 ⟧)
 -- だから、`plain-runs`、`long-only-either`、`split-either-copy` は、仮定が満たされない。
 -- `ended-any` は、別の関数 `ended` についての文である。
 -- この仕様が、別の導き方 (たとえば、右の枝だけを取り出した関数に書き換える導き方) で出るかどうかは、確かめていない。
--- 左の枝 (`inl`) の引数では、`shorten` が動く。そこで等式を満たす `k` があるかどうかは、ここでは示していない。
+-- 左の枝 (`inl`) の引数では、`shorten` が動く。そこでは、等式を満たす `k` は、ない (`no-split-inl`)。
+-- 後方関数の組が分かれるかどうかは、関数だけでは決まらず、引数にも依る。
 module ExampleBranch (y : ⟦ own u64 ⟧) (z : ⟦ u64 ⟧)
     (g : Where ((ref long u64 ⊕ ref short u64) ⊗ ref short (own u64)) (inr z , y)) (w : Val) where
   σ₂ : RTy
@@ -265,6 +269,13 @@ module ExampleBranch (y : ⟦ own u64 ⟧) (z : ⟦ u64 ⟧)
     (AfterAny σ₂ (ref short u64) (inr z , y) g (z , λ ℓ q → q , keep short ℓ y))
   either = split-either-at {σ = σ₂} {τ = ref short u64} ((tt , tt) , tt) tt f₂ (inr z , y)
     (λ ℓ q → q , keep short ℓ y) (λ _ → refl) g w
+
+  -- 同じ関数の、左の枝の引数 `inl x`。`long` の後方関数が、`short` の終わりに渡された値をそのまま返すので、
+  -- 等式を満たす `k` は、ない。
+  no-split-inl : (x : ⟦ u64 ⟧) (k : Apart σ₂ (ref short u64) (inl x , y) x) →
+    ((q : ⟦ u64 ⟧) → ⟦ f₂ ⟧ᶠ (inl x , y) .snd q ≡ (k short q , k long)) → ⊥
+  no-split-inl x k e =
+    znots (cong toℕ (cong (λ b → b .snd tt .fst) (e (fromℕ 0)) ∙ sym (cong (λ b → b .snd tt .fst) (e (fromℕ 1)))))
 
 -- 例。`split-rest-at` を、空でない残りに当てる。仮定は、どれも満たされている。
 -- 引数の型は、領域を指す `short` の参照と、`u64` を指す `short` の参照の組で、`SplitCopy` の `CopyRefs` を満たさない。
