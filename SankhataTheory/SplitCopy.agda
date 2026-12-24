@@ -33,8 +33,9 @@
 -- 示していないこと。
 -- 指す先の型が領域を持つ場合の `LifetimeOrder.SplitEither` は、このモジュールでは、扱っていない。
 -- `split-rest` と `split-either-copy` から `CopyRefs` を丸ごと外した文が、偽であるかどうかは、分かっていない。
--- 仮定は、弱められる見込みである。証明が `CopyRefs` を使うのは、引数の型では `long` の終わりの述語、
--- 結果の型では `short` の終わりの述語に、補題を当てる所だけである。弱めた形は、このモジュールでは、示していない。
+-- 仮定は、弱められる。証明が `CopyRefs` を使うのは、引数の型では `long` の終わりの述語、
+-- 結果の型では `short` の終わりの述語に、補題を当てる所だけである。弱めた形は、`SplitCopyAt` で示す。
+-- このモジュールの証明は、`SplitCopyAt` の証明と、重ねて置いてある。`SplitCopyAt` の定理の系に書き直す整理は、していない。
 -- `split-either-copy` でなければ出ない仕様の例も、このモジュールには、ない (`Example` の所に書く)。
 open import SankhataTheory.Allocator
 
@@ -147,6 +148,16 @@ owed-exact-any-fails H =
 
 -- ここから、予想 3 の証明。
 
+-- 断片の合併についての、二つの小さな補題。`SplitCopyAt` でも使う。
+keep-left : {x y : Maybe Val} {w : Val} → orElse x y ≡ just w → y ≡ nothing → x ≡ just w
+keep-left {x} {y} e en with orElse≡just x y e
+... | inl e₁ = e₁
+... | inr e₂ = ⊥.rec (¬nothing≡just (sym en ∙ e₂))
+
+left-nothing : {x y : Maybe Val} {v : Val} → (x ≡ nothing) ⊎ (y ≡ nothing) → y ≡ just v → x ≡ nothing
+left-nothing (inl e) _ = e
+left-nothing (inr e) ej = ⊥.rec (¬just≡nothing (sym ej ∙ e))
+
 private
   unint : Val → Word64
   unint (int n) = n
@@ -160,15 +171,6 @@ private
   uninj (inl w) = w
   uninj (inr w) = w
   uninj w = w
-
-  keep-left : {x y : Maybe Val} {w : Val} → orElse x y ≡ just w → y ≡ nothing → x ≡ just w
-  keep-left {x} {y} e en with orElse≡just x y e
-  ... | inl e₁ = e₁
-  ... | inr e₂ = ⊥.rec (¬nothing≡just (sym en ∙ e₂))
-
-  left-nothing : {x y : Maybe Val} {v : Val} → (x ≡ nothing) ⊎ (y ≡ nothing) → y ≡ just v → x ≡ nothing
-  left-nothing (inl e) _ = e
-  left-nothing (inr e) ej = ⊥.rec (¬just≡nothing (sym ej ∙ e))
 
   single-at : {a b : Addr} {v w : Val} → Dec (a ≡ b) → single a v b ≡ just w → v ≡ w
   single-at {a = a} {v = v} {w} (yes e) p =
