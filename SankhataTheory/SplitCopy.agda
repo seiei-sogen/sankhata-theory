@@ -35,6 +35,7 @@
 -- `split-rest` と `split-either-copy` から `CopyRefs` を丸ごと外した文が、偽であるかどうかは、分かっていない。
 -- 仮定は、弱められる。証明が `CopyRefs` を使うのは、引数の型では `long` の終わりの述語、
 -- 結果の型では `short` の終わりの述語に、補題を当てる所だけである。弱めた形は、`SplitCopyAt` で示す。
+-- このモジュールの証明は、`SplitCopyAt` の証明と、重ねて置いてある。`SplitCopyAt` の定理の系に書き直す整理は、していない。
 -- `split-either-copy` でなければ出ない仕様の例も、このモジュールには、ない (`Example` の所に書く)。
 open import SankhataTheory.Allocator
 
