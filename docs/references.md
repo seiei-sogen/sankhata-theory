@@ -21,8 +21,8 @@
 | Rabern ほか (2013) | Gadouleau (2023) による説明だけを読んだ。 | 問い 2 |
 | Grossman (2002)、Condit ほか (2007) | 要旨だけを読んだ。別名のある場所や、型が依存する場所を書き換えるときの制限を扱う。添字を貸す条件と同じことを述べているかもしれない。 | 問い 3 |
 | Astrauskas ほか (2019) | 本文を読めていない。Grannan ほか (2025) の 5 節の説明と、Prusti の利用者向けの説明のページだけを読んだ。借り直しを、分離含意を証明することで扱う。ライフタイムが二つ以上ある署名を扱うかどうかと、扱うなら分離含意が入れ子になるかどうかは、分からない。Grannan ほか (2025) の 5 節は、当時の Prusti について、こう書く。"At time of writing, Prusti did not support re-borrowing in loops, re-borrows concerning nested lifetimes in types, or function calls using multiple lifetimes." | 問い 2 |
-| Jung ほか (2018a) の本文と付録、Jung (2020) | 本文を読めていない。Coq の証明コードの、第三者による写しで、補題の文だけを読んだ。包含の関係のあるライフタイムを、長いほうから先に終えられない、という否定の形の文があるかどうかは、分からない。 | 問い 2 |
-| Xiao (2024) | 本文を開けていない。置いてあるサイト (ETH Zurich と、指導者の Dardinier のサイト) に、作業に使う環境からつながらない。検索の結果の要約だけを見た。分離含意を、渡す断片がいくつもある形に広げた結合子 (hyperwand) を扱い、それを別々の分離含意に分ける性質 (wand separation) を述べると見られる。どちらの順でも順に使える二つの分離含意が、精密さと余地のもとで別々に分かれる、という文 (`both-apart`) と重なるかどうかは、分からない。 | 問い 2 |
+| Jung ほか (2018a) の本文と付録、Jung (2020) | 本文を読めていない。Coq の証明コードの、第三者による写しで、補題の文だけを読んだ。包含の関係のあるライフタイムを、長いほうから先に終えられない、という否定の形の文があるかどうかは、分からない。入れ子の形 (短いライフタイムが終わると、長い借用が戻る) を、別々の二つに分ける文があるかどうかも、分からない。2026-12-24 に、作業に使う環境から、論文の本文と博士論文の PDF を取れることを確かめた。中身は、まだ読んでいない。 | 問い 2 |
+| Xiao (2024) | 本文を読めていない。検索の結果の要約と、指導者の Dardinier のサイトにある題だけを見た。2026-12-24 に、作業に使う環境から、そのサイトにある報告の PDF を取れることを確かめた。中身は、まだ読んでいない。分離含意を、渡す断片がいくつもある形に広げた結合子 (hyperwand) を扱い、それを別々の分離含意に分ける性質 (wand separation) を述べると見られる。どちらの順でも順に使える二つの分離含意が、精密さと余地のもとで別々に分かれる、という文 (`both-apart`) と重なるかどうかは、分からない。 | 問い 2 |
 | Hance の博士論文 | 開いていない。検索の結果に出ただけで、題と年も確かめていない。Hance ほか (2023) の point proposition の条件を、借用のライフタイムごとに要るかどうかで論じる節があるかどうかは、分からない。 | 問い 2 |
 | Astrauskas ほか (2022)、Gäher ほか (2024)、Ogawa ほか (2025)、Denis ほか (2022) | 本文を開けていない。置いてあるサイトに、作業に使う環境からつながらないか、arXiv の版が見つからなかった。Rust の検証器の論文である。二つのライフタイムを持つ関数の仕様で、結果の参照が返す値を、引数の参照へ戻す部分を、ライフタイムごとに別々の資源として与えるかどうかは、確かめていない。 | 問い 2 |
 | O'Hearn ほか (2004)、Gotsman ほか (2011) | 本文を開けていない。精密な述語と、連言の規則を扱う。二つの分離含意を別々に分ける文があるかどうかは、分からない。 | 問い 2 |
@@ -209,7 +209,7 @@ arXiv にない 1990 年代から 2000 年代の文献は、ほかにも読め�
 - Weiss, Gierczak, Patterson, Ahmed. Oxide: The Essence of Rust. arXiv:1903.00982, 2021.
 - Wilshaw, Hutton. Flow Typing: A New Lens on Linearity. POPL 2027 (発表先は、論文の本文では確かめていない)。
 - Wilson. Agent Policies from Higher-Order Causal Functions. arXiv:2512.10937, 2026.
-- Xiao. Hyperwands. ETH Zurich の報告、2024 (題と年は、検索の結果による。本文は開けていない)。
+- Xiao. Hyperwand: Extending the Magic Wand Operator in Separation Logic. ETH Zurich の修士課程の報告、2024 (題と年は、指導者のサイトの一覧による。本文は読んでいない)。
 - Xi, Zhu. To Memory Safety through Proofs. arXiv:1810.12190, 2018.
 - Xi. Applied Type System. TYPES 2003.
 - Xu. Reversible Logic Synthesis with Minimal Usage of Ancilla Bits. 修士論文、Massachusetts Institute of Technology、2015.
