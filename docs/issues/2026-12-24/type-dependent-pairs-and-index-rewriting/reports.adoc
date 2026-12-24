@@ -1,0 +1,3974 @@
+= 検証役と試作の報告 (#10 の一周、段 2 と段 3)
+:toc:
+:toclevels: 3
+
+この文書は、研究ノート link:notebook.md[] の一周で、検証役と試作のエージェントが返した報告を、写したものである。
+一周を 2026-12-24 に途中で止めたので、報告が消えないように、ここに置く。
+引き継ぎの全体は、link:handover.adoc[] に書いてある。
+
+読むときに知っておくこと。
+
+* 報告の文は、検証役のものである。書き手 (この一周を進めたエージェント) は、文を直していない。除いたのは、調べた中身に関わらない、作業のしかたについての断り書きだけである。
+* 書き手が実物で確かめたのは、二つだけである。英語の引用を、取ってきた論文の本文と突き合わせたこと (最後の節)。反例役のファイルを、検査に掛け直したこと (link:handover.adoc[] の「このフォルダにあるもの」)。
+* 指摘を、対応する、記録のみ、却下、に分けることは、まだしていない。台帳の重なりの欄も、まだ埋めていない。
+* 文献役には、書き手が既知か未知かをどう見込んでいるかを、渡していない。反例役には、書き手の見込みと証明の案を、渡していない。
+* `<一時の場所>` は、止めたセッションの一時的なフォルダである。そこにあったファイルは、残っているとは限らない。論文は、文献の名前と arXiv の番号から、取り直せる。
+* 試作の二つの報告は、英語のままである。
+
+== 文献役
+
+=== 文献役 1 番: 適合性 (`Adequate`、`AdequateCmd`)
+
+==== 重なりの判定
+
+....
+部分的に重なる。
+読んだ範囲に、予想と同じ主張の定理は見つからない。
+部品ごとには先例がある。
+(1) 型を「数学的な値の型と所有述語の組」とし、型付け規則を述語についての補題として証明して adequacy を出す形は、RefinedRust (5 節、Theorem 5.1)、RefinedC (4 節)、RustBelt (Theorem 7.1、7.2) にある。
+ただし、どれも安全性 (部分正当性) だけを言う。
+RefinedC は "RefinedC only verifies partial, not total, correctness." と明記する。
+(2) 意味としての型付けから停止を出す adequacy は、Nola の RustHalt のコード (adequacy.v の type_total) にある。
+論文の本文は読めていない。
+(3) 純粋な値で場合分けする型 (RefinedC の optional) と、実行時に残る欄の値に隣の欄の型が依存する構造体 (RefinedC の図 1 の mem_t) は、例 MaybeBoxed と依存する対に当たる。
+(4) 強い更新は RustBelt (Twrite-own)、RefinedC、ATS (setPtr)、Flux (&strg と ensures) にある。
+返したときの型を判定に書く形は、Flux がいちばん近い。
+(5) 「どのフレームについても、エラーなく停止し、結果が述語を満たす」は、Lammich (2019) では三つ組の妥当性の定義である。
+(6) 純粋な値を表す結果とフレームを、線形な型の付いた一階の言語について述べる定理は、Cogent の Theorem 2 にある (依存なし、停止は言わない)。
+(7) 依存型、線形性、消去、GC のないヒープの機械の組み合わせは、TLL の Theorem 10〜15 にある (進行と保存。
+借用も強い更新もない)。
+重ならない部分: 確保の回数が導出と純粋な値の環境から計算した数にちょうど等しい、という文は、読んだどの論文にもない。
+停止、純粋な値、フレーム、回数の四つを、依存する対と、場所の型を変える手続きのある型付けについて一つの定理で言うものも、ない。
+ただし、いちばん重なりそうな二つ (L3 と、Krishnaswami ほか 2015) を読めていないので、「停止とフレーム」の部分と「純粋な値にだけ依存する線形な型と強い更新」の部分が既知かどうかは、決められない。
+....
+
+==== まとめ
+
+....
+読んだ範囲では、予想と同じ主張の定理は見つからなかったが、部品ごとの先例は多く、いちばん重なりそうな二つの文献 (L3 と、Krishnaswami ほか 2015) を読めていないので、未知とは言えない。
+
+- **型の意味と証明の形**: RefinedRust (5 節、Theorem 5.1) と RefinedC が、型を「数学的な値の型と所有述語の組」とし、規則を補題として証明して adequacy を出す。
+どちらも安全性だけで、停止は言わない。
+- **停止**: Nola の RustHalt のコード (`type_total`) が、意味としての型付けから停止を出す。
+論文の本文は読めていない。
+- **例と依存**: RefinedC の `optional` と、図 1 の構造体 `mem_t` が、MaybeBoxed と依存する対に当たる。
+- **強い更新**: RustBelt、RefinedC、ATS、Flux にある。
+返したときの型を書く形は、Flux の `&strg` がいちばん近い。
+- **フレームと停止の形**: Lammich (2019) では、三つ組の妥当性の定義である。
+Cogent の Theorem 2 は、純粋な値とフレームを言うが、依存がなく、停止は言わない。
+- **見つからなかった部分**: 確保の回数が、導出と純粋な値の環境から計算した数にちょうど等しい、という文。
+四つの結論を一つの定理で言うものも、ない。
+ただし回数については、専用の検索をしていない。
+
+主セッションへの注意:
+- リポジトリの docs/references.md は、Gäher ほか (2024) を「本文を開けていない」と書くが、作業場所に本文があり、今回 5 節と付録を読んだ。
+- L3 について、記憶では、計算の解釈が停止とフレームを含む形だった。
+確かめていないので、判定には使わないでほしい。
+- 引用は pdftotext の出力から取った。
+綴りの崩れ (Adeqacy、プライムが 0 になる) は、その場に断ってある。
+- リポジトリには何も書いていない。
+
+取ったファイルは <一時の場所>/papers/ の下の lit1- で始まるフォルダにある。
+スクリプトは <一時の場所>/lit1-scripts/fetch.sh である。
+....
+
+==== いちばん近い文献
+
+.1-1
+....
+文献:
+  Gäher, Sammler, Jung, Krebbers, Dreyer (2024). RefinedRust: A Type System for High-Assurance Verification of Rust Programs. PLDI 2024。
+  付録は RefinedRust: Technical Documentation (plv.mpi-sws.org/refinedrust/appendix.pdf)
+場所:
+  1 節 (強い更新の説明)、5.1 節 (value types、図 8)、5.2 節 (place types、図 9)、5.4 節の Theorem 5.1 (Adequacy)、付録 2 節 (Model)
+引用:
+  Each value type has an associated “mathematical” type that gives the mathematical representation of its values / Place types 𝜌 are assigned to memory locations 𝑙 via the place type assignment 𝑙 ◁ 𝑥 @ 𝜌, where 𝑥 is the mathematical value stored in the place. (◁ の記号は pdftotext で落ちていたので補った) / Such a strong update is sound precisely because the pointer is exclusively owned / As a result, Rust’s mutable references do not allow strong updates / Theorem 5.1 (Adeqacy). Let F be a “main” function for which the RefinedRust type system (instantiated with a layout algorithm that can layout all types used by the program) has verified a type corresponding to the Rust type () -> () . Then F executes safely, i.e., it will neither cause undefined behavior nor cause a panic. (綴りは抽出のまま) / (付録) for each type, the meaning of its ownership predicate (e.g., l ◁ x @ ρ) is defined as a separation logic predicate, and the typing rules are proved as lemmas with respect to this model.
+関係:
+  似ているが別の設定。
+  型の意味の作り (数学的な値の型と、分離論理の所有述語の組。
+  場所にも「場所の型と中身の数学的な値」を割り当てる。
+  型付け規則は述語についての補題) は、予想の「意味としての型」とほぼ同じである。
+  結論は予想より弱い。
+  Theorem 5.1 は、型が () -> () の閉じた main が UB も panic も起こさない、という安全性だけで、停止、結果が表す純粋な値 (合成性を通して間接に言う)、フレームの明示、確保の回数は述べない。
+  違い: 言語は Rust の MIR を写した Radium (再帰とループがある)。
+  機械は小ステップの意味論で、証明は Iris の step-indexed な論理の中。
+  依存は refinement を型の外に置く形 (x @ T) と、abstract 型の不変条件の存在量化で、依存する対の規則は読んだ範囲にない。
+  借用はライフタイム論理による一級の可変参照で、可変参照を通した強い更新はできず、強い更新は所有する場所に限る。
+  予想の手続き (借りた場所の型を返すときに変えてよい) とは、ここが違う。
+読んだ範囲:
+  本文 (1 節の一部、4.2 節、5.1〜5.4 節、6 節の冒頭) と、付録の全体。
+  2 節、3 節、7 節は読んでいない
+手元の写し:
+  <一時の場所>/papers/refinedrust/paper.txt と <一時の場所>/papers/lit1-refinedrust-appendix/paper.txt
+....
+
+.1-2
+....
+文献:
+  Matsushita, Tsukada (2025). Nola: Later-Free Ghost State for Verifying Termination in Iris. PLDI 2025。
+  その証明コード (github.com/hopv/nola、main ブランチ、2026-12-24 に取得) の RustHalt の部分
+場所:
+  nola/examples/rust_halt/adequacy.v の Theorem type_total と type_adeqaucy、nola/examples/rust_halt/type.v の ownty、ty、type_def
+引用:
+  (** [type]: Expression typing, ensuring termination *) / Definition ownty CON Σ X : prost := thread_id -pr> nat -pr> clair X -pr> list val -pr> cif CON Σ. / (** Termination adequacy for a typing judgment *) Theorem type_total `{!rust_haltGpreS CON Σ} {Xl post pre Γo e σ JUDG} : pre post () → (∀ `{!rust_haltGS CON Σ}, ∃ (_ : Csem CON JUDG Σ) (_ : Jsem JUDG (iProp Σ)), ⊢ type (Yl:=Xl) ⊤ ᵖ[] e (λ _, Γo) pre) → sn erased_step ([e], σ). / (README) A prototype of RustHalt, a semantic foundation for total correctness verification of Rust programs
+関係:
+  似ているが別の設定。
+  「型の付いた式は停止する」を、意味としての型付け (純粋な値のソート X と、純粋な値・機械の値の列を関係づける所有の式の組。
+  型付けは、入力の文脈、結果ごとの出力の文脈、述語変換子を持つ) について、全正当性の最弱事前条件で定義し、adequacy を証明している。
+  予想の「エラーなく停止し、結果が純粋な値を表す」に、読んだ範囲でいちばん近い文である。
+  違い: 言語は λRust (再帰、一級の可変参照、ライフタイム、予言)。
+  停止は型付け規則の側で保証する (再帰の規則に条件が付くはずだが、読んでいない)。
+  純粋な値は予言に依りうる (clair X)。
+  依存する対、借りた場所の型を変える手続き、確保の回数は、読んだファイルにはない。
+  フレームは分離論理の中に暗に入る。
+  論文の本文は読んでいないので、論文が何を定理として述べるかは、コードからの推定である。
+読んだ範囲:
+  論文の本文は読んでいない (置いてあるホストが許可の外)。
+  GitHub のコードで、README の一部、adequacy.v の全体、type.v の定義の一部 (9〜20 行、918〜936 行) だけを読んだ
+手元の写し:
+  <一時の場所>/papers/lit1-nola-rusthalt/adequacy.v、<一時の場所>/papers/lit1-nola-rusthalt/type.v、<一時の場所>/papers/lit1-nola-readme/README.md
+....
+
+.1-3
+....
+文献:
+  Sammler, Lepigre, Krebbers, Memarian, Dreyer, Garg (2021). RefinedC: Automating the Foundational Verification of C Code with Refined Ownership Types. PLDI 2021
+場所:
+  2.1 節と図 1 (mem_t と alloc)、4 節と図 4 (型の一覧。
+  optional、∃x. τ(x)、&own)、8 節の Liveness properties
+引用:
+  The type 𝜙 @ optional(𝜏1, 𝜏2 ) is a type-level case distinction on the validity of 𝜙. / Taken as a whole, the refined mem_t encodes the invariant that the len field contains the length of the owned block pointed to by the buffer field. / RefinedC only verifies partial, not total, correctness.
+関係:
+  似ているが別の設定。
+  例の重なりが大きい。
+  optional は「φ が成り立てば所有するポインタ、成り立たなければ null」という、純粋な値で場合分けする型で、予想の例 MaybeBoxed と同じ形である (ただし分かれ目は NULL との比較で、和のタグではない)。
+  構造体 mem_t は、実行時に残る len の欄の値 a に、buffer の欄の型 &own<uninit<a>> が依存する。
+  これは、第一成分が実行時に残る依存する対に当たる。
+  所有するポインタの指す先の型を書き換えで変える強い更新もある (RefinedRust の 1 節の説明による)。
+  結論は予想より弱い。
+  部分正当性だけで、停止も確保の回数も述べない。
+  違い: 言語は C (Caesium)、証明は Iris、借用はなく、所有するポインタと分離含意の型で扱う。
+読んだ範囲:
+  本文 (1 節、2.1 節、4 節の型の説明、5 節の冒頭、6 節の optional の規則の説明、8 節の一部)。
+  adequacy を定理として述べた文は、読んだ範囲にはなかった (Iris の adequacy を使う、という文だけ)
+手元の写し:
+  <一時の場所>/papers/refinedc/plain.txt
+....
+
+.1-4
+....
+文献:
+  Jung, Jourdan, Krebbers, Dreyer (2018). RustBelt: Securing the Foundations of the Rust Programming Language. POPL 2018
+場所:
+  1 節 (証明の三段)、3 節の own 型の説明と規則 Twrite-own、7 節の Theorem 7.1 (Fundamental theorem of logical relations) と Theorem 7.2 (Adequacy)
+引用:
+  Theorem 7.1 (Fundamental theorem of logical relations). For any inference rule of the type system, when we replace all ⊢ by |=, the resulting Iris theorem holds. / Theorem 7.2 (Adeqacy). Let f be a λ Rust function such that ∅ | ∅; ∅ | ∅ |= f =| x . x ◁ fn() → Π[] holds. Then when we execute f with the default continuation (which is just a no-op), no execution ends in a stuck state. (綴りは抽出のまま) / Owned pointers permit strong updates, which means their type τ can change when the memory gets (re-)initialized.
+関係:
+  似ているが別の設定。
+  「基本補題と adequacy」という証明の形と、所有するポインタの強い更新の、先例である。
+  予想より弱い点: 行き詰まらないことだけを言い、停止、純粋な値、確保の回数はない。
+  型は純粋な値を持たない (所有述語だけ)。
+  違い: 言語は λRust (継続渡し、並行、再帰)、借用はライフタイム論理。
+読んだ範囲:
+  本文 (1 節の一部、3 節の一部、7 節の定理、8 節の冒頭)
+手元の写し:
+  <一時の場所>/papers/lit1-rustbelt/paper.txt
+....
+
+.1-5
+....
+文献:
+  O'Connor ほか (2016). COGENT: Certified Compilation for a Functional Systems Language. arXiv:1601.05520
+場所:
+  3.4.1 節の framing relation (Inertia、Leak freedom、Fresh allocation)、Theorem 1、Lemma 9、Theorem 2
+引用:
+  We define a framing relation which specifies exactly how evaluation may affect the mutable store µ. / Theorem 2 (Value ⇒ Update refinement). If ε; Γ ` e : τ and U | µ : V : Γ [ro: r rw: w] and U ` e | µ ⇓u u | µ0 , then there exists a value v and pointer sets r0 ⊆ r and w0 such that V ` e ⇓v v, and u | µ0 : v : τ [ro: r0 rw: w0 ] and w | µ frame w0 | µ0 . (プライムは抽出で 0 になっている。
+  ` は ⊢)
+関係:
+  特別な場合に近い (依存のない足場の側)。
+  線形な型の付いた一階の項を、ヒープを書き換える意味論で動かすと、結果が純粋な値を表し、自分のものでない場所に触れない (Inertia)、という形は、予想の「結果が純粋な値を表す」と「フレーム」に当たる。
+  リポジトリは、足場の適合性について、これを既知としている。
+  違い: 型は値に依存しない。
+  場所の型は変わらない。
+  定理は「更新の意味論で評価できたなら」という条件付きで、停止は言わない。
+  確保の回数は数えない (新しい場所と解放した場所の条件だけ)。
+読んだ範囲:
+  本文 (3.4 節の一部と、定理の文)。
+  二段組の抽出が崩れていたので、列を分けて読んだ
+手元の写し:
+  <一時の場所>/papers/lit1-cogent/paper.txt
+....
+
+.1-6
+....
+文献:
+  Lammich (2019). Generating Verified LLVM from Isabelle/HOL. ITP 2019 (LIPIcs 141, 22)
+場所:
+  22:10 ページの wp と Hoare の三つ組の定義、22:11 ページの refinement assertion、4 節 (Automatic Refinement) の hnr と bind の規則
+引用:
+  Intuitively, ‹wp c Q s› states that program ‹c›, if run on memory ‹s›, terminates successfully with the result ‹r›, and the abstraction of the new state ‹s0› satisfies ‹Q ›. / |= {P} c {Q} = ∀F s. (P∗F) (α s) −→ wp c (λr s0. (Q r ∗ F) s0) s / a data structure provides a refinement assertion ‹A x x† :: assn›, which describes that the abstract value ‹x› is implemented by the concrete value ‹x† ›. / The predicate ‹hnr Γ m† Γ0 R m› means that concrete program ‹m† › implements abstract program ‹m›, where ‹Γ› contains the refinements for the variables before the execution, ‹Γ0› contains the refinements after the execution, and ‹R› is the refinement assertion for the result of ‹m›. (0 はプライム)
+関係:
+  似ているが別の設定。
+  予想の結論の形 (どのフレーム F についても、エラーなく停止し、結果と残りが述語を満たす) は、ここでは三つ組の妥当性の定義そのものである。
+  「抽象の値、具体の値、ヒープの述語」の三項の関係 (refinement assertion) と、実行の前と後の文脈を別々に書く判定 (hnr) は、予想の型付けの形に近い。
+  GC がなく free を明示する点も同じ。
+  違い: 型システムではなく、純粋なプログラムから命令的なプログラムを合成する詳細化の枠組みである。
+  依存する対も、借りた場所の手続きもない。
+  確保の回数は数えない。
+読んだ範囲:
+  本文 (1 節の冒頭、3 節の三つ組の定義の前後、4 節の hnr の説明)。
+  ほかの節は読んでいない
+手元の写し:
+  <一時の場所>/papers/lit1-lammich-llvm/paper.txt
+....
+
+.1-7
+....
+文献:
+  Fu, Xi (2023). A Two-Level Linear Dependent Type Theory. arXiv:2309.08673v2
+場所:
+  Theorem 5 (Logical Strong Normalization)、Theorem 10〜12 (消去)、8.4 節の Theorem 13〜15 (ヒープの意味論の健全性)
+引用:
+  The soundness of heap semantics is again justified through progress-preservation style theorems. / In practice, if the designated starting main expression is required to be of a non-linear type, all allocated heap memory will be safely freed by the time that the program terminates.
+関係:
+  似ているが別の設定。
+  依存型と線形性があり、型の注釈と計算に関わらない項を消してから、GC のないヒープの機械で動かす、という点が予想と重なる。
+  違い: 健全性は進行と保存の形で、ヒープの上の実行が停止することは定理にしていない (強正規化は論理の層だけ)。
+  借用も、場所の型を変える強い更新もない (語を検索して、当たらなかった)。
+  結果が表す純粋な値や、確保の回数を述べる定理はない。
+読んだ範囲:
+  本文 (定理の一覧と、8.3〜8.4 節)。
+  型付け規則の節は、語の検索だけ
+手元の写し:
+  <一時の場所>/papers/tll/paper.txt
+....
+
+.1-8
+....
+文献:
+  Xi, Zhu (2018). To Memory Safety through Proofs. arXiv:1810.12190
+場所:
+  1 節の getPtr と setPtr の型、2 節の Theorem 2.5 (Subject Reduction) と Theorem 2.6 (Progress)、証明の消去の段落
+引用:
+  setPtr : ∀τ1 .∀τ2 .∀λ.(τ1 @λ) ∧ (ptr(λ) ∗ τ2 ) → (τ2 @λ) ∧ 1 / By Theorem 2.5 and Theorem 2.6, we can readily infer that if ∅; (∅; ∅) ⊢µ t : VT is derivable and |= ST : µ holds, then either the evaluation of (ST, t) reaches (ST′ , v) for some state ST′ and value v or it continues forever. / It is then straightforward to show that a dynamic term evaluates to a value if and only if the erasure of the dynamic term evaluates to the erasure of the value.
+関係:
+  似ているが別の設定。
+  場所の中身の型を書き込みで変える強い更新 (τ1@λ から τ2@λ へ) と、証明の項を実行の前に消すことは、予想と重なる。
+  違い: 型が依存するのは静的な添字 (番地など) で、純粋な値を型付けに書かない。
+  健全性は進行と保存で、「値に着くか、いつまでも続く」と言い、停止は言わない。
+  フレームと確保の回数の定理はない。
+読んだ範囲:
+  本文 (1 節の一部、2 節の定理と消去の段落)。
+  3 節以降は語の検索だけ
+手元の写し:
+  <一時の場所>/papers/ats/paper.txt
+....
+
+.1-9
+....
+文献:
+  Lehmann, Geller, Vazou, Jhala (2023). Flux: Liquid Types for Rust. PLDI 2023 (arXiv:2207.04034)
+場所:
+  2.2 節 (strong references)、3.4 節の Theorem 3.1 (Soundness)
+引用:
+  Flux accommodates strong references by extending function signatures to specify the updated type of each strong reference after the function returns. (行末のハイフンをつないだ) / That is, well-borrowed evaluations of well-typed programs do not get stuck.
+関係:
+  似ているが別の設定。
+  借りた場所の「返したときの型」を署名に書く &strg は、予想の手続きの型付け (借りたときと返したときの型を両方書く) の、いちばん近い先例である。
+  違い: 健全性は進行と保存 (行き詰まらない) で、停止、純粋な値、フレーム、確保の回数は述べない。
+  refinement は添字で、所有述語による意味は与えない。
+読んだ範囲:
+  本文 (2.2 節の一部と 3.4 節)
+手元の写し:
+  <一時の場所>/papers/flux/paper.txt
+....
+
+.1-10
+....
+文献:
+  Swamy, Rastogi, Fromherz, Merigoux, Ahman, Martínez (2020/2021). SteelCore: An Extensible Concurrent Separation Logic for Effectful Dependently Typed Programs. arXiv:2111.15149
+場所:
+  2.2 節 (Dv と消去)、3.1 節 (Frame-Preserving Actions)、3.3 節 (Soundness、run の型)
+引用:
+  The type states that when run in an initial state m0 satisfying the memory invariant st.inv m0 and separately the footprint assertion fp0, the code either diverges or returns x:a in a final state m1 with the invariant st.inv m1, and the footprint assertion fp1 x.
+関係:
+  似ているが別の設定。
+  依存型の中の分離論理で、定義的インタプリタの型が健全性の定理になり、フレームの保存と ghost の消去を扱う点が重なる。
+  違い: 部分正当性 (発散してよい)。
+  所有の型システムではなく、事前・事後の述語を添字に持つ計算の木。
+  確保の回数はない。
+読んだ範囲:
+  本文 (1 節の一部、2.2 節、3.1 節と 3.3 節の一部)
+手元の写し:
+  <一時の場所>/papers/lit1-steelcore/paper.txt
+....
+
+.1-11
+....
+文献:
+  Choudhury, Eades, Eisenberg, Weirich (2021). A Graded Dependent Type System with a Usage-Aware Semantics (extended version). arXiv:2011.04070
+場所:
+  5.8 節の Theorem 5.11 (Soundness)、8 節の Theorem 8.9
+引用:
+  The soundness theorem states that our computations can go forward with the available resources without ever getting stuck. (脚注の番号を除いた)
+関係:
+  関係が薄い。
+  次数付きの依存型の項を、使用回数を数えるヒープの意味論で動かしても行き詰まらない、という定理である。
+  ヒープは束縛の環境で、領域の書き換えも解放も借用もない。
+  停止と確保の回数は述べない。
+読んだ範囲:
+  定理の一覧と、5.8 節の定理の文だけ
+手元の写し:
+  <一時の場所>/papers/lit1-grad/paper.txt
+....
+
+.1-12
+....
+文献:
+  Toman, Siqi, Suenaga, Igarashi, Kobayashi (2020). ConSORT. arXiv:2002.07770。
+  Tanaka, Sakayori, Kobayashi (2023). Ownership Types for Verification of Programs with Pointer Arithmetic. arXiv:2312.06455
+場所:
+  ConSORT の Theorem 1 (Soundness)、Tanaka ほかの Theorem 3.3 (Soundness)
+引用:
+  Theorem 3.3 (Soundness). If ⊢ ⟨𝐷, 𝑒⟩, then ⟨∅, ∅, 𝑒⟩ ̸−→+𝐷 AssertFail. Moreover, the reduction does not get stuck. (Tanaka ほか。
+  記号は抽出が崩れていたので整えた)
+関係:
+  関係が薄い。
+  所有の割合を使って、参照の指す先の refinement 型を強く更新する。
+  健全性は、表明の失敗がなく行き詰まらないことで、停止、純粋な値、確保の回数は述べない。
+読んだ範囲:
+  定理の行と、Tanaka ほかの要旨と 1 節の冒頭だけ
+手元の写し:
+  <一時の場所>/papers/consort/paper.txt と <一時の場所>/papers/lit1-ownptr/paper.txt
+....
+
+.1-13
+....
+文献:
+  Ahmed, Fluet, Morrisett (2007). L³: A Linear Language with Locations. Fundamenta Informaticae 77(4)
+場所:
+  分からない (本文を読めていない)。
+  Core L3 の健全性と停止の定理のはず
+引用: (なし)
+関係:
+  読めていないが、いちばん確かめるべき文献である。
+  検索の結果の要約は、型に「空間論理のモデルに近い、単純な意味の解釈」を与え、「型の付いたプログラムはどれも停止する」と書く。
+  RustBelt の 8 節は、健全性を論理関係で意味として証明した部分構造型の体系として L3 を挙げる ("We are only aware of a few substructural type systems for which soundness has been proven semantically (using logical relations). These include L3 [Ahmed et al. 2007]")。
+  強い更新を持つ線形な言語で、ヒープの断片を使った型の意味から、停止とフレームを一度に出す定理があるなら、予想のうち「エラーなく停止し、所有しない断片に触れない」の部分は、その特別な場合か、同じ形になる。
+  記憶では、計算の解釈が「交わらないどのストアを足しても、そのストアを変えずに値に着く」という形だったが、これは記憶だけで、確かめていない。
+  純粋な値、依存する対、確保の回数は、ないと見込む (これも記憶だけ)。
+読んだ範囲:
+  ほかの論文による説明だけ (RustBelt の 8 節の一文、Flux の引用、検索の結果の要約)
+手元の写し: (なし)
+....
+
+.1-14
+....
+文献:
+  Krishnaswami, Pradic, Benton (2015). Integrating Linear and Dependent Types. POPL 2015
+場所:
+  分からない (本文を読めていない)。
+  実現可能性モデルの基本補題のはず
+引用: (なし)
+関係:
+  読めていない。
+  Ahman (2017、arXiv:1710.02594) の関連研究の節は、こう説明する。"both kinds of types allowed to depend only on intuitionistic variables"、"allowing them to support state with strong (type-changing) updates and to encode the effectful primitives of Hoare Type Theory"。
+  検索の結果の要約は、健全性を Nuprl 流の実現可能性モデルで示す、と書く。
+  線形な型が直観主義的な (純粋な) 値にだけ依存し、強い更新を持ち、計算に関わらない量化があるなら、予想の型付けの設計 (型は純粋な値にだけ依存、証明の層の変数は消える、強い更新) と大きく重なる。
+  定理が停止、フレーム、確保の回数を含むかは、分からない。
+読んだ範囲:
+  ほかの論文による説明だけ (Ahman 2017 の関連研究の段落、検索の結果の要約)
+手元の写し:
+  <一時の場所>/papers/lit1-vakar/paper.txt (中身は Ahman の博士論文。
+  フォルダの名前は付け間違い)
+....
+
+==== 読めなかった文献
+
+.1-u1
+....
+文献:
+  Ahmed, Fluet, Morrisett (2007). L³: A Linear Language with Locations. Fundamenta Informaticae 77(4):397-449
+置いてある所:
+  https://home.ttic.edu/~amal/papers/linloc-fi07.pdf
+読めなかった理由:
+  置いてあるホスト (home.ttic.edu、www.cs.cornell.edu) が、許可されたホストの外。
+  arXiv にはない (検索で見つからなかった)
+確かめたいこと:
+  (a) Core L3 の健全性の定理は、型の付いた項が停止することを含むか。
+  (b) その定理は、項が所有しないストアの断片を変えずに残す (フレーム) ことを、文の中で言うか。
+  (c) 型の意味は、ストアの断片と値の組の集合か。
+  (d) 確保の回数についての文はないか。
+  (a)〜(c) がどれも「はい」なら、予想の「停止とフレーム」の部分は、依存のない場合には既知である。
+....
+
+.1-u2
+....
+文献:
+  Krishnaswami, Pradic, Benton (2015). Integrating Linear and Dependent Types. POPL 2015
+置いてある所:
+  https://www.cl.cam.ac.uk/~nk480/dlnl-paper.pdf
+読めなかった理由:
+  置いてあるホスト (www.cl.cam.ac.uk) が、許可されたホストの外。
+  arXiv の版は検索で見つからなかった
+確かめたいこと:
+  (a) 実現可能性モデルの基本補題は、型の付いた命令的な項をヒープの上で動かすと停止する、と言うか (それとも不動点があって部分正当性か)。
+  (b) 線形な型の解釈は、ヒープの断片と項の組の集合か。
+  (c) 依存する線形な対 (第一成分が実行時に残る直観主義的な値) について、場所の中身の型を変える書き込みの規則があるか。
+  (d) 計算に関わらない量化が、実行時に消えることを定理にしているか。
+....
+
+.1-u3
+....
+文献:
+  Matsushita, Tsukada (2025). Nola: Later-Free Ghost State for Verifying Termination in Iris. PLDI 2025 の本文
+置いてある所:
+  https://shiatsumat.github.io/papers/pldi2025-nola.pdf
+読めなかった理由:
+  置いてあるホスト (shiatsumat.github.io、dl.acm.org) が、許可されたホストの外。
+  コードは GitHub で読めた
+確かめたいこと:
+  (a) 論文は、RustHalt の型付けから停止が出ること (コードの type_total) を、定理として述べているか。
+  (b) Box への書き込みで指す先の型が変わる規則を含むか。
+  (c) 型の意味を、純粋な値のソートと所有の式の組として説明しているか。
+  (d) 確保の回数についての文はないか。
+....
+
+.1-u4
+....
+文献:
+  Matsushita, Denis, Jourdan, Dreyer (2022). RustHornBelt. PLDI 2022 の本文
+置いてある所:
+  https://people.mpi-sws.org/~dreyer/papers/rusthornbelt/paper.pdf
+読めなかった理由:
+  plv.mpi-sws.org/rusthornbelt/paper.pdf は 404 だった。
+  見つかった置き場所 (people.mpi-sws.org) は、許可されたホストの外
+確かめたいこと:
+  (a) 型の意味は、表現のソート (純粋な値の型) と、純粋な値と低水準の値の列を関係づける所有述語の組か。
+  (b) adequacy は部分正当性だけか。
+....
+
+.1-u5
+....
+文献:
+  Hance ほか (2026). VerusBelt (PLDI 2026。
+  題と年は検索の結果による)
+置いてある所:
+  https://iris-project.org/pdfs/2026-pldi-verusbelt.pdf
+読めなかった理由:
+  置いてあるホスト (iris-project.org) が、許可されたホストの外
+確かめたいこと:
+  (a) adequacy は停止を含むか。
+  (b) 証明の層だけの (ghost の) 線形な値が実行時に消えることを、定理にしているか。
+....
+
+.1-u6
+....
+文献:
+  Balabonski, Pottier, Protzenko (2016). The Design and Formalization of Mezzo, a Permission-Based Programming Language. ACM TOPLAS
+置いてある所: (なし)
+読めなかった理由:
+  許可されたホストに置き場所が見つからなかった (探したのは検索だけ。
+  URL は確かめていない)
+確かめたいこと:
+  (a) 健全性の定理は、行き詰まらないこととデータ競合がないことだけで、停止と確保の回数は述べないか。
+  (b) 対の第二成分の型が第一成分の名前 (単元型) に依存する型と、参照の中身の型を変える書き込みを、一つの健全性の証明で扱っているか。
+  RustBelt の 8 節は、Mezzo の型の扱いは構文的だと書く。
+....
+
+.1-u7
+....
+文献:
+  Condit, Harren, Anderson, Gay, Necula (2007). Dependent Types for Low-Level Programming. ESOP 2007 (リポジトリの文献一覧では、要旨だけ読んだことになっている)
+置いてある所: (なし)
+読めなかった理由:
+  許可されたホストに置き場所が見つからなかった
+確かめたいこと:
+  (a) タグの欄の値に依存する共用体の型があるか (記憶では、ある)。
+  (b) タグを書き換えるときの規則と、その健全性の定理があるか。
+  あれば、例 MaybeBoxed の添字の書き換えの先例になる。
+....
+
+.1-u8
+....
+文献:
+  Pulte, Makwana, Sewell, Memarian, Sewell, Krishnaswami (2023). CN: Verifying Systems C Code with Separation-Logic Refinement Types. POPL 2023
+置いてある所: (なし)
+読めなかった理由:
+  許可されたホストに置き場所が見つからなかった (URL は確かめていない)
+確かめたいこと:
+  (a) 核の型システムの健全性の定理は、部分正当性か。
+  (b) 資源の型が、純粋な値 (論理の変数) に依存する形で、依存する対に当たる構成を持つか。
+....
+
+==== 探し方
+
+....
+- リポジトリの docs/references.md と docs/questions.md を読んだ (問い 3 の表が、TLL、Flux、Aberlé を既に挙げている)
+- WebSearch: dependent types ownership in-place strong update semantic soundness separation logic logical relation untyped machine erasure ghost "fundamental theorem" termination
+- WebSearch: Krishnaswami Pradic Benton "Integrating Linear and Dependent Types" realizability model heap strong update arXiv
+- WebSearch: "semantic type" "refinement" ownership predicate "strong update" place type adequacy "total correctness" OR "termination" Iris type system Rust OR C 2024 2025 2026
+- WebSearch: linear dependent type theory heap semantics in-place update "strong update" borrowing erasure soundness arXiv 2025 2026
+- WebSearch: Ahmed Fluet Morrisett "L3: A Linear Language with Locations" "terminat" semantic interpretation frame "Core L3" theorem soundness
+- WebSearch: Matsushita Tsukada "Nola" "RustHalt" total correctness termination Rust type system semantic foundation arXiv
+- WebSearch: "dependent" "ownership" type system "tagged union" OR "dependent pair" "strong update" refinement "pure value" adequacy theorem "terminates" "allocation" exact count separation logic realizability first-order language
+- 既に取ってあった論文 (RefinedRust、RefinedC、Flux、TLL、ATS、ConSORT、Idris 2、Aberlé) を、theorem、adequacy、strong update、terminat、erase、allocat などの語で検索し、当たった節を読んだ
+- 新しく取った本文: arXiv:2111.15149 (SteelCore)、arXiv:1601.05520 (Cogent)、arXiv:2011.04070 (GraD)、arXiv:1710.02594 (Ahman の博士論文。
+Krishnaswami ほか 2015 の説明を読むため)、arXiv:2312.06455 (Tanaka ほか)、plv.mpi-sws.org の RustBelt の論文と RefinedRust の付録、drops.dagstuhl.de の Lammich (2019)、raw.githubusercontent.com の hopv/nola の README と rust_halt/adequacy.v と rust_halt/type.v
+- たどった引用: RefinedRust の 5.4 節 → RustBelt、RustHornBelt、RefinedC。
+RefinedRust の 1 節 → RefinedC の強い更新。
+RustBelt の 8 節 → L3、λURAL、Mezzo。
+Flux の 2 節 → L3、alias types。
+Nola の README → RustHalt のコード。
+Ahman (2017) → Krishnaswami ほか (2015)
+- 取れなかったもの: plv.mpi-sws.org/rusthornbelt/paper.pdf (404)。
+許可の外のホストには、つないでいない
+- 確保の回数をちょうど言う定理は、読んだ本文を allocat、count、exact の語で検索しただけで、専用の検索はしていない (時間の都合)。
+Idris 2 と Aberlé は、語の検索で当たりがなく、本文は読んでいない
+....
+
+=== 文献役 2 番: 保守性 (`Conservative`、`ConservativeCmd`)
+
+==== 重なりの判定
+
+....
+部分的に重なる。
+同じ主張の定理は、読んだ範囲では見つからない。
+重なるのは三つの部分である。
+(1) 「構文的な型付けの導出は、どれも、意味としての型の上の判定に写せる」という形は、借用のある所有の型システムについて既に定理である (Jung ほか 2018 の Theorem 7.1 とその系、Chen ほか 2026 の Theorem 4.2)。
+ただし写す先は Hoare 三つ組の意味の判定で、純粋な値も、値に依存する型も、確保の回数もない。
+(2) 純粋な値の型と分離論理の述語の組という「意味としての型」と、純粋な振る舞いを一緒に書く型付けは、RustHornBelt (2.2 節、3.1 節) と RefinedRust (5.1 節、5.4 節) にある。
+どちらも、足場の導出を写す定理は述べていない。
+RustHornBelt は足場の規則そのものに仕様を足した一つの体系で、RefinedRust は対応を「sufficiently well」と書くだけである。
+(3) 「下の体系で型の付く項は、同じ項のまま広げた体系でも型が付く」を定理として述べる例は、Quill の Theorem 9 にある (線形でない体系から線形の体系へ。
+ヒープなし)。
+残る部分、つまり、値に依存する型と強い更新を持つ型付けへの埋め込みで、純粋な値と確保の回数が一致し、証明の層だけの変数を挟んだどの文脈の上でも成り立つ、という組み合わせは、読んだ文献にはなかった。
+Dependent ML の保守性の定理 (Xi & Pfenning 1999、Xi 2007) と Mandelbaum ほか (2003) は本文を読めていないので、「見つからない」はこれらを除いた話である。
+....
+
+==== まとめ
+
+....
+判定: 部分的に重なる。
+予想と同じ文の定理は、読んだ範囲では見つからなかった。
+
+いちばん近いのは次の三つである。
+- 形が同じ定理。
+RustBelt の Theorem 7.1 とその系は、借用のある所有の型システムで、構文的な導出から意味の判定が出ることを述べる。
+Chen ほか (2026) の Theorem 4.2 も同じ形である。
+写す先は Hoare 三つ組の判定で、純粋な値、値に依存する型、確保の回数、ゴーストの変数はない。
+- 設定が同じ枠組み。
+RustHornBelt は、所有の述語に純粋な表現の値を足し、型付けに述語変換子の仕様を足す。
+RefinedRust は、純粋な値で詳細化した型を分離論理の述語で意味づけ、規則を補題として証明する。
+どちらにも、足場の導出を写す定理はない。
+- 同じ種類の主張の定理。
+Quill の Theorem 9 は、下の体系で型の付く項が広げた体系でも型が付くことを、規則が一般化であることから証明する。
+線形でない体系から線形の体系への向きで、ヒープはない。
+
+予想の残る部分 (値に依存する型と強い更新への埋め込みで、純粋な値と確保の回数が一致し、ゴーストの変数を挟んだどの文脈でも成り立つこと) を述べた文献は、読んだ中にはなかった。
+確保の回数まで保つ埋め込みの定理も、見つからなかった。
+近いのは、Linear Haskell の定理でない主張 (既存のプログラムの性能は変わらない) と、Diehl ほか (2018) のゼロコストの再利用である。
+
+私の見立て (文献の事実ではない): 近い定理はどれも、規則ごとの帰納法で証明されている。
+予想が成り立つなら、証明は同じ筋になる見込みで、新しい技法は要らないと思う。
+ConSORT は、所有を追わない単純型の上では埋め込みが成り立たない例を示すが、予想の足場は所有を追うので、その例は当たらない。
+
+読めなかった中で、判定を変えうるのは二つである。
+Dependent ML の保守性の定理 (検索の要約は、博士論文が証明すると書く) と、Mandelbaum ほか (2003) の、状態を線形論理で追う詳細化の層の保守性である。
+どちらも、決まりのホストにない。
+
+読み方の限界: 近い 4 本 (RustBelt、RustHornBelt、RefinedRust、Flux) は該当の節を読んだ。
+ほかは、語の当たった行と前後の段だけである。
+引用は pdftotext の出力から写し、行末のハイフンと合字、数式の字体は直した。
+Quill の Theorem 9 の式は、段組みで崩れていたので、引用には地の文だけを使った。
+
+主セッションへの知らせ (この調査で分かったこと):
+- docs/references.md は、Astrauskas ほか (2019) と Gäher ほか (2024) を「本文を開けていない」とする。
+今回、前者は pm.inf.ethz.ch から取れた。
+後者は scratchpad に既にあった。
+RustBelt は plv.mpi-sws.org から、RustHornBelt は著者のサイトの GitHub リポジトリから取れた。
+- リポジトリには何も書いていない。
+docs/issues/ の下は読んでいない。
+Agda は動かしていない。
+
+取ったファイルは <一時の場所>/papers/ の下の lit2- で始まるフォルダにある。
+取得のスクリプトは <一時の場所>/lit2-scripts/fetch.sh である。
+lit2-rusthornbelt-a、lit2-dml-jfp、lit2-dml-jfp2 は、404 の応答だけが入っている。
+....
+
+==== いちばん近い文献
+
+.2-1
+....
+文献:
+  Jung, Jourdan, Krebbers, Dreyer (2018). RustBelt: Securing the Foundations of the Rust Programming Language. POPL 2018. plv.mpi-sws.org/rustbelt/popl18/paper.pdf から取得
+場所:
+  7 節の Theorem 7.1 (Fundamental theorem of logical relations) と、その直後の系の文。
+  型の意味は 4.1 節
+引用:
+  Theorem 7.1 (Fundamental theorem of logical relations). For any inference rule of the type system, when we replace all ⊢ by |=, the resulting Iris theorem holds. / One important corollary of the fundamental theorem is that if a judgment can be derived syntactically, then it also holds semantically. / Our interpretation of types associates to every type τ an Iris predicate ⟦τ⟧.own ∈ TId × list(Val) → iProp.
+関係:
+  似ているが別の設定。
+  「構文的な型付けの導出は、どれも、意味としての型の上の判定に写せる」という形は予想と同じで、証明も規則ごとの補題である。
+  違い: (1) 写す先は Iris の Hoare 三つ組で定めた意味の判定で、帰納的に定義した依存する型付けではない。
+  (2) 型の意味は機械の値の並びとスレッドの上の述語で、純粋な値を持たない。
+  (3) 型は値に依存しない。
+  (4) 確保の回数は扱わない。
+  (5) 言語は継続渡しの λRust で、ライフタイムと一級の借用がある。
+  予想の言語は、手続きに場所を貸す二級の借用である。
+  (6) 証明の層だけの変数を挟んだ文脈は出てこない。
+読んだ範囲:
+  本文 (1 節の意味論的な方法の説明、4.1 節の冒頭、7 節)。
+  ほかの節は、語の当たった行だけ
+手元の写し:
+  <一時の場所>/papers/lit2-rustbelt/paper.txt
+....
+
+.2-2
+....
+文献:
+  Matsushita, Denis, Jourdan, Dreyer (2022). RustHornBelt: A Semantic Foundation for Functional Verification of Rust Programs with Unsafe Code. PLDI 2022. 著者のサイトの GitHub リポジトリの写し (raw.githubusercontent.com/shiatsumat/shiatsumat.github.io/master/papers/pldi2022-rusthornbelt.pdf) から取得
+場所:
+  1 節 Contributions、2.2 節 (type-spec system)、3.1 節 (所有の述語と (tysp-sem-0))、4.1 節の冒頭
+引用:
+  Toward that end, it formalizes RustHorn-style verification by means of a type-spec system, which extends Rust’s type system (or rather, the type system of λRust developed in RustBelt) with generation of RustHorn-style FOL specifications. / First, the ownership predicate has the form ⟦T⟧(a, t, v), extending the original RustBelt ownership predicate with a representation value a ∈ ⌊T⌋, which is used for RustHorn-style verification. / As seen above, our type-spec system associates each fragment of safe Rust code with a spec in the form of a predicate transformer.
+関係:
+  似ているが別の設定。
+  「意味としての型」の形 (純粋な値の型 ⌊T⌋ と、純粋な値・機械の値・断片を関係づける分離論理の述語) は、予想の設定と同じである。
+  型付けの判定に、項の純粋な振る舞いを一緒に書く点も近い。
+  違い: (1) 仕様は述語変換子で、純粋な値の関数より一般 (予言を含む)。
+  (2) 型は純粋な値に依存しない (⌊T⌋ は T だけで決まる)。
+  (3) 足場の体系と別の体系の間の埋め込みではなく、RustBelt の規則そのものに仕様を足した一つの体系である。
+  だから「足場の導出がどれも写せる」は、作り方から出ることで、定理としては書かれていない。
+  (4) 確保の回数は扱わない。
+  (5) 文脈に証明の層だけの変数はない。
+  4.1 節は、RustBelt の全部の API には仕様を付けていないと断っている。
+読んだ範囲:
+  本文 (1 節の Contributions と Limitations、2.2 節、3.1 節、4.1 節の冒頭)。
+  3.2 節から 3.5 節は読んでいない
+手元の写し:
+  <一時の場所>/papers/lit2-rusthornbelt-b/paper.txt
+....
+
+.2-3
+....
+文献:
+  Gäher, Sammler, Jung, Krebbers, Dreyer (2024). RefinedRust: A Type System for High-Assurance Verification of Rust Programs. PLDI 2024
+場所:
+  1 節 Challenge #1 と #2、5 節の冒頭と 5.1 節 (Figure 8)、5.4 節 (Theorem 5.1)、6 節 Frontend。
+  付録 (plv.mpi-sws.org/refinedrust/appendix.pdf) は語で探しただけ
+引用:
+  The basic structure of RefinedRust is modeled after that of RefinedC: it layers a refinement type system on top of Rust’s type system, and then expresses its refinement type checking rules in the Lithium fragment of Iris to make it amenable to proof automation. / Each value type has an associated “mathematical” type that gives the mathematical representation of its values / This means that all RefinedRust types and typing judgments are defined as predicates in separation logic, and each typing rule is phrased as a separation logic lemma and proven sound against these predicates. / This aligns RefinedRust sufficiently well with the Rust type checker that we can automatically translate Rust code into Radium and type check the result with RefinedRust.
+関係:
+  似ているが別の設定。
+  枠組みは予想の「依存する型付け」にいちばん近い: 型は純粋な値 (数学的な型) で詳細化され、意味は分離論理の述語で、型付けの規則は述語についての補題である。
+  Figure 8 は、Rust の型ごとに RefinedRust の型と数学的な型を対応させる表で、予想の「足場の型の意味」に当たる。
+  しかし、Rust の型付けの導出がどれも RefinedRust の導出に写せる、という定理はない。
+  読んだ範囲の定理は Theorem 5.1 (Adequacy) だけで、対応は「sufficiently well」と書かれた実装上の主張である。
+  違い: 言語は Rust の MIR (Radium)、借用はライフタイム論理、確保の回数は扱わない。
+読んだ範囲:
+  本文 (1 節、5 節の冒頭、5.1 節、5.4 節、6 節の Frontend と Trusted Computing Base、7 節の Flux・Verus・Prusti の段)。
+  2 節から 4 節と 5.2 節、5.3 節は、語の当たった行だけ
+手元の写し:
+  <一時の場所>/papers/refinedrust/paper.txt
+....
+
+.2-4
+....
+文献:
+  Lehmann, Geller, Vazou, Jhala (2023). Flux: Liquid Types for Rust. PLDI 2023. arXiv:2207.04034
+場所:
+  2.1 節 (Refinement Parameters)、2.2 節 (weak update と &strg)、3 節の冒頭、3.4 節の Theorem 3.1 (Soundness)
+引用:
+  Crucially, we define λLR’s type system as an analysis to be layered on top of Rust’s ownership system. / Crucially, updates through a mutable reference &mut T do not change the type T, or in other words, mutating through a mutable reference can only perform weak updates. / To this end, Flux extends Rust with strong references, written &strg T, which refine Rust’s &mut T and, like regular mutable references, also grant temporary exclusive access but allow strong updates by tracking the precise location the reference points to. / Informally, such refinement parameters behave like ghost variables that exist solely for verification, but do not exist at run-time.
+関係:
+  似ているが別の設定。
+  Rust の型を詳細化する型、実行時にないゴーストの変数、返したときの型を書く強い参照 (予想の手続きの型付けに当たる) がある。
+  しかし、所有の検査は Rust の側に任せて仮定し (Stacked Borrows の動的な検査として形式化)、Rust の導出を Flux の導出に写す定理はない。
+  定理は健全性 (Theorem 3.1) だけである。
+  型の意味は構文的な詳細化の型で、分離論理の述語ではない。
+  純粋な値や確保の回数を判定に書かない。
+読んだ範囲:
+  本文 (2.2 節、3 節の冒頭、3.4 節)。
+  2.1 節と 4 節以降は、語の当たった行と前後の段だけ
+手元の写し:
+  <一時の場所>/papers/flux/paper.txt
+....
+
+.2-5
+....
+文献:
+  Morris (2016). The Best of Both Worlds: Linear Functional Programming without Compromise. ICFP 2016. arXiv:1612.06633v2
+場所:
+  4.4 節 Conservativity of Typing の Theorem 9 (付録 C.3 に証明)
+引用:
+  We have claimed that Quill is as expressive as functional languages without linearity. To formalize that claim, we will show that any expression typeable in OML, Jones’s core calculus for qualified types [17], is also typeable in Quill. / The crux of our argument is that (by construction) the syntax-directed typing rules of Quill can each be seen as generalizations of the corresponding rules of OML.
+関係:
+  似ているが別の設定。
+  「下の体系で型の付く項は、同じ項のまま、広げた体系でも型が付く」を定理 (Theorem 9) として述べ、広げた体系の規則が下の規則の一般化であることから証明する。
+  予想と同じ種類の主張で、証明の筋も同じ見込みである。
+  違い: 下は線形でない OML、広げた側は線形性を述語で扱う Quill で、向きが「線形でない → 線形」。
+  ヒープも機械も、値に依存する型も、純粋な値も、コストもない。
+読んだ範囲:
+  本文 (要旨に当たる段と 4.4 節)。
+  付録 C.3 は見出しと最初の文だけ
+手元の写し:
+  <一時の場所>/papers/lit2-quill/paper.txt
+....
+
+.2-6
+....
+文献:
+  Chen, Long, Xie (2026). A Calculus for Borrowability. arXiv:2611.31798v1
+場所:
+  4.2 節 (Semantic Typing)、4.3 節の Theorem 4.2 (Fundamental Property)
+引用:
+  Theorem 4.2 (Fundamental Property). If Δ; Γ ⊢ e : τ ⊣ Δ′ and Δ ⊨ Γ, then Δ; Γ ⊨ e : τ ⊨ Δ′.
+関係:
+  似ているが別の設定。
+  借用のある線形の計算で、構文的な型付けから、Iris の最弱事前条件で定めた意味の型付けが出る。
+  RustBelt の Theorem 7.1 と同じ形で、Rocq で機械化されている。
+  純粋な値、値に依存する型、確保の回数、ゴーストの変数はない。
+読んだ範囲:
+  本文 (4.2 節の終わりと 4.3 節)。
+  ほかは語の当たった行だけ
+手元の写し:
+  <一時の場所>/papers/lit2-borrowability/paper.txt
+....
+
+.2-7
+....
+文献:
+  Astrauskas, Müller, Poli, Summers (2019). Leveraging Rust Types for Modular Specification and Verification. OOPSLA 2019. pm.inf.ethz.ch/publications/AstrauskasMuellerPoliSummers19b.pdf から取得
+場所:
+  2 節 (core proof の説明)、7 節の評価 (1) Core Proofs
+引用:
+  The construction of the core proof from a well-typed Rust program is fully automatic, so that programmers can immediately focus on verifying the main properties of interest, such as the validity of a given assertion. / The verification of these 11,791 functions succeeded as expected, without any need for manual intervention.
+関係:
+  似ているが別の設定。
+  「型の付いた Rust のプログラムは、どれも、分離論理 (Viper) の証明に写せる」という、予想と同じ向きの主張である。
+  ただし定理ではなく、実装と、11,791 個の関数での実験で支えている。
+  写す先は検証器への符号化で、型付けの体系ではない。
+  純粋な値や確保の回数は書かない。
+読んだ範囲:
+  本文の一部 (要旨、1 節と 2 節の core proof の段、7 節の (1))。
+  3 節から 6 節は、語の当たった行だけ
+手元の写し:
+  <一時の場所>/papers/lit2-prusti/paper.txt
+....
+
+.2-8
+....
+文献:
+  Borkowski, Vazou, Jhala (2022). Mechanizing Refinement Types. arXiv:2207.05617v1
+場所:
+  3 節の Refinement Erasure の定義、関連研究の節 (変数の表現の段)
+引用:
+  each λRF derivation tree is a valid λF tree after erasure.
+関係:
+  似ているが別の設定で、向きが逆。
+  詳細化の型の導出から、詳細化を消して下の体系 (λF) の導出を得る向きを、保つべき不変条件として述べる。
+  下の導出を、自明な詳細化 (true) の導出に持ち上げる補題は、読んだ範囲 (補題の一覧) にはなかった。
+  純粋な関数型の言語で、所有もヒープもない。
+読んだ範囲:
+  本文の一部 (3 節の消去の定義、5 節と 6 節の補題の文の一覧、関連研究の一段)
+手元の写し:
+  <一時の場所>/papers/lit2-mech-rt/paper.txt
+....
+
+.2-9
+....
+文献:
+  Toman, Siqi, Suenaga, Igarashi, Kobayashi (2020). ConSORT: Context- and Flow-Sensitive Ownership Refinement Types for Imperative Programs. ESOP 2020. arXiv:2002.07770
+場所:
+  2 節 (所有の割り当ての例)、Theorem 1 (Soundness)、付録 B の Erasure の定義
+引用:
+  if we replace section 1 in Figure 2 with loop(b,b), the program becomes ill-typed; there is no way to divide b’s ownership of 1 to into two ownerships of 1.
+関係:
+  似ているが別の設定。
+  所有と詳細化の型を、単純型 (所有を追わない) の上に重ねる。
+  消去 (詳細化と所有を落として単純型にする) は定義されているが、単純型の付く項が ConSORT でも型が付くとは限らないことを、例で示している。
+  予想の足場は、はじめから所有を使用の並びで追うので、この反例の形は当たらない。
+  対照として挙げる。
+読んだ範囲:
+  本文の一部 (2 節の該当の段、Theorem 1、付録の補題の文と Erasure の定義)
+手元の写し:
+  <一時の場所>/papers/consort/paper.txt
+....
+
+.2-10
+....
+文献:
+  Diehl, Firsov, Stump (2018). Generic Zero-Cost Reuse for Dependent Types. ICFP 2018. arXiv:1803.08150
+場所:
+  要旨、1 節の制限 (1)、2.2 節 Curry-Style Typing、3.2 節
+引用:
+  In a Curry-style theory, the same underlying untyped term can be typed multiple different ways. Therefore, if it is possible to type a term as both a list and a vector, then there is actually no need to do any conversion at all because the same term can inhabit both types!
+関係:
+  似ているが別の設定。
+  項を変えずに型付けだけを替え、単純な型のプログラムを添字つきの型で使い直しても実行時の手間が増えない、という考えは、予想の「項と機械は変えない」「確保の回数は同じ」に対応する。
+  違い: 純粋な Curry 流の依存型理論 (Cedille) で、ヒープも所有もない。
+  添字つきの側へ持ち上げる向き (enriching reuse) は、関数ごとに証明が要り、どの導出も写せるという定理ではない。
+読んだ範囲:
+  本文の一部 (要旨、1 節、2.2 節、3.2 節の冒頭)
+手元の写し:
+  <一時の場所>/papers/lit2-diehl/paper.txt
+....
+
+.2-11
+....
+文献:
+  Bernardy, Boespflug, Newton, Peyton Jones, Spiwack (2018). Linear Haskell: Practical Linearity in a Higher-Order Polymorphic Language. POPL 2018. arXiv:1710.09756
+場所:
+  1 節の貢献の一つ目、8 節 Conclusion。
+  定理は Theorem 3.5 から 3.9 (型保存、進行、観測的同値) だけ
+引用:
+  existing programs are valid in the extended language without modification, / such programs retain the same operational semantics, and in particular / the performance of existing programs is not affected,
+関係:
+  似ているが別の設定。
+  「下の体系のプログラムは、広げた体系でそのまま型が付き、意味もコストも変わらない」という、予想と同じ三点 (型付け、意味、コスト) の主張である。
+  ただし定理としては述べていない。
+  向きは「線形でない Haskell → 線形の型」で、依存する型も、分離論理の意味もない。
+読んだ範囲:
+  本文の一部 (1 節、3 節の定理の文、8 節)
+手元の写し:
+  <一時の場所>/papers/lit2-linearhaskell/paper.txt
+....
+
+.2-12
+....
+文献:
+  Fu, Xi (2023). A Two-Level Linear Dependent Type Theory. arXiv:2309.08673v2
+場所:
+  5 節 (消去)、7.3 節の Theorem 10 (Erasure Existence)
+引用:
+  Theorem 10 (Erasure Existence). For any well typed program Γ; Δ ⊢ m : A, there exists an extracted version of it m′ such that the erasure relation Γ; Δ ⊢ m ∼ m′ : A is derivable.
+関係:
+  似ているが別の設定。
+  線形な依存型理論で、証明の層の項を消したプログラムが GC のないヒープ機械で動くことを示す。
+  証明の層だけの変数が実行時に消える点は、予想の文脈と同じ考えである。
+  しかし、単純型の線形な体系の導出を TLL の導出に写す定理は、語で探した範囲にはなかった。
+  TLL は項に型の注釈があり消去が要るが、予想の項は注釈を持たない。
+  借用はない。
+読んだ範囲:
+  本文の一部 (1 節、5 節の冒頭、7.3 節)。
+  conservative、simply typed、embed の語は当たらなかった
+手元の写し:
+  <一時の場所>/papers/tll/paper.txt
+....
+
+.2-13
+....
+文献:
+  Moon, Eades, Orchard (2021). Graded Modal Dependent Type Theory. ESOP 2021. arXiv:2010.13163
+場所:
+  3.3 節 Simply-typed Reasoning の Definition 2、Lemma 3、Theorem 1
+引用:
+  Under the restriction of Definition 2, a subset of Grtt terms embeds into the simply-typed λ-calculus in a sound and complete way.
+関係:
+  似ているが別の設定で、向きが逆。
+  次数を 0 に限った依存型の項を、単純型の λ 計算へ写す。
+  単純型の導出を依存型の導出へ写す向きではない。
+  ヒープも所有もない。
+読んだ範囲:
+  本文 (3.3 節)
+手元の写し:
+  <一時の場所>/papers/lit2-grtt/paper.txt
+....
+
+.2-14
+....
+文献:
+  Knoth, Wang, Polikarpova, Hoffmann (2019). Resource-Guided Program Synthesis (Extended Version). PLDI 2019. arXiv:1904.07415
+場所:
+  1 節 (The Re2 Type System の段)。
+  定理は Theorem 1 から 3 (進行、保存、健全性)
+引用:
+  Re2 is a conservative extension of Synqid’s refinement type system and RaML’s affine type system with linear potential annotations.
+関係:
+  関係が薄い。
+  詳細化の型と、コストを数えるアフィンな型を合わせた体系が、両方の保守的な拡張だと、導入で述べる。
+  定理としては、読んだ範囲に見当たらない。
+  コストは上界で、所有するヒープの値や借用はない。
+読んだ範囲:
+  本文の一部 (1 節の該当の段と、定理・補題の文の一覧)
+手元の写し:
+  <一時の場所>/papers/lit2-re2/paper.txt
+....
+
+.2-15
+....
+文献:
+  Xi, Zhu (2018). To Memory Safety through Proofs. arXiv:1810.12190
+場所:
+  2 節の終わり (証明項の消去)、3 節の冒頭
+引用:
+  It is then straightforward to show that a dynamic term evaluates to a value if and only if the erasure of the dynamic term evaluates to the erasure of the value. / While it supports both views and viewtypes, λview is essentially based on the simply typed language calculus.
+関係:
+  似ているが別の設定。
+  線形な view (場所の所有の証明) を実行時に消す。
+  単純型の λview から量化子のある体系へ広げるが、前の体系の導出が後の体系に写せることは、定理として書かれていない (読んだ範囲)。
+読んだ範囲:
+  本文の一部 (2 節の終わりと 3 節の冒頭)
+手元の写し:
+  <一時の場所>/papers/ats/paper.txt
+....
+
+==== 読めなかった文献
+
+.2-u1
+....
+文献:
+  Xi, Pfenning (1999). Dependent Types in Practical Programming. POPL 1999。
+  Xi (1998) 博士論文。
+  Xi (2007). Dependent ML: An Approach to Practical Programming with Dependent Types. JFP 17(2)
+置いてある所:
+  https://www.cs.bu.edu/~hwxi/atslangweb/MYDATA/DML-jfp07.pdf
+読めなかった理由:
+  置いてあるサイト (cs.bu.edu、ats-lang.sourceforge.net、cambridge.org) が、決まりのホストの一覧にない。
+  GitHub の二つの場所を試したが、どちらも 404 だった。
+  検索の結果の要約は、博士論文が「DML(C) is a conservative extension over ML」を証明すると書く。
+  本文では確かめていない。
+確かめたいこと:
+  ML で型の付く項は、同じ項のまま DML(C) でも型が付く、という定理があるか。
+  あるなら、その証明は、規則ごとに導出を写す帰納法か。
+  参照 (書き換えのできる場所) を含む断片についても述べているか。
+....
+
+.2-u2
+....
+文献:
+  Mandelbaum, Walker, Harper (2003). An Effective Theory of Type Refinements. ICFP 2003 (Princeton の技術報告 TR-656-02)
+置いてある所:
+  https://www.cs.princeton.edu/~dpw/papers/etr-ICFP03.pdf
+読めなかった理由:
+  置いてあるサイト (cs.princeton.edu) が、決まりのホストの一覧にない。
+  検索の結果の要約だけを見た。
+  要約は、二層の体系で、上の層が線形論理の断片で状態を追う詳細化の論理であり、下の ML 流の型システムの保守的な拡張だと書く。
+  技術報告の目次に「Conservative Extension」の節があるとも書く。
+確かめたいこと:
+  下の型システムの導出が、どれも、自明な詳細化で上の層の導出に写せる、という定理があるか。
+  その定理は、状態 (場所の中身) を書き換える命令を含むか。
+....
+
+.2-u3
+....
+文献:
+  Ogawa, Sekiyama, Unno (2025). Thrust: A Prophecy-Based Refinement Type System for Rust. PLDI 2025
+置いてある所:
+  https://www.riec.tohoku.ac.jp/~unno/papers/pldi2025.pdf
+読めなかった理由:
+  置いてあるサイト (riec.tohoku.ac.jp) が、決まりのホストの一覧にない。
+  arXiv の版は、検索では見つからなかった。
+  検索の結果の要約だけを見た。
+確かめたいこと:
+  下にある Rust 流の所有の型付けの導出が、どれも、自明な詳細化で Thrust の導出に写せる、という補題か定理があるか。
+....
+
+.2-u4
+....
+文献:
+  Hance, Elbeheiry, Matsushita, Dreyer (2026). VerusBelt: A Semantic Foundation for Verus's Proof-Oriented Extensions to the Rust Type System. PLDI 2026 (著者と題は、検索の結果による)
+置いてある所:
+  https://iris-project.org/pdfs/2026-pldi-verusbelt.pdf
+読めなかった理由:
+  置いてあるサイト (iris-project.org) が、決まりのホストの一覧にない。
+  検索の結果の要約だけを見た。
+確かめたいこと:
+  実行時に消えるゴーストの変数を足した文脈の上で、もとの Rust の型付けの導出が Verus の型付けの導出に写せることを、定理として述べているか。
+....
+
+.2-u5
+....
+文献:
+  Wagner, Gierczak, Marshall, Li, Ahmed (2025). From Linearity to Borrowing. OOPSLA 2025
+置いてある所:
+  https://dl.acm.org/doi/pdf/10.1145/3764117
+読めなかった理由:
+  ACM のサイトにしかなく、決まりのホストの一覧にない。
+  arXiv の版は、検索では見つからなかった。
+確かめたいこと:
+  線形の言語から借用の言語へ段階的に広げるとき、前の段の型付けの導出が次の段の導出に写せることを、定理として述べているか。
+....
+
+.2-u6
+....
+文献:
+  Krishnaswami, Pradic, Benton (2015). Integrating Linear and Dependent Types. POPL 2015
+置いてある所:
+  https://www.cl.cam.ac.uk/~nk480/dlnl-paper.pdf
+読めなかった理由:
+  置いてあるサイト (cl.cam.ac.uk) が、決まりのホストの一覧にない。
+  場所の型と強い更新を持つ線形な依存型理論だというのは、記憶だけで書いている。
+確かめたいこと:
+  依存型を足す前の線形な体系 (LNL) の導出が、依存型を足した体系の導出にそのまま写せることを、定理として述べているか。
+....
+
+.2-u7
+....
+文献:
+  Nanevski, Morrisett, Birkedal (2006). Polymorphism and Separation in Hoare Type Theory. ICFP 2006
+置いてある所:
+  https://software.imdea.org/~aleks/htt/icfp06.pdf
+読めなかった理由:
+  置いてあるサイト (software.imdea.org) が、決まりのホストの一覧にない。
+  検索の結果の要約だけを見た。
+  要約は、依存型と分離論理の仕様を持ち、強い更新を扱うと書く。
+確かめたいこと:
+  参照を持つ単純型の言語の導出が、自明な事前条件と事後条件で Hoare 型の導出に写せる、という定理があるか。
+....
+
+.2-u8
+....
+文献:
+  KIT の学位論文 (題と著者は確かめていない。
+  検索の結果の要約は、Rust の一意な可変参照を使う詳細化の型システムで、健全性の節があると書く)
+置いてある所:
+  https://publikationen.bibliothek.kit.edu/1000152005/149608595
+読めなかった理由:
+  置いてあるサイト (publikationen.bibliothek.kit.edu) が、決まりのホストの一覧にない。
+確かめたいこと:
+  Rust の型の付く項が、自明な詳細化で、この詳細化の型システムでも型が付く、という補題があるか。
+....
+
+.2-u9
+....
+文献:
+  Freeman, Pfenning (1991). Refinement Types for ML. PLDI 1991
+置いてある所: (なし)
+読めなかった理由:
+  決まりのホストに写しを見つけていない。
+  ML で型の付くプログラムは詳細化の型でも型が付く、という保守性を述べていたというのは、記憶だけで書いている。
+確かめたいこと:
+  ML で型の付く項は、どれも詳細化の型が付く、という文を、定理として述べているか。
+....
+
+.2-u10
+....
+文献:
+  Melliès, Zeilberger (2015). Functors are Type Refinement Systems. POPL 2015
+置いてある所: (なし)
+読めなかった理由:
+  決まりのホストに写しを見つけていない。
+  詳細化の体系を、導出の圏から下の体系への関手とみる枠組みだというのは、記憶だけで書いている。
+確かめたいこと:
+  下の体系の導出がどれも詳細化の側に持ち上がる条件 (関手の切断があること) を、定理として述べているか。
+  Hoare 論理か分離論理の例で、それを示しているか。
+....
+
+==== 探し方
+
+....
+- リポジトリの docs/references.md と docs/questions.md を読み、SankhataTheory/DependentConservative.agda で予想の型 (Conservative、ConservativeCmd、Embeds) を確かめた (読むだけ)
+- 手もとの 8 本 (flux、tll、consort、ats、idris2、refinedc、refinedrust、aberle) を、conservativ / erasure / erases to / embedding / embeds / subsum / simply typed / fundamental / trivial refinement / unrefined / syntactic の語で探し、当たった節を読んだ
+- WebSearch: "conservative extension" refinement types ownership "every well-typed" program "trivial refinements" theorem embedding linear type system dependent
+- WebSearch: RustHornBelt "type-spec" judgment "predicate transformer" RustBelt typing rules extended paper pdf
+- WebSearch: Mandelbaum Walker Harper "An Effective Theory of Type Refinements" "conservative extension" theorem refinement erasure linear logic state
+- WebSearch: "Thrust" "prophecy-based refinement type system for Rust" Ogawa Sekiyama Unno arXiv
+- WebSearch: Xi Pfenning "Dependent types in practical programming" abstract "conservative over ML" DML(C)
+- WebSearch: "From Linearity to Borrowing" Wagner Gierczak Marshall Li Ahmed OOPSLA 2025 arXiv pdf
+- WebSearch: "well-typed in the underlying" OR "typable in the base" refinement type system ownership borrowing "is also typable" trivial refinement lemma "strong update" dependent types conservativity Rust-like calculus
+- WebSearch: semantic typing "pure value" "separation logic" predicate dependent types ownership "simply typed" derivations embed "fundamental theorem" refinement "strong update" linear types Agda OR Coq "conservative"
+- WebSearch: VerusBelt PLDI 2026 semantic foundation Verus "type system" ghost "tracked" Rust soundness theorem "well-typed" abstract
+- たどった引用: RefinedRust の 1 節と 7 節 → RustBelt (plv.mpi-sws.org から取得)、RustHornBelt (raw.githubusercontent.com の著者のサイトのリポジトリから取得)、Prusti (pm.inf.ethz.ch から取得)、Flux、Verus (arXiv:2303.05491)
+- たどった引用: 検索の結果 → Quill (arXiv:1612.06633)、ConSORT の系統 (arXiv:2312.06455、arXiv:2310.20430、LIPIcs.ECOOP.2026.6 の Fujiwara ほか)、Mandelbaum ほか 2003 (読めず)、Dependent ML (読めず)
+- arXiv から取って語で探したもの: Moon ほか 2021 (2010.13163)、Diehl ほか 2018 (1803.08150)、Linear Haskell (1710.09756)、Xi の ATS の論文 (1703.08683)、Jhala & Vazou の入門 (2010.07763)、Borkowski ほか 2022 (2207.05617)、Choudhury ほか 2021 (2011.04070)、Marshall & Orchard 2024 (2310.18166)、Chen ほか 2026 (2611.31798)、Fu ほか 2022 (2004.13472)、Knoth ほか 2019 (1904.07415)、Knoth ほか 2020 (2006.16233)
+- plv.mpi-sws.org/refinedrust/ の索引のページと付録 (appendix.pdf) を取り、conservativ / safe rust / borrow check / fundamental の語で探した (当たりなし)
+- 取れなかった試み: plv.mpi-sws.org/rusthornbelt/paper.pdf (404)、raw.githubusercontent.com の ats-lang/ats-lang.github.io と githwxi/ATS-Postiats にある DML-jfp07.pdf の推測の場所 (どちらも 404)。
+決まりの一覧にないホストには、つないでいない
+....
+
+=== 文献役 3 番: `freeTagged` に型が付く (`FreeTaggedTyped`)
+
+==== 重なりの判定
+
+....
+部分的に重なる。
+同じ主張の定理は、読んだ範囲では見つからない。
+予想の後半 (依存する型付けで型が付く) は、既知の型付けの技法の一例として読める: タグと、タグで型が決まる線形な値の依存する対を分解し、分岐の枝ごとに等式を仮定して、隣の値の型を絞る (Thiemann & Vasconcelos 2019 の規則 Lab-E と Sigma-G、Brady 2021 の 4.3 節の Res、Sammler ほか 2021 の optional と O-optional-eq、Xi & Zhu 2018 の 4.1 節のタグとガードつき view による和)。
+ただし、どれも設定が違う。
+読んだ中に、(a) タグが所有するヒープの領域に入っていて、型がその中身の純粋な値に依存し、(b) 項も機械も変えず、(c) alloc と free を持つ GC のない機械の上で、(d) 分離論理の述語としての型で型を付ける、という組み合わせの定理か例はなかった。
+Thiemann & Vasconcelos (2019) は、型が線形な値に依存することを禁じている。
+Choudhury ほか (2021) は依存を許すが、隣の変数の型を枝ごとに絞るには項を変える必要がある。
+予想の前半 (足場の単純型ではどの型も付かない) は、足場の言語に固有の文で、同じ形の定理は見つからない。
+Brady (2021) は、逆に、和の型でも書けると述べている。
+いちばん近そうで読めていないのは、RefinedC のタグつき共用体の型付け (コードが許可されていないホストにある) と、Deputy (Condit ほか 2007) と、Krishnaswami ほか (2015) である。
+....
+
+==== まとめ
+
+....
+判定は「部分的に重なる」。
+同じ主張の定理は、読んだ範囲では見つからなかった。
+
+いちばん近いのは二つある。
+- 型付けの規則として近いのは、Thiemann & Vasconcelos (2019、arXiv:1911.00705) である。
+タグと、タグで型が決まる値の Σ 型を分解し、分岐の枝ごとに等式を文脈に入れて、隣の線形な変数の型を絞る (図 7 の Lab-E と Sigma-G)。
+項は変えない。
+ただし、型が線形な値に依存することを禁じていて、ヒープも free もない。
+この論文は、リポジトリの文献一覧にない。
+- 枠組みとして近いのは、RefinedC (Sammler ほか 2021) である。
+型は分離論理の述語で、純粋な値で絞り、読み替えの規則は分離論理の式を前提に取る。
+optional は命題で型が決まる型で、実行時の NULL との比較で場合を分ける。
+ただし、言語は C で、タグつき共用体の型付けは本文にも付録にもなく、読めていない。
+
+ほかに読んだもの。
+- Idris 2 (Brady 2021) の 4.3 節の Res は、同じ形の例である。
+第一成分は制限なしで、著者は和の型でも書けると述べている。
+- Xi & Zhu (2018) の 4.1 節は、タグとガードつき view で和を作る。
+所有も解放もしない例である。
+- GraD (Choudhury ほか 2021) と TLL (Fu & Xi 2023) は、型が線形な値に依存することを許す。
+GraD では、隣の変数の型を枝ごとに絞るには項を変える必要がある。
+TLL は、計算に関わる依存する対の規則を論文に載せていない。
+
+予想の前半 (足場の単純型ではどの型も付かない) は、足場の言語に固有の文で、同じ形の定理は見つからなかった。
+
+読めなかった文献のうち、判定を変えうるのは三つである: RefinedC のタグつき共用体のコード、Deputy (Condit ほか 2007)、Krishnaswami ほか (2015)。
+どれも許可されたホストにない。
+確かめたいことは、はい・いいえの形で一覧に書いた。
+
+断っておくこと。
+- 発表先のうち、Thiemann & Vasconcelos の POPL 2020 と、GraD の POPL 2021 は、記憶による。
+- DTAL、Alias Types、Mezzo の中身と、RefinedC にタグつき共用体の注釈があることは、記憶だけによる。
+- Vault、Deputy、Krishnaswami ほかについて書いたことは、検索の結果の要約による。
+- Flux、ConSORT、RefinedRust、Fujiwara ほか (2026) は、一部の節か、語の当たった行だけを読んだ。
+- 取ってきたファイルに、指示のような文は見当たらなかった。
+
+主セッションが覚えておくとよいこと (どれも今回の作業で分かった)。
+- plv.mpi-sws.org/refinedc/appendix.pdf は取れるが、union についての記述はない。
+RefinedC のコードは gitlab.mpi-sws.org にあり、許可されたホストではない。
+- 新しく取ったファイルは、<一時の場所>/papers/ の下の lit3-ldst、lit3-grad、lit3-refinedc-app、lit3-ortpa、lit3-ats-prelude、lit3-arxiv-2604-21467 にある。
+....
+
+==== いちばん近い文献
+
+.3-1
+....
+文献:
+  Thiemann, Vasconcelos. Label-Dependent Session Types. arXiv:1911.00705v2, 2019 (POPL 2020 掲載というのは記憶による)
+場所:
+  2.3 節 (データ型 Node を、ラベルに依存する Σ 型 Σ(tag : {Empty, Node}) case tag of {Empty : Unit, Node : Int} で表す例と Listing 8)、図 5 (Sigma-F、Lab-E')、図 6 (Conv-Subst、Conv-Beta)、図 7 (Lab-E、Sigma-E、Sigma-G) と、その説明文
+引用:
+  Rule Lab-E is the expression-level counterpart of the same-named rule at the typing level (Figure 5). It characterizes a dependent case elimination on a label type. In each branch it pushes an equation, V =ℓ, on the typing environment, which can be exploited in the type derivation for the branch. / Manipulation of Σ-types is similarly restricted to dependency on unrestricted values. / If the first component V is linear, then x can be used in N , but it cannot influence its type due to the well-formedness assumption of the Σ type.
+関係:
+  似ているが別の設定。
+  予想の後半 (依存する型付けで型が付く) と、型付けの考え方が同じである: タグと、タグで型が決まる線形な値の対を分解し、タグで分岐すると、枝ごとに等式が文脈に入り、隣の線形な変数の型が枝ごとに決まる。
+  項は変えない (分岐に動機の型を書かない)。
+  違いは四つある。
+  (1) 言語は線形な関数型のセッション計算で、ヒープの領域、alloc、free、GC のない機械がない。
+  (2) 型は構文で、型の変換 (Conv-Subst、Conv-Beta) で絞る。
+  分離論理の述語としての型ではない。
+  (3) 型は線形な値に依存できない、と明記している。
+  予想の添字は、所有する領域 own (u64 + u64) の中身である。
+  (4) 単純型の系で型が付かない、という主張はない。
+  借用も強い更新もない。
+読んだ範囲:
+  本文 (1 節の一部、2.3 節、4 節の図 5 から図 7 と説明文)。
+  6 節から 8 節の定理は、題だけを見た
+手元の写し:
+  <一時の場所>/papers/lit3-ldst/paper.txt
+....
+
+.3-2
+....
+文献:
+  Brady. Idris 2: Quantitative Type Theory in Practice. arXiv:2104.00480, 2021
+場所:
+  4.3 節 (Example: An ATM State Machine)、Listing 2 (checkPIN の型)、Res の定義、Listing 3 (ok # m <- checkPIN m 1234 のあと case ok of で分岐し、枝ごとに違う状態の m を使う)
+引用:
+  Res is a dependent pair type, where the first item is unrestricted, and the second item is linear with a type computed from the value of the first element. / We could also use a sum type, such as Either, for the result of the PIN check
+関係:
+  似ているが別の設定。
+  形は同じである: タグと、タグで型が決まる線形な資源の依存する対を分解し、タグで分岐して、枝ごとに資源を別の型で使い切る。
+  違いは、(1) QTT の上の実用の言語で、第一成分は制限なし (所有する領域ではない)、(2) 資源は抽象的な ATM で、ヒープ、free、機械の意味論がない、(3) 定理はなく、例である、(4) 著者は、和の型 (Either) でも書けると述べている。
+  予想の前半は、タグが別の領域にあるので足場の和では書けない、という主張で、ここが逆である。
+読んだ範囲:
+  本文 (1 節の一部、4.3 節)
+手元の写し:
+  <一時の場所>/papers/idris2/paper.txt
+....
+
+.3-3
+....
+文献:
+  Sammler, Lepigre, Krebbers, Memarian, Dreyer, Garg. RefinedC: Automating the Foundational Verification of C Code with Refined Ownership Types. PLDI 2021
+場所:
+  1 節 (Key idea の段落)、図 1 (mem_t: len の欄の値が buffer の欄の型を決める)、4 節の前の型の説明と図 4 (φ @ optional(τ1, τ2) は if φ then τ1 else τ2)、6 節と図 6 (O-optional-eq、S-null、S-own)、図 7 の表の Linear probing hashmap の行 ("unions, arrays, alloc")
+引用:
+  The type 𝜙 @ optional(𝜏1, 𝜏2 ) is a type-level case distinction on the validity of 𝜙. / Semantically, in our Iris model of RefinedC types, this type corresponds to a disjunction (untagged union) between the cases where b is true or false
+関係:
+  似ているが別の設定。
+  枠組みは、読んだ中でいちばん近い: 型は Iris の分離論理の述語で、数学の値 (純粋な値) で絞る。
+  構造体の欄どうしが同じ純粋な値を共有する。
+  型の読み替えの規則は、分離論理の式を前提に取る。
+  &own を通した強い更新がある。
+  optional は、証明の層の命題で型が決まる型で、規則 O-optional-eq は、実行時の NULL との比較で場合を分け、片方の枝にだけ所有を渡す。
+  違いは、(1) 言語が C (Caesium) である、(2) 例の「タグ」はポインタが NULL かどうかで、別の所有する領域に入った和の値ではない、(3) タグつき共用体は評価の表に union とあるだけで、型付けは本文にも付録にも書かれていない (読めていない)、(4) 単純型では型が付かない、という定理はない。
+読んだ範囲:
+  本文 (1 節、2.1 節の一部、型の説明と図 4、6 節の optional の規則、図 7 の表の一行)。
+  付録は、union と tagged の語を探しただけで、当たらなかった
+手元の写し:
+  <一時の場所>/papers/refinedc/plain.txt (付録は <一時の場所>/papers/lit3-refinedc-app/appendix.txt)
+....
+
+.3-4
+....
+文献:
+  Xi, Zhu. To Memory Safety through Proofs. arXiv:1810.12190, 2018
+場所:
+  4.1 節 (Implementing Product and Sum)、図 13 (typedef sum と inl、inr)。
+  3 節の free の型 (free : ∀τ.∀ι.ι ≥ 0 ⊃ (arrayView(τ, ι, λ) ∧ (ptr(λ) ∗ int(ι)) ⇒ 1))
+引用:
+  Essentially, a value of type T1 + T2 is represented as a tag (which is an integer of value 0 or 1) followed by a value of type T1 or T2 determined by the value of the tag.
+関係:
+  似ているが別の設定。
+  メモリに置いたタグの値で、隣の値の型が決まることを、タグの整数の静的な添字 ι と、ガードつきの view (ι = 0 ⊃ T1@λ+1、ι = 1 ⊃ T2@λ+1) の存在型で表す。
+  「和を使わずに、タグに依存する型で和を作る」という向きで、予想の MaybeBoxed と同じ形である。
+  違いは、(1) この例の view は persistent (箱つき) で、所有も解放もしない、(2) 図 13 にあるのは注入 inl、inr だけで、タグで分岐して片方だけ解放する項はない、(3) 依存は単一値の型 int(ι) の静的な添字を通す。
+  所有する領域の中身の純粋な値への依存ではない、(4) 項が証明の項 (prval) を持つ、(5) 健全性は routine と書くだけで、この例についての定理はない。
+読んだ範囲:
+  本文 (3 節の一部、4 節、4.1 節、図 13)
+手元の写し:
+  <一時の場所>/papers/ats/paper.txt
+....
+
+.3-5
+....
+文献:
+  ATS-Postiats の prelude (githwxi/ATS-Postiats の master ブランチの prelude/basics_dyn.sats と prelude/basics_sta.sats。
+  2026-12-24 に取得)。
+  論文ではなく、実装のコード
+場所:
+  basics_sta.sats の opt の宣言 (absvt@ype opt_vt0ype_bool_vt0ype (a:vt@ype+, opt:bool) = a)。
+  basics_dyn.sats の opt_some、opt_unsome、opt_none、opt_unnone、dataview option_v、datavtype option_vt
+引用:
+  praxi opt_unsome{a:vt0p} (x: !opt(INV(a), true) >> a):<prf> void
+関係:
+  似ているが別の設定。
+  静的な真偽値の添字で中身の型が決まる型 opt(a, b) と、場所の型をその場で読み替える証明だけの公理 (!T >> T') である。
+  予想の設定の「同じ機械の値が別の型の値も表す」という読み替えと、場所の型を変える強い更新に、形が近い。
+  ただし、ライブラリの宣言 (公理) で、定理でも論文でもない。
+  添字は静的で、実行時の値とは単一値の型でつなぐ。
+読んだ範囲:
+  実装のコードの、宣言の行だけ
+手元の写し:
+  <一時の場所>/papers/lit3-ats-prelude/basics_dyn.sats
+....
+
+.3-6
+....
+文献:
+  Choudhury, Eades, Eisenberg, Weirich. A Graded Dependent Type System with a Usage-Aware Semantics (extended version). arXiv:2011.04070v2, 2021 (POPL 2021 掲載というのは記憶による)
+場所:
+  1 節の貢献の一覧、7 節の冒頭と図 3 (T-Sigma、T-SigmaElim、T-SumElim)。
+  8 節の Theorem 8.9 (Soundness) は題だけ
+引用:
+  Types are irrelevant to computation, so our system ignores these usages.
+関係:
+  より一般な理論だが、別の設定。
+  Σx:q A.B は、第一成分が線形 (q = 1) でも、B が x に依存してよい (型の中での使用は数えない)。
+  「所有する値に依存する対」を型理論として許す点は、予想の型 Σ (t : own (u64 + u64)). MaybeBoxed t に当たる。
+  違いは、(1) 和の除去 T-SumElim は、二つの枝を同じ文脈で検査し、動機の型 B は分岐する値にだけ依存する。
+  隣の変数の型を枝ごとに絞るには、項を書き換えて隣の変数を関数の引数にする必要がある。
+  予想は項を変えない、(2) ヒープの意味論は、変数の使用の回数を数えるもので、alloc と free を持つ所有の機械ではない、(3) タグで解放を分ける例は、読んだ範囲にない。
+読んだ範囲:
+  本文 (1 節の一部、7 節の冒頭と図 3、9.2 節の一部)
+手元の写し:
+  <一時の場所>/papers/lit3-grad/paper.txt
+....
+
+.3-7
+....
+文献:
+  Fu, Xi. A Two-Level Linear Dependent Type Theory. arXiv:2309.08673v2, 2023
+場所:
+  要旨、8 節の終わり (Theorem 13 から 15 のあとの段落)、9.2 節 (Subset Pairs と、計算に関わる依存する対への言及)、10.1 節 (llist と lappend)
+引用:
+  TLL types are allowed to depend on linearly typed programs in a computationally irrelevant manner. / Standard dependent pairs where both components are computationally relevant can be defined in a straightforward manner. The typing rules and semantics for relevant pairs are fully formalized in our Coq development, but for the sake of saving space we do not present them here. / In practice, if the designated starting main expression is required to be of a non-linear type, all allocated heap memory will be safely freed by the time that the program terminates.
+関係:
+  似ているが別の設定 (理論としては、より一般とみられる)。
+  線形な依存型理論で、型が線形なプログラムに依存してよく、GC のないヒープの意味論で、線形なデータは match で分解したときに解放される。
+  タグに依存する線形な対は書けるとみられるが、計算に関わる依存する対の規則は論文に載っていない (Coq にあると書くだけ)。
+  読んだ節に、タグで解放を分ける例も、単純型で型が付かないという主張もない。
+  違いは、借用と手続きがないこと、解放が free の項ではなく match に付くこと、型が構文で、消去で実行時から消すことである。
+読んだ範囲:
+  本文 (要旨、8 節の終わり、9.2 節、10.1 節)
+手元の写し:
+  <一時の場所>/papers/tll/paper.txt
+....
+
+.3-8
+....
+文献:
+  Gäher, Sammler, Jung, Krebbers, Dreyer. RefinedRust: A Type System for High-Assurance Verification of Rust Programs. PLDI 2024
+場所:
+  3.1 節と図 4 (Vec の表現不変条件: rr::exists で置く証明の層の変数 c、b、els と、型 maybe_init T)
+引用:
+  The array has length c and stores values of RefinedRust type maybe_init T, expressing that elements may be potentially uninitialized. Specifically, the mathematical value els of the array is a list of option values.
+関係:
+  似ているが別の設定。
+  枠組みは RefinedC と同じ系統で、型は Iris の述語、絞り込みは数学の値、不変条件に証明の層だけの変数を置ける。
+  maybe_init T は、option の値で「初期化済みの T」か「未初期化」かが決まり、不変条件がそれを実行時の len の欄と結ぶ。
+  隣の値の型が実行時の値で決まる例である。
+  ただし、タグと値の対を消費して、タグで解放を分ける項の例ではない。
+  Rust の enum は言語の和なので、依存は要らない。
+読んだ範囲:
+  本文 (1 節の一部、3.1 節)。
+  ほかは語の当たった行だけ
+手元の写し:
+  <一時の場所>/papers/refinedrust/paper.txt
+....
+
+.3-9
+....
+文献:
+  Lehmann, Geller, Vazou, Jhala. Flux: Liquid Types for Rust. PLDI 2023. arXiv:2207.04034
+場所:
+  2 節の「A Refined Linked List」の段落と図 5 (enum に refined_by と variant の注釈を付ける)。
+  2.2 節 (&strg)
+引用:
+  Each variant is annotated with the attribute #[flux::variant(...)] to specify a refined signature for the constructor.
+関係:
+  関係が薄い。
+  添字で構成子が決まる enum を扱うが、タグと中身は Rust の一つの和の中にあり、タグによる解放 (drop) は Rust の型だけで型が付く。
+  タグが別の所有する領域にある、という予想の状況ではない。
+読んだ範囲:
+  本文 (2 節の一部)。
+  ほかは語の当たった行だけ
+手元の写し:
+  <一時の場所>/papers/flux/paper.txt
+....
+
+.3-10
+....
+文献:
+  Toman, Siqi, Suenaga, Igarashi, Kobayashi. ConSORT: Context- and Flow-Sensitive Ownership Refinement Types for Imperative Programs. arXiv:2002.07770, 2020
+場所:
+  再帰型と null を述べる段落 (paper.txt の 1019 行目あたり。
+  節の番号は確かめていない)
+引用:
+  As in Java or C++, our language does not support sum types, and any instantiation of a recursive type must use a null pointer.
+関係:
+  関係が薄い。
+  和の型がなく、タグによる解放を扱わない。
+読んだ範囲:
+  語の当たった行と、その前後の段落だけ
+手元の写し:
+  <一時の場所>/papers/consort/paper.txt
+....
+
+.3-11
+....
+文献:
+  Fujiwara, Matsushita, Suenaga, Igarashi. Ownership Refinement Types for Pointer Arithmetic and Nested Arrays. ECOOP 2026 (LIPIcs.ECOOP.2026.6)
+場所:
+  要旨
+引用:
+  Their idea was to extend fractional ownership so that it can depend on an array index.
+関係:
+  関係が薄い。
+  所有の量が配列の添字に依存する。
+  タグで型が決まる値も、和も、タグによる解放も、語の当たった行にはない。
+読んだ範囲:
+  要旨と、語の当たった行だけ
+手元の写し:
+  <一時の場所>/papers/lit3-ortpa/paper.txt
+....
+
+==== 読めなかった文献
+
+.3-u1
+....
+文献:
+  RefinedC の実装のコード (タグつき共用体の型と、ハッシュ表の例)
+置いてある所:
+  https://gitlab.mpi-sws.org/iris/refinedc
+読めなかった理由:
+  gitlab.mpi-sws.org にあり、許可されたホストではない。
+  論文の本文は図 7 の表に "unions" と書くだけで、付録 (plv.mpi-sws.org/refinedc/appendix.pdf) にも union の語がない。
+  RefinedC に tagged union 用の注釈がある、というのは記憶だけによる
+確かめたいこと:
+  RefinedC のタグつき共用体の型は、タグの欄の純粋な値で中身の型が決まる型で、タグで分岐する規則が、枝ごとに違う型の中身の所有を渡すか。
+....
+
+.3-u2
+....
+文献:
+  Condit, Harren, Anderson, Gay, Necula. Dependent Types for Low-Level Programming. ESOP 2007 (Deputy)
+置いてある所:
+  https://people.eecs.berkeley.edu/~necula/Papers/deputy-esop07.pdf
+読めなかった理由:
+  許可されたホストにない。
+  検索の結果の要約だけを見た (C に依存型を足し、境界つきポインタとタグつき共用体を書ける、とある)。
+  リポジトリの文献一覧でも、要旨だけ、となっている
+確かめたいこと:
+  タグの欄で有効な欄が決まる共用体の型付け規則に、所有権か解放 (free) が入っているか。
+....
+
+.3-u3
+....
+文献:
+  Krishnaswami, Pradic, Benton. Integrating Linear and Dependent Types. POPL 2015
+置いてある所:
+  https://www.cl.cam.ac.uk/~nk480/dlnl-paper.pdf
+読めなかった理由:
+  許可されたホストにない。
+  検索の結果の要約だけを見た (線形な型が直観主義の項に依存でき、線形な依存する対を持つ、とある)
+確かめたいこと:
+  線形な第二成分の型が第一成分 (タグ) で決まる対を分解し、タグで分岐して、片方の枝でだけヒープの領域を解放する例か規則があるか。
+....
+
+.3-u4
+....
+文献:
+  DeLine, Fähndrich. Enforcing High-Level Protocols in Low-Level Software. PLDI 2001 (Vault)
+置いてある所:
+  https://www.microsoft.com/en-us/research/?p=150228
+読めなかった理由:
+  許可されたホストにない。
+  検索の結果の要約だけを見た (構成子が鍵を持つ variant があり、パターン照合で鍵についての静的な知識を取り戻す、とある)
+確かめたいこと:
+  構成子が鍵を持つ variant を switch で分解すると、枝ごとに持っている資源が変わり、片方の枝でだけ解放する、という例が、依存型なしで型付けされているか。
+....
+
+.3-u5
+....
+文献:
+  Ahmed, Fluet, Morrisett. L³: A Linear Language with Locations. TLCA 2005 / Fundamenta Informaticae 2007
+置いてある所:
+  https://www.cs.cornell.edu/people/fluet/research/lin-loc/TLCA05/tlca05.pdf
+読めなかった理由:
+  許可されたホストにない。
+  リポジトリの文献一覧でも、要約だけ、となっている
+確かめたいこと:
+  ある場所の中身の型が、別の場所に入っているタグの値で決まる、という型を扱うか。
+....
+
+.3-u6
+....
+文献:
+  Grossman. Existential Types for Imperative Languages. ESOP 2002。
+  Cyclone のタグつき共用体の説明 (オンラインの手引き)
+置いてある所:
+  https://www.cs.cornell.edu/projects/cyclone/online-manual/main-screen004.html
+読めなかった理由:
+  許可されたホストにない。
+  リポジトリの文献一覧でも、要旨だけ、となっている
+確かめたいこと:
+  存在型のパッケージか @tagged union を開け、実行時のタグで分岐して、片方の枝でだけ中の一意ポインタを解放する例に、型が付くか。
+....
+
+.3-u7
+....
+文献:
+  Xi, Harper. A Dependently Typed Assembly Language. ICFP 2001
+置いてある所: (なし)
+読めなかった理由:
+  許可されたホストにない。
+  中身は記憶だけによる (整数の添字で型を選ぶ型構成子 choose で和を表す、と覚えているが、確かめていない)
+確かめたいこと:
+  整数の添字で型を選ぶ型構成子で和を表し、タグの検査で枝ごとに型を絞る規則があるか。
+....
+
+.3-u8
+....
+文献:
+  Walker, Morrisett. Alias Types for Recursive Data Structures. TIC 2000
+置いてある所: (なし)
+読めなかった理由:
+  許可されたホストにない。
+  中身は記憶だけによる
+確かめたいこと:
+  タグの検査で union の場合を絞ったあと、場合によって別の場所を解放するプログラムに、依存型なしで型が付くか。
+....
+
+.3-u9
+....
+文献:
+  Fu & Xi (2023) の Coq の開発 (計算に関わる依存する対の規則)
+置いてある所: (なし)
+読めなかった理由:
+  時間が足りず、探していない。
+  論文は、規則を載せずに Coq にあると書く
+確かめたいこと:
+  計算に関わる依存する対で、第二成分の型が、線形な第一成分に依存できるか。
+....
+
+.3-u10
+....
+文献:
+  Fromherz ほか. Steel: Proof-Oriented Programming in a Dependently Typed Concurrent Separation Logic. ICFP 2021
+置いてある所:
+  https://project-everest.github.io/assets/steel.pdf
+読めなかった理由:
+  許可されたホストにない (arXiv の版は、検索で見つからなかった)
+確かめたいこと:
+  値で分岐する分離論理の述語 (if b then pts_to r v else emp の形) を仕様に持ち、条件つきで free する例があるか。
+....
+
+.3-u11
+....
+文献:
+  Pottier, Protzenko. Programming with Permissions in Mezzo. ICFP 2013
+置いてある所: (なし)
+読めなかった理由:
+  許可されたホストで見つけていない。
+  中身は記憶だけによる (構成子が許可を持つデータ型がある、と覚えている)
+確かめたいこと:
+  構成子が許可を持つデータ型で、タグの分岐によって別の変数の許可 (型) が決まる例があるか。
+....
+
+==== 探し方
+
+....
+- リポジトリの docs/references.md の全体と、docs/questions.md の問い 3 を読んだ。
+SankhataTheory/Dependent.agda の freeTagged と MaybeBoxed の定義の行だけを grep で見た (Agda は動かしていない。
+docs/issues/ は読んでいない)
+- 手元の 8 本 (flux、tll、consort、ats、idris2、refinedc、refinedrust、aberle) を、tagged union、union、variant、option_v、opt、Res、free、dealloc、enum、sum type、tag、Σ、dependent pair、optional、maybe_init の語で grep し、当たった節を読んだ。
+aberle は語を探しただけで、近い例は当たらなかった
+- WebSearch: dependent type "tagged union" owned pointer free depends on run-time tag linear dependent pair separation logic type system untypable simply typed
+- WebSearch: Deputy "Dependent Types for Low-Level Programming" tagged union WHEN tag field dependent union type
+- WebSearch: Vault "Enforcing High-Level Protocols in Low-Level Software" variant keys ... keyed variants
+- WebSearch: arxiv linear dependent types ownership "dependent pair" tag "free" heap cell type depends on linear value "strong update" refinement ownership types 2024 2025
+- WebSearch: RefinedC "tagged union" rc::tagged_union tunion_info example hashmap item Empty Entry Tombstone (RefinedC についての結果は出なかった)
+- WebSearch: Steel "Proof-Oriented Programming in a Dependently Typed Concurrent Separation Logic" arxiv OR "PulseCore" ... conditional ownership free (許可されたホストの版は出なかった)
+- plv.mpi-sws.org/refinedc/ から付録 appendix.pdf を取り、union と tagged の語を探した (当たらなかった)
+- 検索で出た drops.dagstuhl.de の ECOOP 2026 の論文 (Fujiwara ほか) を取り、要旨と語の当たった行を読んだ
+- 検索で出た arXiv:2604.21467 (Spiwack ほか、Linear Constraints) の要旨だけを読んだ。
+線形な制約を暗黙の線形な引数として扱う論文で、タグに依存する型の例は要旨にない
+- 記憶から候補に挙げ、arXiv で本文を取って読んだ: arXiv:1911.00705 (Label-Dependent Session Types)、arXiv:2011.04070 (GraD)
+- raw.githubusercontent.com から ATS-Postiats の prelude の二つのファイルを取り、opt と option_v の宣言を読んだ
+- 記憶から候補に挙げたが、許可されたホストになく読めなかった: Deputy、Vault、L³、Cyclone、DTAL、Alias Types、Krishnaswami ほか (2015)、Mezzo、Steel
+....
+
+=== 文献役 4 番: 添字を書き換える規則 (`RewriteIndex`)
+
+==== 重なりの判定
+
+....
+部分的に重なる。
+同じ主張の定理や規則は、読んだ範囲では見つからない。
+つまり、「借りた場所にある依存する対の第一成分を手続きで書き換え、触っていない第二成分を、同じ機械の値についての分離論理の含意で新しいファイバーの値に読み替え、対の型ごと Σ A B から Σ A₁ B₁ に替える」という一本の規則を述べた文献は、なかった。
+重なるのは、材料と、材料の組み合わせ方である。
+(1) 例として、RefinedC の Figure 1 が、長さの欄を書き換えて、同じ添字に依存する隣の欄ごと構造体の添字を替える。
+包摂は分離論理の含意で、注釈は実行に現れない。
+ただし、構造体をほどく、欄を書く (穴のある型)、包摂で畳み直す、という別々の段で行う。
+(2) 依存のない場合の規則として、RefinedRust の穴のある場所の型 ρ[·] と、RefinedC の ⊢place と T-assign、RustBelt の Twrite-own がある。
+(3) 返したときの型を署名に書く方法として、Flux の &strg と ensures、関数の型の出力の場所の文脈がある。
+(4) タグで隣の型が決まる表現と、実行時に消える読み替えとして、ATS の view がある。
+(5) ほどく、強い更新、部分型で畳む、の三段として、Alias Refinement Types の T-unfold、T-wr、T-fold がある。
+どれも、依存する対という型、借りた場所の上の手続き、型の族そのものの取り替え (B から B₁) の三つを、一つの規則にまとめてはいない。
+なお、これは文献ではなく文献役の見立てだが、型が分離論理の述語なら、この規則の中身は、第二成分をフレームに置くことと、帰結の規則で読み替えることの組み合わせに見える。
+RefinedC や RefinedRust の流儀では、定理というより型付けの補題の一つとして扱われる種類の文である。
+新しさを言うなら、規則そのものより、依存する対と借用の手続きにこの形で当てたことと、逆向き (読み替えの含意が必要でもあること) の側にあると思う。
+この見立ては、検証していない。
+....
+
+==== まとめ
+
+....
+判定は「部分的に重なる」である。
+予想 4 番と同じ主張の規則や定理は、読んだ範囲では見つからなかった。
+材料と、その組み合わせ方は、既にある。
+
+いちばん近いのは RefinedC (Sammler ほか 2021) である。
+Figure 1 の alloc は、長さの欄 len を書き換え、同じ添字 a に依存する隣の欄 buffer ごと、構造体の添字を a − n に替える。
+型は Iris の述語、包摂は分離論理の含意 (A1 <: A2 {G} は A1 −∗ (A2 ∗ G))、注釈は実行に現れない。
+ただし、依存する対という型はなく、一本の規則でもない。
+構造体をほどく、欄を「穴のある型」で書く (T-assign)、包摂で畳み直す、の三段に分かれる。
+しかも Figure 1 の隣の欄は、読み替えではなく、ポインタの足し算で所有を分けて型が変わる。
+
+次に近いのは四つである。
+- RefinedRust (Gäher ほか 2024): 型が「数学的な値の型と所有の述語の組」で、欄へ進む規則が穴のある場所の型 ρ[·] を返す。
+依存のない場合の onFst に当たる。
+欄どうしの関係は不変条件で外から足す。
+可変参照の先では強い更新を許さない。
+- Flux (Lehmann ほか 2023): &strg と ensures で、返したときの型を署名に書く。
+形式化した体系は int、bool、組み込みの Vec だけで、隣の値の型が添字に依存する場合の規則はない。
+- ATS (Xi & Zhu 2018): 型を変える書き込み setPtr と、タグで隣の番地の型が決まる和の表現と、実行時に消える view の読み替えがある。
+タグを書き換えて隣を読み替える規則はない。
+- Alias Refinement Types (Bakst & Jhala 2015): ほどく、強い更新、部分型で畳む、の三段。
+部分型は SMT の含意で、基本の型は変わらない。
+
+設定の違いをまとめると、読んだどの文献も、次の三つを一つの規則にしていない。
+第二成分の型が第一成分の純粋な値で決まる依存する対、借りた場所の上の手続き (貸す前と返したあとで場所の型が違ってよい)、型の族そのものの取り替え (B から B₁。
+例えば u64 を入れた領域から u64 へ)。
+
+文献ではなく文献役の見立てを一つ書く。
+型が分離論理の述語なら、この規則の中身は、第二成分をフレームに置くことと、帰結の規則の組み合わせに見える。
+RefinedC の流儀では、型付けの補題の一つとして扱われる種類の文である。
+検証はしていない。
+
+読めなかった中で、いちばん確かめたいのは Deputy (Condit ほか 2007) である。
+検索の要約は、Hoare の代入の公理にならった書き換えの規則が主な貢献だと言う。
+依存している欄への代入で「隣の値が新しい型を持つこと」を要求するなら、予想の前提と同じ形が先にあることになる (ただし、実行時の検査を足す体系だと記憶している。
+記憶だけである)。
+次は、RefinedC と RefinedRust の Coq の補題、Low-Level Liquid Types、alias types である。
+
+主セッションへの覚え書き (どれも今回の作業で分かったこと)。
+- RustBelt (Jung ほか 2018a) の本文は、plv.mpi-sws.org/rustbelt/popl18/paper.pdf から取れた。
+docs/references.md は未読としている。
+写しは <一時の場所>/papers/lit4-rustbelt/paper.txt にある。
+今回読んだのは、書き込みの規則の所だけである。
+- RefinedC の補遺 (plv.mpi-sws.org/refinedc/appendix.pdf) には、判断の表と、文と式の規則だけがあり、構造体の規則はない。
+- DJS の arXiv の第 3 版は付録だけで、本文は第 2 版にある。
+- リポジトリには何も書いていない。
+docs/issues/ の下は読んでいない。
+Agda は動かしていない。
+取ったファイルは、<一時の場所>/papers/ の下の、lit4- で始まるディレクトリにある。
+....
+
+==== いちばん近い文献
+
+.4-1
+....
+文献:
+  Sammler, Lepigre, Krebbers, Memarian, Dreyer, Garg (2021). RefinedC: Automating the Foundational Verification of C Code with Refined Ownership Types. PLDI 2021. 補遺は plv.mpi-sws.org/refinedc/appendix.pdf
+場所:
+  1 節の Figure 1 (struct mem_t と alloc)、2.1 節、5 節 (包摂の判断 A1 <: A2 {G})、Figure 5、6 節の規則 O-add-uninit、補遺 B の Table 1 (⊢place と ⊢write)、補遺 C.1 の規則 T-assign
+引用:
+  Taken as a whole, the refined mem_t encodes the invariant that the len field contains the length of the owned block pointed to by the buffer field. / The mem_t in the postcondition has an updated refinement since the amount of available memory decreases on a successful allocation. / the basic goal A1 <: A2 {G} is a RefinedC subsumption judgment; logically, it is equivalent to A1 −∗ (A2 ∗ G). / Note that RefinedC specifications are purely logical: they do not influence the program’s compilation or its runtime behavior. / (補遺 Table 1) accessing ℓ with type τ using evaluation context K resulting in ℓ2 with type τ2 and ℓ having type T with hole / writing v2 with type τ2 to ℓ1 with type τ1 resulting in ℓ1 having type τ3
+関係:
+  似ているが別の設定。
+  読んだ中では、いちばん近い。
+  Figure 1 の alloc は、長さの欄 len (型 a @ int<size_t>) を d->len -= sz で書き換え、隣の欄 buffer の型 &own<uninit<a>> が同じ a に依存していて、事後条件で構造体の添字が a − n に替わる。
+  型は Iris の述語で、包摂は分離論理の含意 A1 −∗ (A2 ∗ G) で、注釈は実行に現れない。
+  この三点は予想と同じ形である。
+  違いは五つある。
+  (1) 依存は、構造体の幽霊の引数 a と一点型を通していて、「第二成分の型が第一成分の純粋な値で決まる依存する対」という型はない。
+  (2) 予想のような一本の規則はない。
+  構造体を欄ごとの型にほどき、欄への書き込みを「穴のある型 T[·]」で型付けし (T-assign。
+  穴の外の欄の型は変わらない)、あとで構造体の型へ畳み直すときに欄ごとの包摂を別に解く。
+  (3) Figure 1 では、隣の欄は「触らずに読み替える」のではなく、d->buffer + d->len というポインタの足し算 (規則 O-add-uninit) で所有を分けて型が変わる。
+  (4) 言語は C (Caesium)、所有するポインタ &own への書き込みで、借りた場所の上の手続き (onFst など) ではない。
+  (5) 型の族そのものを替える場合 (B から B₁、A から A₁) を、依存する対について述べた規則は、読んだ範囲にない。
+  構造体の欄についての Coq の補題は、置いてあるサイトが許可の外で、読めていない。
+読んだ範囲:
+  本文の 1 節、2.1 節、4 節の型の表、5 節、6 節 (plain.txt)。
+  補遺の B 節と C 節 (A 節は冒頭だけ)。
+  Coq の開発は読めていない。
+手元の写し:
+  <一時の場所>/papers/refinedc/plain.txt と <一時の場所>/papers/lit4-refinedc-appendix/appendix.txt
+....
+
+.4-2
+....
+文献:
+  Gäher, Sammler, Jung, Krebbers, Dreyer (2024). RefinedRust: A Type System for High-Assurance Verification of Rust Programs. PLDI 2024.
+場所:
+  1 節 (Challenge #2)、3.1 節と 3.2 節 (Figure 4 の Vec の不変条件、yoinked)、5.1 節 (Figure 8)、5.2 節 (Figure 9 の場所の型)、5.3 節 (Figure 10、Figure 11 の chk-place-access と fill-pctx)、5.4 節
+引用:
+  Each value type has an associated “mathematical” type that gives the mathematical representation of its values / ρ[·] is a place type context that describes the type of l_o with a hole for the new type of l_i. / As a result, Rust’s mutable references do not allow strong updates, and the RefinedC strategy for precisely tracking the values stored in them no longer works. / This means that all RefinedRust types and typing judgments are defined as predicates in separation logic, and each typing rule is phrased as a separation logic lemma and proven sound against these predicates.
+関係:
+  似ているが別の設定。
+  型が「数学的な値の型と、分離論理の所有の述語の組」であること、場所に (型, 数学的な値) を割り当てること、構造体の欄へ進むときに「穴のある場所の型」ρ[·] を返して、あとで埋めること (fill-pctx) は、予想の onFst の規則の、依存のない場合に当たる。
+  違いは三つある。
+  (1) 構造体の数学的な値は欄ごとの値の並び (hlist) で、欄の型はほかの欄の値に依存しない。
+  欄どうしの関係 (Vec の len と buf など) は、不変条件つきの型 abstract で外から足し、開いて (yoinked) 書き換えたあと、不変条件を示し直して閉じる。
+  添字を書き換えて隣の欄を含意で読み替える、という一本の規則は、読んだ範囲にない。
+  (2) 強い更新は、所有する場所に限る。
+  可変参照の先では、型を元に戻す義務がある (yoinked(V; T) の V)。
+  予想は、借りた場所の型を変えたまま返す。
+  (3) 言語は Rust の MIR (Radium) で、ライフタイムの論理を使う。
+読んだ範囲:
+  本文の 1 節、3.1 節、3.2 節、5 節の全体 (5.1 から 5.4)。
+  2 節と 4 節は読んでいない。
+  補遺と Coq の開発は読めていない。
+手元の写し:
+  <一時の場所>/papers/refinedrust/paper.txt
+....
+
+.4-3
+....
+文献:
+  Lehmann, Geller, Vazou, Jhala (2023). Flux: Liquid Types for Rust. PLDI 2023. arXiv:2207.04034v2。
+  あわせて、Flux の手引きの原稿 (github.com/flux-rs/flux の book/src/tutorial/03-structs.md と 02-ownership.md。
+  main ブランチを 2026-12-24 に取得)
+場所:
+  2.2 節 (Strong updates)、Figure 2 の incr、Figure 3 の push、Figure 5 の append、3.1 節の関数の型、Figure 8 の規則 T-ass-strg、T-bstrg、T-deref-strg、T-call、Figure 9 の C-Sub と C-Frame、Figure 10 の Vec::push、定理 3.1
+引用:
+  Flux accommodates strong references by extending function signatures to specify the updated type of each strong reference after the function returns. / Crucially, updates through a mutable reference &mut T do not change the type T, or in other words, mutating through a mutable reference can only perform weak updates. / is the type of a function that takes a strong pointer to an int[a] and updates it to int[a + 1] (the type of incr in fig. 2). / (手引き) The field actually exists at run-time, but in contrast, the index is a _type-level property_ that only lives at compile-time.
+関係:
+  似ているが別の設定。
+  予想の手続きの型付け (貸したときの場所の型と、返したときの場所の型を書く) は、Flux の関数の型 ∀a. fn(Ti; τ) → τ/To の、入力と出力の場所の文脈と同じ形である。
+  違いは四つある。
+  (1) 形式化した体系 λLR の基本の型は int と bool と、組み込みの Vec だけで、対も構造体もない。
+  だから、書き換えた添字に隣の値の型が依存する場合の規則は、論文にない。
+  append の例 (Figure 5) は、リストの長さの添字を再帰で変えるが、タグや長さの欄を書き換えて隣を読み替える例ではない。
+  (2) 添字は型の層だけの値で、機械の値である第一成分そのものではない。
+  (3) 型の読み替えは、SMT で決める含意 (S-idx、C-Sub) で、同じ機械の値についての分離論理の含意ではない。
+  型の意味は与えず、健全性は Stacked Borrows を足した操作的意味論での進行と保存である。
+  (4) 基本の型 (int か、領域か) まで変わる読み替えは扱わない。
+  添字付きの構造体は実装にあるが (5.2 節の "refined struct mechanism")、その規則は論文にない。
+読んだ範囲:
+  本文の 2.2 節、2.3 節、3 節の全体 (3.1 から 3.4)。
+  5 節は語の当たった所だけ。
+  補遺 (Supplementary Material) は読めていない。
+  手引きは、02 と 03 の、語の当たった節だけ。
+手元の写し:
+  <一時の場所>/papers/flux/paper.txt と <一時の場所>/papers/lit4-flux-book/book_src_tutorial_03-structs.md
+....
+
+.4-4
+....
+文献:
+  Xi, Zhu (2018). To Memory Safety through Proofs. arXiv:1810.12190.
+場所:
+  1 節 (getPtr と setPtr の型、証明の消去)、3 節の定数の型 (setPtr : top@λ ...)、4.1 節と Figure 13 (積と和の実装)
+引用:
+  setPtr : ∀τ1.∀τ2.∀λ.(τ1@λ) ∧ (ptr(λ) ∗ τ2) → (τ2@λ) ∧ 1 / Essentially, a value of type T1 + T2 is represented as a tag (which is an integer of value 0 or 1) followed by a value of type T1 or T2 determined by the value of the tag. / It will soon become clear that proofs of views cannot affect the dynamics of programs and thus are all erased before program execution.
+関係:
+  似ているが別の設定。
+  三つの材料がそろっている。
+  書き込みで番地の中身の型を変える setPtr (強い更新)、タグの値 ι で隣の番地の型が決まる表現 (int(ι)@λ と、ι = 0 ⊃ T1@λ+1、ι = 1 ⊃ T2@λ+1。
+  予想の例 MaybeBoxed と同じ形の依存)、実行時に消える証明の層での view の読み替え (view change) である。
+  ただし、タグを書き換えて隣の view を新しいタグの下の view に読み替える規則も例も、読んだ範囲にない。
+  4.1 節の和は、複製できる (箱に入れた) view で作るので、タグは書き換えない。
+  読み替えは、利用者が証明の関数として一つずつ書く。
+  借りた場所の上の手続きという構文も、純粋な値を記録する型付けもない。
+読んだ範囲:
+  本文の 1 節の一部、3 節の定数の型の所、4 節の全体、6 節。
+  2 節と 3 節の規則の大部分は読んでいない。
+手元の写し:
+  <一時の場所>/papers/ats/paper.txt
+....
+
+.4-5
+....
+文献:
+  Bakst, Jhala (2015). Predicate Abstraction for Linked Data Structures (Alias Refinement Types). arXiv:1505.02298v2。
+  VMCAI 2016 (発表先は、本文では確かめていない)。
+場所:
+  2 節 (Figure 2 の absR、Figure 3 の absL、unfold と fold)、3.1 節、Figure 6 (型の構文)、Figure 8 の規則 T-wr、T-unfold、T-fold
+引用:
+  So, after unfolding, the structure at &x can be strongly updated as in absR. / when a record field is mutated, a new type binding is created in the heap, and each unmutated field is linked to the old record using Field. / after generating a heap subtyping constraint which forces the “head” structure to be a subtype of the folded list’s “head” structure.
+関係:
+  似ているが別の設定。
+  「ほどく、一つの欄を強い更新で書き換える、部分型を検査して畳み直す」という三段は、予想の規則を三つに分けた形である。
+  T-wr は、書き換えた欄の型だけを替え、ほかの欄を古い記録に結び付ける。
+  T-fold は、畳む先の型の定義との (ヒープの) 部分型を要求する。
+  違いは、部分型が、ヒープによらない値の写し (snapshot) の上の篩の含意を SMT で決めるもので、同じ機械の値についての分離論理の含意ではないこと、欄の基本の型は変わらないこと (int の欄が領域になることはない)、型の意味を与えないこと、借用がないこと、である。
+読んだ範囲:
+  本文の 1 節、2 節、3.1 節 (Figure 6 から Figure 8 と、その説明)。
+  それより後ろと付録は読んでいない。
+手元の写し:
+  <一時の場所>/papers/lit4-art/paper.txt
+....
+
+.4-6
+....
+文献:
+  Chugh, Herman, Jhala (2012). Dependent Types for JavaScript. arXiv:1112.4106v2 (OOPSLA 2012 の本文に当たる版)。
+場所:
+  2.2 節 (Strong Updates)、3 節の関数の型の説明、4.1 節 (Well-Formedness の Heap Types)
+引用:
+  Strong updates are realized by allowing heaps to change flow-sensitively / All heap binders may refer to each other. Thus, the values in a heap can be regarded as a dependent tuple.
+関係:
+  似ているが別の設定。
+  ヒープの型を、束縛どうしが参照し合う「依存する組」と見て、番地ごとに強い更新を許す。
+  関数の型は、入力のヒープの型と出力のヒープの型を書く。
+  予想の「場所の (型, 中身) を前と後で書く」と同じ向きである。
+  違いは、依存が値の名前 (束縛) を通すので、ある番地を書き換えても、ほかの番地の型は古い値の名前を指したままで、読み替えの前提が規則に現れないこと、型の意味がないこと、言語が JavaScript の核であること、である。
+読んだ範囲:
+  本文の 2.2 節の一部、3 節の一部、4.1 節の一部だけ。
+  型付け規則の全体は読んでいない。
+手元の写し:
+  <一時の場所>/papers/lit4-djs/paper-v2.txt
+....
+
+.4-7
+....
+文献:
+  Jung, Jourdan, Krebbers, Dreyer (2018). RustBelt: Securing the Foundations of the Rust Programming Language. POPL 2018. plv.mpi-sws.org/rustbelt/popl18/paper.pdf
+場所:
+  3 節の型の説明、規則 Twrite-own、Twrite-bor、S-new、S-sum-assgn、C-split-own (名前だけ確かめた)
+引用:
+  Owned pointers permit strong updates, which means their type τ can change when the memory gets (re-)initialized. / Γ | E; L ⊢ τ1 ⊸τ τ2 means that we can write a value of type τ to a pointer of type τ1 , changing the type of the pointer to τ2 . (⊸ の右肩の τ は、取り出した文字列では横に並んでいる)
+関係:
+  似ているが別の設定。
+  依存のない場合の先例である。
+  所有するポインタへの書き込みは、指す先の型を変えてよく (Twrite-own。
+  大きさが同じことだけを要求する)、可変参照への書き込みは型を変えない (Twrite-bor)。
+  型は Iris の述語である。
+  依存する対も、純粋な値の記録も、添字の書き換えに伴う隣の読み替えもない。
+  予想で B が添字によらない場合は、この規則と、積へのポインタを成分に分ける規則の組み合わせに当たる。
+読んだ範囲:
+  本文の 3 節の、型の説明と書き込みの規則の所だけ (語の当たった段落)。
+  それ以外は読んでいない。
+手元の写し:
+  <一時の場所>/papers/lit4-rustbelt/paper.txt
+....
+
+.4-8
+....
+文献:
+  Capriotti, Danielsson, Vezzosi (2021). Higher Lenses. LICS 2021 に付く Agda のコード (github.com/nad/dependent-lenses の src/Lens/Non-dependent/Higher.agda と src/Lens/Non-dependent.agda。
+  master ブランチを 2026-12-24 に取得)
+場所:
+  Higher.agda の「Some existence results」の節の no-first-projection-lens (問いの表が引く、論文の補題 50 に当たると見られる。
+  論文との対応は確かめていない)
+引用:
+  -- There is, in general, no lens for the first projection from a Σ-type. / no-first-projection-lens : ¬ Lens (∃ λ (b : Bool) → b ≡ true) Bool
+関係:
+  似ているが別の設定。
+  純粋な側の、否定の結果である。
+  型を変えないレンズでは、依存する対の第一成分だけを読み書きできない。
+  予想は、型を変えてよいことにし、第二成分を新しいファイバーへ移す含意を前提に足して、この障害を避ける形である。
+  型の変わるレンズに、ファイバーの間の運搬を前提として足した肯定の文は、読んだファイルの当たった所にはなかった (全文は読んでいない)。
+  機械も、分離論理も、借用もない。
+読んだ範囲:
+  Agda のコードの、名前の当たった定義と、その前後だけ。
+  論文の本文は読めていない (置いてあるサイトが許可の外)。
+手元の写し:
+  <一時の場所>/papers/lit4-dependent-lenses/Higher.agda
+....
+
+.4-9
+....
+文献:
+  Li, Foo, Ta, Chin (2026). Type Safety via Hoare Logic with Separation and Pure Types. arXiv:2607.25262v1.
+場所:
+  2.2 節 (separation type、update の仕様、定義 2.1)、2.4 節の終わり (長さの添字の付いた List と Ref)
+引用:
+  Full ownership is what makes a strong update sound: every alias of an owned location is a known must-alias, so all aliases observe the new type consistently.
+関係:
+  関係が薄い。
+  型付けを Hoare 論理の前提と結論として書き、所有する番地 x↦Ref(T) の型を update で変える (強い更新)。
+  場所の型を前と後で書く点は同じ向きである。
+  依存する対の成分の書き換えも、隣の値の読み替えも、読んだ範囲にない。
+読んだ範囲:
+  要旨、1 節の一部、2.2 節、2.4 節の一部だけ。
+  規則 (4 節) は読んでいない。
+手元の写し:
+  <一時の場所>/papers/lit4-hoare-pure-types/paper.txt
+....
+
+.4-10
+....
+文献:
+  Toman, Siqi, Suenaga, Igarashi, Kobayashi (2020). ConSORT: Context- and Flow-Sensitive Ownership Refinement Types for Imperative Programs. arXiv:2002.07770.
+場所:
+  3 節の篩の well-formedness の説明、5 節の「Dependent Tuples」
+引用:
+  Notice this condition forbids refinements that refer to references. / Dependent Tuples. Our implementation supports types of the form: (x1 : τ1 , . . . , xn : τn ), where xi can appear within τj (j ≠ i) if τi is an integer type.
+関係:
+  関係が薄い。
+  所有 1 の参照を通した書き換えで篩を更新する (強い更新)。
+  しかし、篩は参照の中身に触れられないので、書き換える場所の中身に、ほかの場所の型が依存することがない。
+  依存する組は、実装の節に、値の組として出るだけである。
+読んだ範囲:
+  語の当たった段落だけ (3 節の一部、5 節の一部、6 節)。
+手元の写し:
+  <一時の場所>/papers/consort/paper.txt
+....
+
+==== 読めなかった文献
+
+.4-u1
+....
+文献:
+  Condit, Harren, Anderson, Gay, Necula (2007). Dependent Types for Low-Level Programming (Deputy). ESOP 2007。
+  技術報告 UCB/EECS-2006-129。
+置いてある所:
+  https://people.eecs.berkeley.edu/~necula/Papers/deputy-esop07.pdf
+読めなかった理由:
+  置いてあるサイト (berkeley.edu、Springer) が許可の外。
+  検索の結果の要約だけを見た。
+  要約は、技術報告が、Hoare の代入の公理にならった書き換えの型付け規則を第一の貢献に挙げる、と言う (本文では確かめていない)。
+  読めなかった中で、いちばん確かめたい。
+  リポジトリの文献一覧も、問い 3 の未読に挙げている。
+確かめたいこと:
+  ほかの欄の型が依存している欄 (長さの欄など) への代入の規則は、依存している隣の欄の今の値が、新しい値を代入した型を持つことを、前提に要求するか。
+  その検査は、実行時の検査 (命令が増える) を含むか。
+  隣の欄の型の族そのものを替える (B から B₁) ことを許すか。
+....
+
+.4-u2
+....
+文献:
+  RefinedC の Coq の開発 (iris/refinedc)。
+  構造体とタグ付き共用体の型付けの補題。
+置いてある所:
+  https://gitlab.mpi-sws.org/iris/refinedc/-/tree/master
+読めなかった理由:
+  置いてあるサイト (gitlab.mpi-sws.org) が許可の外。
+  GitHub の写しは、検索では見つからなかった。
+  plv.mpi-sws.org の補遺は、判断の表と、文と式の規則だけで、構造体の規則は載っていない。
+確かめたいこと:
+  構造体の欄への場所の型付けの補題は、欄 i の型だけを替えた構造体の型を、穴のある型として返すか。
+  タグ付き共用体 (タグの値で中身の型が決まる) について、タグを書き換えたあとに、同じバイト列の中身を別の型として読み替える規則があるか。
+....
+
+.4-u3
+....
+文献:
+  RefinedRust の Coq の開発と補遺 (lgaeher/refinedrust-dev)。
+置いてある所:
+  https://gitlab.rts.mpi-sws.org/lgaeher/refinedrust-dev
+読めなかった理由:
+  置いてあるサイト (gitlab.rts.mpi-sws.org) が許可の外。
+  検索の結果の要約は、場所の型付けが rust_typing/programs.v の typed_place にある、と言う (確かめていない)。
+確かめたいこと:
+  所有する場所で、不変条件つきの型を開いて欄を書き換え、別の数学的な値と別の型で閉じ直す規則があるか。
+  その規則の前提は、残りの欄についての分離論理の含意か。
+....
+
+.4-u4
+....
+文献:
+  Lehmann の博士論文 (2025、UC San Diego) と、Flux (2023) の補遺。
+置いてある所:
+  https://escholarship.org/uc/item/2zf4c27d
+読めなかった理由:
+  置いてあるサイト (escholarship.org) が許可の外。
+  検索の結果の目次だけを見た。
+確かめたいこと:
+  形式化した体系に、欄の型が添字に依存する構造体があるか。
+  &strg の先の構造体の一つの欄を書き換えて、構造体の添字を変える規則と、その健全性の証明があるか。
+....
+
+.4-u5
+....
+文献:
+  Rondon, Kawaguchi, Jhala (2010). Low-Level Liquid Types. POPL 2010.
+置いてある所: (なし)
+読めなかった理由:
+  許可されたホストに見つからなかった。
+  中身は記憶だけで、確かめていない。
+  Bakst & Jhala (2015) が、先行研究として引いている。
+確かめたいこと:
+  ヒープのブロックの欄の篩が、同じブロックのほかの欄を参照できるか。
+  ある欄を強い更新で書き換えたあと、畳むときに、ほかの欄の型を部分型で検査し直すか。
+....
+
+.4-u6
+....
+文献:
+  Smith, Walker, Morrisett (2000). Alias Types. ESOP 2000。
+  Walker, Morrisett (2000). Alias Types for Recursive Data Structures. TIC 2000.
+置いてある所: (なし)
+読めなかった理由:
+  許可されたホストに見つからなかった。
+  Flux、DJS、ATS が、強い更新の出どころとして引いている。
+  中身は記憶だけ。
+確かめたいこと:
+  番地のタグの欄を強い更新で書き換えたあと、同じ番地の組を、タグで決まる別の型 (和や存在型) へ読み替える規則が、命令を増やさない型の強制としてあるか。
+....
+
+.4-u7
+....
+文献:
+  Ahmed, Fluet, Morrisett (2007). L³: A Linear Language with Locations. Fundamenta Informaticae.
+置いてある所: (なし)
+読めなかった理由:
+  許可されたホストに見つからなかった。
+  リポジトリの文献一覧でも未読。
+  ATS の論文の 6 節が、強い更新の基礎づけとして触れている。
+確かめたいこと:
+  中身と型を同時に取り替える swap の規則のほかに、ある場所の中身に、別の場所の型が依存する型 (依存する対に当たるもの) を扱う規則があるか。
+....
+
+.4-u8
+....
+文献:
+  Grossman (2002). Existential Types for Imperative Languages. ESOP 2002.
+置いてある所: (なし)
+読めなかった理由:
+  許可されたホストに見つからなかった。
+  リポジトリの文献一覧でも未読。
+  中身は記憶だけ。
+確かめたいこと:
+  存在型のパッケージ (隠した証人に、欄の型が依存する) を証人ごと書き換える代入と、欄への別名が同時にあると不健全になる例を挙げているか。
+  それを防ぐ規則は、「残りの欄が新しい証人の下でも型を持つ」という形か。
+....
+
+.4-u9
+....
+文献:
+  Capriotti, Danielsson, Vezzosi (2021). Higher Lenses. LICS 2021 の本文。
+置いてある所:
+  https://www.cse.chalmers.se/~nad/publications/capriotti-danielsson-vezzosi-higher-lenses.pdf
+読めなかった理由:
+  置いてあるサイト (chalmers.se) が許可の外。
+  GitHub の Agda のコードの、当たった定義だけを読んだ。
+確かめたいこと:
+  補題 50 の近くに、第二成分をファイバーの間で運ぶ関数を与えれば、Σ A B から Σ A₁ B₁ への型の変わるレンズが作れる、という肯定の形の文があるか。
+....
+
+.4-u10
+....
+文献:
+  Pottier, Protzenko (2013). Programming with Permissions in Mezzo. ICFP 2013.
+置いてある所: (なし)
+読めなかった理由:
+  許可されたホストに見つからなかった。
+  中身は記憶だけ。
+  RefinedC の本文が、所有を引数と事後条件でやり取りする書き方の出どころとして引いている。
+確かめたいこと:
+  タグの更新の規則は、ブロックのタグだけを書き換えて、欄の許可を新しいデータ構成子の型として読み直すか。
+  そのとき、欄の値についての条件 (読み替えの前提) が規則にあるか。
+....
+
+.4-u11
+....
+文献:
+  Krishnaswami, Pradic, Benton (2015). Integrating Linear and Dependent Types. POPL 2015.
+置いてある所: (なし)
+読めなかった理由:
+  許可されたホストに見つからなかった。
+  中身は記憶だけ。
+確かめたいこと:
+  線形の側のポインタの型が、中身の純粋な項を記録し、書き込みがそれを取り替えるか。
+  依存する対の第一成分に当たる場所を書き換える例か規則があるか。
+....
+
+.4-u12
+....
+文献:
+  Ogawa, Sekiyama, Unno (2025). Thrust: A Prophecy-Based Refinement Type System for Rust. PLDI 2025.
+置いてある所:
+  https://www.riec.tohoku.ac.jp/~unno/papers/pldi2025.pdf
+読めなかった理由:
+  置いてあるサイト (riec.tohoku.ac.jp) が許可の外。
+  検索の結果の要約だけを見た。
+  リポジトリの文献一覧でも未読。
+確かめたいこと:
+  可変参照の先の組で、第二成分の篩が第一成分に依存するとき、第一成分だけの書き換えを型付けする規則があるか。
+....
+
+==== 探し方
+
+....
+- リポジトリの docs/references.md と docs/questions.md の問い 3 の表を読んだ (Flux、Capriotti ほか、Grossman、Condit ほかが、既に挙がっている)
+- 渡された論文の本文: flux (2.2 節、3 節)、refinedc (1 節、2.1 節、4 から 6 節)、refinedrust (1 節、3 節、5 節)、ats (1 節、4 節、6 節)、consort (語の当たった段落)
+- 渡された論文で、語を引いただけのもの: tll、idris2、aberle。"strong update"、"in-place"、"mutable"、"update" で引いた。
+TLL と Aberlé には、その場の書き換えの規則が当たらなかった。
+Idris 2 は、線形な世界の状態の更新の話だけが当たった。
+三つとも、関係が薄いと見た (本文は通読していない)
+- WebSearch: strong update of struct length field that another field's type depends on refinement types ownership "dependent" field update type system separation logic
+- WebSearch (arxiv.org に限る): dependent types mutable struct field "strong update" length field buffer type depends on field, typestate, "dependent record" in-place update separation logic refinement
+- WebSearch: "Dependent Types for JavaScript" Chugh Herman Jhala arXiv strong update heap type dependent binders
+- WebSearch: Deputy "Dependent Types for Low-Level Programming" Condit assignment rule dependent fields struct update github OR arxiv pdf
+- WebSearch: github refinedc "typed_place" "struct.v" OR "type_place_struct" Coq RefinedC mirror (GitHub の写しは見つからなかった)
+- WebSearch: "Higher Lenses" Capriotti Danielsson Vezzosi arXiv lenses dependent pair first projection (arXiv の版は見つからなかった)
+- WebSearch: Flux refinement types Rust struct invariant field update "strg" "unfold" struct fields dependent on index "Generic Refinement Types" OR "Flux" arXiv 2024 2025 strong references struct
+- 新しく取った文献 (どれも許可されたホストから): plv.mpi-sws.org/refinedc/appendix.pdf、plv.mpi-sws.org/rustbelt/popl18/paper.pdf、arXiv:1112.4106v2 と v3 (v3 は付録だけ)、arXiv:1505.02298、arXiv:2607.25262、arXiv:2612.35978、drops.dagstuhl.de の LIPIcs.ECOOP.2026.6、raw.githubusercontent.com の flux-rs/flux の book、raw.githubusercontent.com の nad/dependent-lenses
+- 語を引いただけで、関係が薄いと見たもの: Ho, Boisseau, Fromherz (2026) Borrow Calculus (arXiv:2612.35978。"strong update" は、ムーブと借用の終わりの話だけ)。
+Fujiwara, Matsushita, Suenaga, Igarashi (2026) Ownership Refinement Types for Pointer Arithmetic and Nested Arrays (ECOOP 2026。
+配列の所有の話で、添字の欄の書き換えは当たらなかった)
+- たどった引用: Flux の [Ahmed et al. 2007; Smith et al. 2000] (強い更新)。
+ATS の 6 節の [WM00]、[MAF05] (alias types、L³)。
+DJS の [32] (alias types)。
+ConSORT の 6 節の [4] (Bakst & Jhala。
+ここから arXiv:1505.02298 を取った)、[14] (DJS)、[46] (Rondon ほか)。
+RefinedC の [71] (Mezzo)。
+RefinedRust の関連研究の Flux の段落
+- キーになる語のうち、探せなかったもの: typestate (Vault、Fugue、Plaid) と、依存するレコードの欄の更新 (証明支援系の側) は、許可されたホストで本文に行き当たらず、検索もしていない
+....
+
+=== 文献役 5 番: 条件を落とした規則 (`NaiveRewrite`)
+
+==== 重なりの判定
+
+....
+部分的に重なる。
+予想と同じ主張、つまり「添字の書き換えは、残った第二成分についての条件なしで健全である」を述べる定理や規則は、読んだ範囲では見つからない。
+見つかったのは、同じ操作 (タグ、長さ、添字の欄だけをその場で書く) についての、結論の弱い規則か、条件つきの規則である。
+(1) Mezzo の WRITETAG は、残りの欄についての条件を持たないが、結論は欄の型を変えない構造的な許可で、新しいタグの型に畳むのは別の包含 FOLD である。
+(2) RustBelt の S-sum-assgn-unit は、タグだけの書き込みを、新しい variant が空の積のときに限る。
+(3) Campos と Vasconcelos の DOL は、欄の代入のあと、メソッドの終わりに、全部の欄を出力の添字の型に照らして検査する。
+(4) Steel の intro_vdep は、残った述語が新しい値での述語と等しいことを前提に取る。
+(5) RSC、ConSORT、Checked C のモデルは、依存される側を書き換え禁止にする。
+(6) 純粋な側では、Capriotti ほかの補題 50 が、依存する対の第一成分へのレンズは一般にはないと言う。
+どれも、予想の設定 (型を見ない機械、GC なし、任意の割り当て器、意味としての型、借りた場所の前後の型を書く手続きの型付け) そのものではない。
+いちばん近いと見込まれる Deputy (Condit ほか 2007) は、許可されたホストになく、読めていない。
+....
+
+==== まとめ
+
+....
+結論: 予想 5 と同じ主張 (添字の書き換えが、残った第二成分についての条件なしで健全) を述べる定理は、読んだ範囲では見つからない。
+読んだ文献は、どれも反対の向きを指す。
+同じ操作に、次のどれかを付けている。
+
+- 結論を弱くする。
+Mezzo の WRITETAG は条件なしでタグを書き換えるが、"The types ~t of the fields do not change." と書く。
+新しいタグの型に畳むのは、別の包含 FOLD である。
+- 新しい添字での型が何でも受け入れる場合に限る。
+RustBelt の付録の S-sum-assgn-unit は、タグだけの書き込みを、新しい variant が空の積 (τ_i = Π[]) のときに限る。
+本文は "If the tag is 0, the second value can be anything." と書く。
+- 畳み直すときに全部を検査する。
+DOL の T-Method の前提 C[F] <: fields(T2)、Steel の intro_vdep の前提 q == p (h v)、RefinedC の包含 (分離論理の含意) がこれに当たる。
+- 依存される側を書き換え禁止にする。
+RSC、ConSORT、Checked C のモデルがこれに当たる。
+- 純粋な側の否定の結果。
+Capriotti ほかの補題 50 (Agda の `¬ Lens (∃ λ (b : Bool) → b ≡ true) Bool`)。
+
+文献から読み取れる見込み (私の推論で、証明ではない): 予想は、このままの形では、一般には成り立たない側に見える。
+第二成分の型が新しい添字で空になる族 (補題 50 の族) や、MaybeBoxed で inr から inl に書き換える場合 (u64 のままの機械の値が、領域を所有する値を表すことを求められる) が、候補の反例になる。
+条件つきの形は、上の文献の規則と同じ形である。
+
+リポジトリの文書との食い違い: docs/questions.md の問い 3 の「答えた」の行は、「一回の書き換えなら、残った第二成分が新しい型の値も表すとき、そのときに限る」と書く。
+予想 5 の「条件なし」は、この行と食い違って見える。
+二つが同じ設定についての文かどうかは、確かめていない (Agda も results.md も読んでいない)。
+
+設定の違い: 近い文献はどれも、予想の設定そのものではない。
+Mezzo と DOL は構文的な健全性で、GC のある言語である。
+RustBelt と RefinedRust は Iris の意味的な型だが、純粋な値に依存する対を持たない。
+Steel は述語の形が同じだが、型付け規則ではなく補題である。
+割り当て器が何でもよいことを明示して添字の書き換えを論じる文献は、見つからなかった。
+
+読めていない大事な文献: Deputy (Condit ほか 2007) と Grossman (2002) は、references.md が既に「添字を貸す条件と同じことを述べているかもしれない」と書いている二つで、今回も読めなかった (許可されたホストにない)。
+Deputy は、依存される欄への代入に側条件を付ける規則の、いちばん古い出どころである見込みが高い。
+これは検索の結果の要約と記憶によるもので、本文では確かめていない。
+
+main セッションに伝えること:
+- references.md は、Jung ほか (2018a) の本文と付録を「読めていない」と書くが、両方とも plv.mpi-sws.org から取れた (<一時の場所>/papers/lit5-rustbelt/ と lit5-rustbelt-appendix/)。
+今回読んだのは、和の型と書き込みの規則のところだけである。
+- references.md は、Gäher ほか (2024) を「本文を開けていない」と書くが、scratchpad の refinedrust フォルダに本文がある。
+- リポジトリには何も書いていない。
+Agda は動かしていない。
+....
+
+==== いちばん近い文献
+
+.5-1
+....
+文献:
+  Pottier, Protzenko 2013. Programming with Permissions in Mezzo. ICFP 2013. arXiv:1311.7242v1
+場所:
+  図 4 の規則 WRITETAG と、5 節 (Type assignment) にあるその説明。
+  新しいタグの型へ畳む FOLD は、5.3 節の直前の、許可の包含の規則の説明にある。
+  2 節の例 (図 1 の `tag of dst <- Cons`)。
+引用:
+  W RITE TAG type-checks a tag update instruction, which modifies the tag carried by a memory block. Like W RITE, it requires an exclusive permission for this block. It further requires the new tag B to carry the same number of fields as the previous tag A. [...] The structural permission is updated in a straightforward way. The types ~t of the fields do not change. [...] F OLD folds an algebraic data type definition, turning a structural type into a nominal type.
+関係:
+  似ているが別の設定で、結論が予想より弱い。
+  タグ (添字) だけをその場で書き換える規則が、残りの欄についての条件なしである (前提は、一意の許可と、欄の数が同じことだけ)。
+  しかし書き換えた後の許可は x @ B {f' : t} という構造的な許可で、欄の型 t は古いままである。
+  新しいタグで決まる名前つきの型に畳むのは別の包含 FOLD で、欄の型が定義に合うことが要る。
+  つまり予想の結論「新しい添字で決まる型の値を表す」は、WRITETAG の結論には入っていない。
+  設定の違い: ML 系の高階言語で、OCaml へ翻訳する (GC あり)。
+  型は構文的な許可で、健全性は subject reduction と progress。
+  依存は「タグが欄の並びを決める」だけで、純粋な値への一般の依存はない。
+  借用はなく、一意の所有で強い更新を正当化する。
+読んだ範囲:
+  本文の 2 節、3.1 節の一部、5 節の WRITE、WRITETAG、FOLD の説明、図 4 の規則、9 節の Plaid との比較。
+  pdftotext の出力から抜いたので、スモールキャピタルの規則名は「W RITE TAG」、ベクトルの矢印は「~t」と出ている。
+  [...] は私の省略。
+手元の写し:
+  <一時の場所>/papers/lit5-mezzo/paper-raw.txt (PDF は同じフォルダの paper.pdf)
+....
+
+.5-2
+....
+文献:
+  Jung, Jourdan, Krebbers, Dreyer 2018. RustBelt: Securing the Foundations of the Rust Programming Language. POPL 2018. 本文と技術付録 (plv.mpi-sws.org/rustbelt/popl18/)
+場所:
+  本文の図 1 の Twrite-own、Twrite-bor、S-sum-assgn と、λRust の命令を説明する段落。
+  技術付録の S-sum-assgn-unit (1.4.5 節 Well-typed functions and steps と見られる位置)。
+引用:
+  Values of the Option<i32> type are represented by a sequence of two base values: an integer value that represents the tag (0 for None and 1 for Some) and, if the tag is 1, a value of type i32 for the argument t of Some(t). If the tag is 0, the second value can be anything.
+関係:
+  特別な場合 (予想が成り立つ側の特別な場合) で、設定も違う。
+  和の型は「タグと、タグで決まる中身」の対である。
+  タグだけを書く命令 p :=^{inj i} () に型が付くのは、付録の S-sum-assgn-unit の前提 τ_i = Π[] (新しい variant が空の積) があるときだけである。
+  中身のある variant へは、S-sum-assgn でタグと中身を一緒に書く。
+  つまり、残りについての条件なしで健全なのは、新しい添字での型がどんな機械の値も受け入れる場合に限ってある。
+  型を変える書き込みは own だけで (Twrite-own は大きさが同じことを求める)、&mut を通す書き込みは型を変えない (Twrite-bor)。
+  設定の違い: Rust の核言語 (CPS、高階、並行)。
+  健全性は Iris の意味的な型で示す。
+  ライフタイム論理の借用がある。
+  純粋な値への依存はない。
+読んだ範囲:
+  本文は、λRust の説明の段落、型の説明 (own の強い更新)、図 1、例の S-sum-assgn の説明。
+  付録は S-sum-assgn-unit、S-sum-assgn の規則の行だけ。
+  規則の式は pdftotext で崩れているので、引用は文章だけにした。
+手元の写し:
+  <一時の場所>/papers/lit5-rustbelt/paper.txt と <一時の場所>/papers/lit5-rustbelt-appendix/paper.txt
+....
+
+.5-3
+....
+文献:
+  Capriotti, Danielsson, Vezzosi 2021. Higher Lenses. LICS 2021. 読んだのは著者の Agda の証明コード (github.com/nad/dependent-lenses、master ブランチ、2026-12-24 に取得)
+場所:
+  論文の補題 50。
+  コードでは README/Higher-Lenses.agda の `lemma-50 = E.no-first-projection-lens`、定義は src/Lens/Non-dependent/Higher.agda の 2406 行。
+引用:
+  -- There is, in general, no lens for the first projection from a
+  -- Σ-type.
+  
+  no-first-projection-lens :
+    ¬ Lens (∃ λ (b : Bool) → b ≡ true) Bool
+関係:
+  似ているが別の設定 (純粋な側の、否定の結果)。
+  依存する対の第一成分を読み書きするレンズは、一般にはない。
+  使われている族は B b = (b ≡ true) で、b = false では空である。
+  予想は「添字を同じ型のどの値に書き換えても、場所は新しい添字と、その添字で決まる型の何かの値との対を表す」と言うので、この族を当てると、新しい添字での型に値がない場合に当たる。
+  この当てはめは私の読み替えで、論文はメモリも機械も型付けも扱わない。
+  リポジトリの questions.md の問い 3 の表が、既にこの補題を「既知」として引いている。
+読んだ範囲:
+  Agda の文だけ (README の補題の対応表と、定義の前後 25 行)。
+  論文の本文は開いていない。
+手元の写し:
+  <一時の場所>/papers/lit5-higherlenses2/Higher.agda と <一時の場所>/papers/lit5-higherlenses/Higher-Lenses.agda
+....
+
+.5-4
+....
+文献:
+  Campos, Vasconcelos 2018. Dependent Types for Class-based Mutable Objects. ECOOP 2018, LIPIcs 109, 13:1-13:28
+場所:
+  図 1 (Account と PlusAccount)。
+  3 節の Term Typing と Program Typing: 図 9 の T-Assign、図 10 の T-Method、定義 1。
+引用:
+  Both deposit and withdraw are examples of methods that change state, which we sometimes call type varying methods, having to explicitly declare the input and output types of their implicit receivers.
+関係:
+  似ているが別の設定。
+  型付けが「前の型と後の型」を書く点は、予想の手続きの型付けと同じ形である (メソッドの型 [Account<b> ~> <b+m>])。
+  欄の型はクラスの添字に依存する (balance: Integer<b>)。
+  T-Assign は、書いた欄の型だけを F{f ↦ T} に取り替え、ほかの欄はそのままにする。
+  新しい添字の型を名乗るには、T-Method の前提 ∆3 ⊢ C[F] <: fields(T2) で、書いていない欄も含む全部の欄を、出力の添字で決まる型に照らして検査する。
+  無条件ではない。
+  設定の違い: クラスのあるオブジェクト言語。
+  添字は整数の線形不等式の篩。
+  型は構文的で、健全性は subject reduction と progress。
+  線形性で別名を禁じる ("In DOL, type varying objects are alias protected via a linear type discipline.")。
+  借用も解放もない。
+読んだ範囲:
+  本文の 1 節、2 節の一部、3 節の型付けの説明と図 9、図 10 の規則。
+  健全性の証明の節は、見出しと数行だけ。
+手元の写し:
+  <一時の場所>/papers/lit5-dol/paper.txt
+....
+
+.5-5
+....
+文献:
+  Steel のライブラリ (FStarLang/steel、main ブランチ、2026-12-24 に取得)。
+  論文は Fromherz ほか 2021 (ICFP 2021) で、本文は読んでいない
+場所:
+  lib/steel/Steel.Effect.Common.fsti の「Dependent star for vprops」(vdep、vdep_t、vdep_sel_eq)。
+  lib/steel/Steel.Effect.Atomic.fsti の intro_vdep と elim_vdep。
+引用:
+  /// Separation logic predicate corresponding to a dependent star,
+  /// where the second predicate depends on the selector value of the first
+  [...]
+  val intro_vdep (#opened:inames)
+    (v: vprop)
+    (q: vprop)
+    (p: (t_of v -> Tot vprop))
+  : SteelGhost unit opened
+      (v `star` q)
+      (fun _ -> vdep v p)
+      (requires (fun h -> q == p (h v)))
+関係:
+  似ているが別の設定 (分離論理の述語の層では、同じ形)。
+  vdep v p は、第二の述語が第一の述語の純粋な値で決まる分離積で、値の型は依存する対 dtuple2 である。
+  予想の A ▸ B の述語と同じ形である。
+  第一成分を書き換えるには、elim_vdep で v と p(x) に分け、書いたあと intro_vdep で畳み直す。
+  intro_vdep は、残った述語 q が新しい値での述語 p (h v) と等しいことを前提に取る。
+  条件なしで第一成分を書き換える補題は、この二つのファイルを vdep で検索した範囲にはない。
+  設定の違い: F* に埋め込んだ並行分離論理の補題で、型付け規則ではない。
+  借用も、割り当て器についての文もない。
+読んだ範囲:
+  二つのインターフェースのファイルの、vdep に当たる行とその前後だけ。
+手元の写し:
+  <一時の場所>/papers/lit5-steel2/Steel.Effect.Common.fsti と <一時の場所>/papers/lit5-steel4/Steel.Effect.Atomic.fsti
+....
+
+.5-6
+....
+文献:
+  Gäher, Sammler, Jung, Krebbers, Dreyer 2024. RefinedRust: A Type System for High-Assurance Verification of Rust Programs. PLDI 2024
+場所:
+  1 節の Challenge #2 の段落。
+  3 節の「Unfolding type invariants」と「The yoinked type」の段落。
+  5 節の pinned borrows の説明。
+引用:
+  This problem is an instance of the common pattern that when a reference type allows for shared state (in this case, state that is shared between the borrower and the original owner), the type must be invariant. As a result, Rust’s mutable references do not allow strong updates, and the RefinedC strategy for precisely tracking the values stored in them no longer works. [...] Thus, to be allowed to extract ownership from underneath a mutable reference, we have to ensure that its lifetime does not end until ownership is re-established.
+関係:
+  似ているが別の設定。
+  借りた場所は、貸し主が元の型で使い直すので、型を変えられないと述べる。
+  Vec の len とバッファのように、欄どうしを結ぶ不変条件は、借用の下で一時的に開けられるが、ライフタイムが終わる前に元の不変条件を立て直す義務がある。
+  予想の手続きの型付け (返したときの型が借りたときと違ってよい) は、この &mut とは違い、Flux の &strg や RefinedC の &own に近い。
+  添字の欄だけを書いて隣の型を変える、条件なしの規則は、読んだ範囲にはない。
+  設定の違い: Rust の MIR に近い言語 Radium、Iris の意味的な型、ライフタイム論理、任意のレイアウトのアルゴリズム。
+読んだ範囲:
+  本文の 1 節、3 節の一部、5 節の一部、7 節の Flux との比較。
+  補遺は読んでいない。
+手元の写し:
+  <一時の場所>/papers/refinedrust/paper.txt
+....
+
+.5-7
+....
+文献:
+  Lehmann, Geller, Vazou, Jhala 2023. Flux: Liquid Types for Rust. PLDI 2023. arXiv:2207.04034
+場所:
+  2.2 節 (Exclusive Ownership、Borrowing、Strong updates の段落)、図 3、図 8 の T-ass と T-ass-strg。
+引用:
+  Crucially, updates through a mutable reference &mut T do not change the type T, or in other words, mutating through a mutable reference can only perform weak updates. This behavior ensures that mutations through an &mut T will preserve the invariants encoded in T. [...] Flux accommodates strong references by extending function signatures to specify the updated type of each strong reference after the function returns.
+関係:
+  似ているが別の設定。
+  返したときの型を書く点 (ensures *self: RVec<T>[n + 1]) は、予想の手続きの型付けと同じ形である。
+  ただし λLR では、場所の型は論理の変数に依存し、ほかの場所の中身には依存しない。
+  T-ass-strg は、書いた場所の型を書いた値の型に取り替えるだけである。
+  依存する対の添字だけを書いて、隣の成分の型を変える規則も定理もない。
+  Vec の長さは、公理として与えた API の添字で、メモリ上の欄ではない。
+読んだ範囲:
+  本文の 2.2 節と、図 8 の規則。
+  4 節の健全性の定理は読んでいない。
+手元の写し:
+  <一時の場所>/papers/flux/paper.txt
+....
+
+.5-8
+....
+文献:
+  Sammler, Lepigre, Krebbers, Memarian, Dreyer, Garg 2021. RefinedC: Automating the Foundational Verification of C Code with Refined Ownership Types. PLDI 2021
+場所:
+  図 1 と図 5 (mem_t と alloc の仕様)。
+  Lithium の基本の目標を説明する段落 (包含の判断)。
+引用:
+  Taken as a whole, the refined mem_t encodes the invariant that the len field contains the length of the owned block pointed to by the buffer field. [...] For example, the basic goal 𝐴1 <: 𝐴2 {𝐺 } is a RefinedC subsumption judgment; logically, it is equivalent to 𝐴1 −∗ (𝐴2 ∗𝐺).
+関係:
+  似ているが別の設定。
+  長さの欄 len に、隣の欄 buffer の型 (&own(uninit(a))) が依存する構造体を扱う。
+  予想の「長さの欄」の例に当たる。
+  alloc は len と buffer の両方を書き換え、返すときに、新しい添字 a − n の mem_t への包含を証明する。
+  包含は分離論理の含意で、予想の設定の「読み替えの規則」と同じ形である。
+  添字の欄だけを書いて、条件なしに新しい添字の型を得る規則は、読んだ範囲にはない。
+  設定の違い: C の意味論 Caesium、Iris、借用はなく &own だけ。
+読んだ範囲:
+  本文の 1 節、2 節の例、5 節と 6 節の一部 (語の当たった段落)。
+  タグ付き共用体の型付け規則は、本文では見つけていない。
+手元の写し:
+  <一時の場所>/papers/refinedc/plain.txt
+....
+
+.5-9
+....
+文献:
+  Vekris, Cosman, Jhala 2016. Refinement Types for TypeScript. PLDI 2016. arXiv:1604.02480v1
+場所:
+  「Mutable and Immutable Fields」の段落。
+  規則 T-FIELD-M、T-NEW、T-ASGN の説明。
+引用:
+  The above invariants are only meaningful and sound if fields w and h cannot be modified after object creation. We specify this via the immutable qualifier, which is used by rsc to then (1) prevent updates to the field outside the constructor, and (2) allow refinements of fields (e.g. dens) to soundly refer to the values of those immutable fields.
+関係:
+  似ているが別の設定 (問題を、禁止で避ける側)。
+  ほかの欄の型が依存する欄は、書き換え禁止にする。
+  書き換えられる欄は篩に現れない ("the value of field gi is mutable, so cannot appear in refinements")。
+  添字の書き換えそのものを許さないので、予想の規則に当たるものはない。
+  設定: TypeScript、GC あり、構文的な篩型。
+読んだ範囲:
+  その段落と、規則の説明の数行だけ。
+手元の写し:
+  <一時の場所>/papers/lit5-rsc/paper-raw.txt
+....
+
+.5-10
+....
+文献:
+  Toman, Siqi, Suenaga, Igarashi, Kobayashi 2020. ConSORT: Context- and Flow-Sensitive Ownership Refinement Types for Imperative Programs. ESOP 2020. arXiv:2002.07770
+場所:
+  「Well Formedness」の段落 (篩の整形式性)。
+引用:
+  Notice this condition forbids refinements that refer to references. Although ownership information can signal when refinements on a mutably-aliased reference must be discarded, our current formulation provides no such information for refinements that mention mutably-aliased references. We therefore conservatively reject such refinements at the cost of some expressiveness in our type system.
+関係:
+  似ているが別の設定 (禁止で避ける側)。
+  持ち分 1 の参照の中身の篩は強く更新できるが、篩は参照の中身に触れられない。
+  だから、書き換えられる場所に依存する型が、そもそも書けない。
+  予想の規則に当たるものはない。
+読んだ範囲:
+  1 節の一部と、その段落だけ。
+手元の写し:
+  <一時の場所>/papers/consort/paper.txt
+....
+
+.5-11
+....
+文献:
+  Li, Liu, Postol, Lampropoulos, Van Horn, Hicks 2022. A Formal Model of Checked C (Extended Version). CSF 2022. arXiv:2201.13394
+場所:
+  III 節 (Formalization) の、スタックとヒープの説明。
+引用:
+  While heap bindings can change, stack bindings are immutable—once variable x is bound to n : τ in ϕ, that binding will not be updated; we can model mutable stack variables as pointers into the mutable heap.
+関係:
+  関係が薄い。
+  配列のポインタの境界は変数に依存するが、モデルでは、依存される変数の束縛は書き換えられない。
+  依存される側を書き換える規則はない。
+  Deputy (Condit ほか 2007) を先行研究として引いている。
+読んだ範囲:
+  語の当たった行と、その段落だけ。
+手元の写し:
+  <一時の場所>/papers/lit5-checkedc/paper-raw.txt
+....
+
+.5-12
+....
+文献:
+  Xi, Zhu 2018. To Memory Safety through Proofs. arXiv:1810.12190
+場所:
+  1 節の getPtr と setPtr の型。
+引用:
+  setPtr     :     ∀τ1 .∀τ2 .∀λ.(τ1 @λ) ∧ (ptr(λ) ∗ τ2 ) → (τ2 @λ) ∧ 1
+関係:
+  関係が薄い。
+  一つの番地の中身の型を、ビュー τ1@λ から τ2@λ に変える強い更新である。
+  隣の場所の型が、書いた値に依存する場合の規則は、語の検索では見つからなかった。
+読んだ範囲:
+  語の当たった行だけ。
+手元の写し:
+  <一時の場所>/papers/ats/paper.txt
+....
+
+==== 読めなかった文献
+
+.5-u1
+....
+文献:
+  Condit, Harren, Anderson, Gay, Necula 2007. Dependent Types for Low-Level Programming. ESOP 2007 (Deputy)。
+  技術報告は UCB/EECS-2006-129
+置いてある所:
+  https://people.eecs.berkeley.edu/~necula/Papers/deputy-esop07.pdf
+読めなかった理由:
+  置いてあるホスト (people.eecs.berkeley.edu、www2.eecs.berkeley.edu) が、取ってよいホストの一覧にない。
+  検索の結果の要約だけを見た。
+  要約は、書き換えがほかの状態の型を壊しうることを主な問題に挙げ、代入の規則を Hoare の代入の公理にならって作った、と書く。
+  本文では確かめていない。
+確かめたいこと:
+  (a) 代入の規則は、代入される変数や欄に依存する型を持つすべての変数と欄について、代入のあとにその型が成り立つことを前提に求めるか。
+  (b) ほかの欄の型が依存している欄のアドレスを取ること (添字を貸すことに当たる) を禁じているか。
+  (c) タグ付き共用体で、タグだけを書き換えるとき、残った共用体の中身についての条件か検査があるか。
+....
+
+.5-u2
+....
+文献:
+  Grossman 2002. Existential Types for Imperative Languages. ESOP 2002
+置いてある所:
+  https://homes.cs.washington.edu/~djg/papers/exists_imp.pdf
+読めなかった理由:
+  置いてあるホスト (homes.cs.washington.edu) が、取ってよいホストの一覧にない。
+  検索の結果の要約だけを見た。
+  要約は、存在型、書き換え、別名の組み合わせが型安全性を壊すことと、二つの制限 (パッケージの書き換えの制限、別名の型の制限) を挙げる。
+確かめたいこと:
+  (a) 型安全性を壊す反例は、開いたパッケージへの別名を必ず使うか。
+  (b) 別名がなくても、証人の型 (添字に当たる) だけを変えて中身をそのままにする書き換えは不健全だ、と述べているか。
+....
+
+.5-u3
+....
+文献:
+  Rondon, Kawaguchi, Jhala 2010. Low-Level Liquid Types. POPL 2010
+置いてある所:
+  https://goto.ucsd.edu/~rjhala/liquid/low_level_liquid_types.pdf
+読めなかった理由:
+  置いてあるホスト (goto.ucsd.edu) が、取ってよいホストの一覧にない。
+  検索の結果の要約だけを見た。
+  要約は、fold と unfold で、不変条件を一時的に破る強い更新を扱うと書く。
+確かめたいこと:
+  (a) ある欄の篩型は、同じ構造体の、書き換えられるほかの欄の値に依存できるか。
+  (b) できるなら、fold のときに、書いていない欄も含めて、場所の型を検査し直すか。
+....
+
+.5-u4
+....
+文献:
+  Balabonski, Pottier, Protzenko 2016. The Design and Formalization of Mezzo, a Permission-Based Programming Language. ACM TOPLAS 2016
+置いてある所:
+  https://usr.lmf.cnrs.fr/~blsk/Publications/Balabonski-Pottier-Protzenko-Mezzo-TOPLAS2016.pdf
+読めなかった理由:
+  置いてあるホスト (usr.lmf.cnrs.fr) が、取ってよいホストの一覧にない。
+  ICFP 2013 の版 (arXiv:1311.7242) だけを読んだ。
+確かめたいこと:
+  (a) 機械化された健全性の証明は、タグの書き換えの規則を含むか。
+  (b) そこでも、書き換えの結論は、欄の型を変えない構造的な許可か。
+....
+
+.5-u5
+....
+文献:
+  Capriotti, Danielsson, Vezzosi 2021. Higher Lenses. LICS 2021 の本文
+置いてある所:
+  https://www.cse.chalmers.se/~nad/publications/capriotti-danielsson-vezzosi-higher-lenses.pdf
+読めなかった理由:
+  置いてあるホスト (www.cse.chalmers.se) が、取ってよいホストの一覧にない。
+  GitHub にある著者の Agda のコードだけを読んだ。
+確かめたいこと:
+  論文の補題 50 の文は、Agda の `¬ Lens (∃ λ (b : Bool) → b ≡ true) Bool` と同じ文か。
+....
+
+.5-u6
+....
+文献:
+  Fromherz, Rastogi, Swamy ほか 2021. Steel: Proof-Oriented Programming in a Dependently Typed Concurrent Separation Logic. ICFP 2021 の本文
+置いてある所: (なし)
+読めなかった理由:
+  取ってよいホストにある版を見つけていない。
+  ライブラリのインターフェースのファイルだけを読んだ。
+  著者と題と年は、記憶による。
+確かめたいこと:
+  依存する分離積 (vdep) の第一成分を、第二成分についての証明なしで書き換える規則か補題が、本文にあるか。
+....
+
+.5-u7
+....
+文献:
+  Gäher ほか 2024 の補遺と Coq の開発。
+  Jung 2020 (博士論文)
+置いてある所: (なし)
+読めなかった理由:
+  時間の都合で取っていない。
+  補遺と博士論文は、取ってよいホスト (plv.mpi-sws.org、research.ralfj.de) にあると見られる。
+  Coq の開発は gitlab.mpi-sws.org にあり、取ってよいホストの一覧にない。
+確かめたいこと:
+  (a) RefinedRust に、enum の判別子だけを、中身を書かずに書き換える型付け規則があるか。
+  (b) あるなら、新しい variant の中身の型についての前提があるか。
+....
+
+.5-u8
+....
+文献:
+  Smith, Walker, Morrisett 2000. Alias Types. ESOP 2000。
+  Ahmed, Fluet, Morrisett 2007. L³: A Linear Language with Locations
+置いてある所: (なし)
+読めなかった理由:
+  arXiv にない。
+  Flux と Mezzo が、強い更新の健全性の出どころとして引く。
+  中身は読んでいない。
+確かめたいこと:
+  強い更新の健全性の定理は、ほかの場所の型が、書き換えた場所の値に依存する場合を含むか。
+....
+
+==== 探し方
+
+....
+- リポジトリの docs/references.md の全体と、docs/questions.md の問い 3 の表 (読むだけ)。
+docs/issues/ と results.md は読んでいない。
+- 手元の論文の語の検索: flux (strong update、strg、T-ass-strg、struct)、refinedrust (strong update、unfold、re-establish、yoinked)、refinedc (struct、subsumption、uninit、tagged union)、consort (strong update、well-formed、refer to references)、ats (setPtr、viewtype、strong update)、tll (in-place、mutable、update、borrow。
+当たりは機械の説明だけ)。
+idris2 と aberle は開いていない。
+- WebSearch: dependent types mutable field "depends on" tag length assignment rule "Hoare" axiom Deputy "Dependent Types for Low-Level Programming" soundness field update
+- WebSearch: Mezzo "tag update" permission "tag of" structural permission soundness arXiv Pottier Protzenko "Programming with Permissions in Mezzo"
+- WebSearch: "Dependent Types for Class-based Mutable Objects" Campos Vasconcelos ECOOP 2018 LIPIcs drops.dagstuhl.de
+- WebSearch: strong update dependent pair first component "second component" type depends unsound mutable "dependent record" in-place update separation logic refinement types tagged union tag write
+- WebSearch: Grossman "Existential Types for Imperative Languages" mutation existential package unsound "tagged union" Cyclone witness type changes alias
+- WebSearch: "Low-Level Liquid Types" Rondon Kawaguchi Jhala strong updates fold unfold "temporarily" invariant violated field refinement depends another field
+- WebSearch: Capriotti Danielsson Vezzosi "Higher Lenses" arXiv LICS 2021 first projection lens Σ-type "does not" exist in general lemma
+- WebSearch: Deputy "Dependent Types for Low-Level Programming" "address" of field "depended" OR "depends" restriction taking address dependent field assignment rule
+- 取ってきたもの (どれも許可されたホストから。
+フォルダは <一時の場所>/papers/ の下): lit5-mezzo (arXiv:1311.7242)、lit5-rustbelt と lit5-rustbelt-appendix (plv.mpi-sws.org/rustbelt/popl18/ の paper.pdf と appendix.pdf)、lit5-dol (drops.dagstuhl.de の LIPIcs.ECOOP.2018.13)、lit5-rsc (arXiv:1604.02480)、lit5-checkedc (arXiv:2201.13394)、lit5-steel2 と lit5-steel4 (raw.githubusercontent.com の FStarLang/steel)、lit5-higherlenses と lit5-higherlenses2 (raw.githubusercontent.com の nad/dependent-lenses)。
+lit5-steel と lit5-steel3 は、道筋の当て推量が外れた 404 の応答だけが入っている。
+- たどった引用: Flux の強い更新の出どころ (Ahmed ほか 2007、Smith ほか 2000)。
+Mezzo の関連研究 (Alias Types、Plaid、Sing# の expose)。
+DOL の関連研究 (Xanadu、DJS の thaw/freeze、alias types)。
+Checked C のモデルから Deputy。
+RefinedRust から Flux と RefinedC。
+questions.md から Capriotti ほかの補題 50。
+- 取るのに使ったスクリプト: <一時の場所>/lit5-scripts/fetch.sh (ホストを一覧で絞り、リダイレクトをたどらない)。
+....
+
+=== 文献役 6 番: `unboxInPlace` に型が付く (`UnboxTyped`)
+
+==== 重なりの判定
+
+....
+部分的に重なる。
+同じ主張の定理は、読んだ範囲では見つからない。
+理由: (1) 手順の形、つまり一意に所有する場所で、場を先に書き換え、次にタグを書き換え、最後に元の型に畳み直すことは、Mezzo (Pottier & Protzenko 2013) の Figure 1 と規則 WRITE、WRITETAG、FOLD に先例がある。
+途中の状態が畳めないことも本文が書いている。
+(2) 借りた場所の型を、借りたときと返したときの二つ書く判定の形は、Flux (Lehmann ほか 2023) の &strg と ensures に先例があり、Figure 5 は添字付きの enum をその場で別の variant に書き換える。
+(3) 借りた場所の型を途中で壊して、返す前に戻す約束は、RefinedRust (Gäher ほか 2024) の yoinked の型に先例がある。
+(4) しかし、純粋な値に依存する Σ 型の置いてある場所を借り、タグと中身を別々の命令で書き換え、取り出した領域を解放し、(inl m, n) から (inr 0, 0) へ、結果は n、という値まで型で言う、という組み合わせを述べた定理・規則・例は、読んだ論文のどれにもなかった。
+予想は、新しい型付けの上の一つの例であり、同じ体系がほかの論文にない以上、同じ文の定理がないのは当然でもある。
+いちばん近いかもしれない文献 (Deputy、Low-Level Liquid Types、L3、Alias Types、RefinedC と RefinedRust の証明コード) は読めていないので、「見つからない」は、それらを除いた範囲の話である。
+....
+
+==== まとめ
+
+....
+台帳 6 番 (unboxInPlace に依存する型付けで型が付く) と同じ主張の定理・規則・例は、読んだ範囲では見つからなかった。
+部分的に重なる先例は三つある。
+
+1. 手順の形は Mezzo (Pottier & Protzenko 2013、arXiv:1311.7242) がいちばん近い。
+Figure 1 は `dst.tail <- ys; tag of dst <- Cons` と、場を先に書き、次にタグを書く。
+規則 WRITE (場の型を変える)、WRITETAG (タグを変える)、FOLD (代数的データ型に畳み直す) がある。
+途中の状態が畳めないことも本文が書く。
+ただし、Mezzo の型は純粋な値を追わず、借用の手続きも解放もなく、健全性は構文的である。
+2. 判定の形 (借りた場所の、借りたときの型と返したときの型を書く) は、Flux (Lehmann ほか 2023) の `&strg` と `ensures` が先である。
+これは、リポジトリの問いの表が既に引いている。
+Figure 5 は、添字付きの enum を `&strg` を通して別の variant に書き換えるが、一回の代入であり、enum は 3 節の形式化に入っていない。
+3. 「借りた場所の型を途中で壊し、返す前に戻す」約束は、RefinedRust (Gäher ほか 2024) の yoinked の型が先である。
+型は Iris の述語で、数学的な値で添字付けされるので、型の意味の作りも近い。
+ただし、enum をその場で書き換える例は本文にない。
+
+ほかに読んだもの:
+- RefinedC の `optional` は、純粋な命題によって「所有するポインタ」か「null」かが決まる型で、MaybeBoxed と同じ作りである。
+タグ付き共用体の規則は本文になく、証明コードは読めていない。
+- ATS (Xi & Zhu 2018) の 4.1 節は、「タグのあとに、タグで型が決まる値」という配置を、条件付きの view で書く。
+そこでの和は書き換えない和である。
+- RustBelt の S-sum-assgn は、タグと中身を一つの命令で書く。
+可変参照を通した書き込みは型を変えない。
+- Steel のライブラリの `vdep` は、依存する対 A ▸ B と同じ構成 (第二の述語が第一の純粋な値で決まる) である。
+予想の主張そのものとは別である。
+- ConSORT は和の型を持たない ("our language does not support sum types")。
+TLL の本文には、その場での書き換えを指す語が、語の検索では見つからなかった (全文は読んでいない)。
+Verus と Cogent は、語の当たった行だけを見て、近い例はなかった。
+
+私の見立て (論文の文ではない): この予想は、新しい型付けの上の一つの例である。
+検証の事実としては、強い更新と解放のある分離論理なら、どれでも書ける Hoare の三つ組の形をしている。
+新しさがあるとすれば、それを「依存する Σ 型の場所を借りる手続きの型付け」として、純粋な値と証明の層だけの変数まで含めて言うところである。
+
+読めていない文献のうち、結論を変えうるのは次のものである: Deputy (Condit ほか 2007)、Low-Level Liquid Types (Rondon ほか 2010)、L³ (Ahmed ほか)、Alias Types (Walker & Morrisett 2000)、RefinedC と RefinedRust の証明コード。
+どれも、許可されたホストに本文がなかった。
+Deputy がタグを変えるときに共用体の中身が 0 であることを求める、というのは私の記憶だけで、確かめていない。
+
+主セッションに伝えておくこと (この作業で分かったこと):
+- <一時の場所>/papers/lit1-rusthornbelt/paper.pdf は、pdftotext が PDF ではないと言って読めなかった。
+- gitlab.mpi-sws.org は許可されたホストにないので、RefinedC と RefinedRust の証明コードは、どの文献役にも読めない。
+- リポジトリの文献一覧は RefinedRust を「本文を開けていない」としているが、本文の写しは <一時の場所>/papers/refinedrust/paper.txt にあり、今回 1 節、3.2 節、5.1–5.2 節、6 節、7 節を読んだ。
+
+今回取ったファイル:
+- <一時の場所>/papers/lit6-mezzo-icfp13/paper.pdf と paper.txt
+- <一時の場所>/papers/lit6-mezzo-illus/paper.pdf と paper.txt
+- <一時の場所>/papers/lit6-rustbelt/paper.pdf と paper.txt
+- <一時の場所>/papers/lit6-rust-patterns/mem-replace.md
+- <一時の場所>/papers/lit6-steel-vdep/Steel.Effect.Common.fsti
+
+リポジトリには何も書いていない。
+Agda は動かしていない。
+docs/issues/ の下は読んでいない。
+....
+
+==== いちばん近い文献
+
+.6-1
+....
+文献:
+  Pottier, Protzenko. Programming with Permissions in Mezzo. ICFP 2013. arXiv:1311.7242
+場所:
+  2.1 節と Figure 1 (appendAux の 13–14 行、18–19 行: 場を書き換えてからタグを書き換える)。
+  3.1 節 (構造の型 A {f : t})。
+  5.1 節と Figure 4 の規則 WRITE と WRITETAG。
+  Figure 6 の規則 FOLD。
+引用:
+  This implies that the above structural type cannot be folded to mlist a; the tail field must be updated first. / WRITETAG type-checks a tag update instruction, which modifies the tag carried by a memory block. Like WRITE, it requires an exclusive permission for this block. It further requires the new tag B to carry the same number of fields as the previous tag A. / It is worth noting that A and B need not belong to the same algebraic data type: thus, a memory block can be re-used for a completely new purpose. (規則の名前は原文では小さい大文字。
+  pdftotext の空白を詰めた)
+関係:
+  似ているが別の設定。
+  読んだ中では手順がいちばん近い。
+  重なるところ: 一意に所有するブロックについて、(1) 場を強い更新で書き換え (WRITE は場の型を t1 から t2 に変える)、(2) タグを書き換え (WRITETAG)、(3) 代数的データ型の型に畳み直す (FOLD)、という順で型が付く。
+  途中の状態は畳めない、と本文が書く ("It is in an intermediate state: it cannot be considered a valid list, since its tail field contains the unit value ().")。
+  予想の「中身を先に取り替え、次にタグを書き、Σ 型に戻す」と同じ形である。
+  違うところ: (a) タグはブロックの見出しで、中身を持つ和 u64 + u64 の値ではない。
+  型がタグに依存するのは、代数的データ型の定義を開くことによるだけで、純粋な値に依存する Σ 型ではない。
+  (b) 型は純粋な値を追わない。
+  (inl m, n) から (inr 0, 0) へ、結果は n、という値についての主張は Mezzo の型では書けない。
+  証明の層だけの変数もない。
+  (c) 借用の手続きはない。
+  関数の事前・事後の権利 (consumes と戻りの権利) で書く。
+  (d) 解放はない (コンパイラは untyped OCaml に落とす、と書いてある)。
+  (e) 健全性は構文的な証明 ("The proof is syntactic.") で、型は分離論理の述語としての意味の型ではない。
+読んだ範囲:
+  本文 (1 節、2.1 節、3.1–3.2 節、5.1 節、Figure 1・3・4・5・6)。
+  2.2–2.3 節、7 節以降は読んでいない。
+手元の写し:
+  <一時の場所>/papers/lit6-mezzo-icfp13/paper.txt
+....
+
+.6-2
+....
+文献:
+  Lehmann, Geller, Vazou, Jhala. Flux: Liquid Types for Rust. PLDI 2023. arXiv:2207.04034
+場所:
+  2.2 節 (strong references、Figure 2 の incr)。
+  2.3 節の Figure 5 (添字付きの enum List と、&strg を取る append)。
+  3.1 節 (関数の型が、呼ぶ前と後の場所の文脈を持つ)。
+  3.2 節の規則 T-ass-strg。
+引用:
+  Flux accommodates strong references by extending function signatures to specify the updated type of each strong reference after the function returns. / The implementation recursively matches on the list self until Nil is found, at which point self is updated in place to point to other.
+関係:
+  似ているが別の設定。
+  重なるところ: 借りた場所の型を、借りたときと返したときの二つ書く、という判定の形 (予想の手続きの型付けと同じ考え)。
+  Figure 5 は、添字 (純粋な値) に型が依存する enum の置いてある場所を、&strg を通して別の variant に書き換え、添字が n から n+m に変わることを型で言う。
+  違うところ: (a) 書き換えは `*self = other` の一回の代入で、タグと中身を別々に書く二段階ではない。
+  途中で型が壊れる状態は出ない。
+  (b) 添字は refined_by で宣言した整数で、タグと中身の依存する対ではない。
+  (c) 取り出した領域の解放と、その中身を結果にすることは例にない。
+  (d) 3 節の形式化は "using only simple data types (int and bool)" とベクタで、enum は形式化の本文に入っていない。
+  Figure 5 の例は、読んだ範囲では健全性の定理の対象ではない。
+  (e) 型の意味は分離論理の述語ではなく、Stacked Borrows を使った操作的な健全性である。
+読んだ範囲:
+  本文 (1 節、2.2–2.3 節、3 節の冒頭と 3.1–3.2 節の一部)。
+  3.3 節以降は、語の当たった行だけ。
+手元の写し:
+  <一時の場所>/papers/flux/paper.txt
+....
+
+.6-3
+....
+文献:
+  Gäher, Sammler, Jung, Krebbers, Dreyer. RefinedRust: A Type System for High-Assurance Verification of Rust Programs. PLDI 2024
+場所:
+  1 節 (&own の強い更新と、&mut では強い更新ができないこと)。
+  3.2 節の Unfolding type invariants と The yoinked type。
+  5.2 節 Place Types と Figure 9 (place、blocked、yoinked)。
+引用:
+  Specifically, &'a mut (yoinked(V; T)) denotes that (some of) the reference's contents have been extracted. Here, V records the original type stored in the reference, which has to be put back before its lifetime ends. / Thus, to be allowed to extract ownership from underneath a mutable reference, we have to ensure that its lifetime does not end until ownership is re-established.
+関係:
+  似ているが別の設定 (枠組みとしては、より一般)。
+  重なるところ: 型は Iris の述語で、数学的な値で添字付けされる (l ◁ x @ T)。
+  借りた場所の型を途中で別の型 (yoinked) に変えてよく、借用が終わる前に元の型に戻す義務がある。
+  これは予想の「借りたときと返したときは同じ Σ 型で、途中は壊れてよい」と同じ形の約束である。
+  違うところ: (a) 本文の例は Vec と RawVec で、enum をその場で別の variant に移す例は本文にない。
+  (b) enum のレイアウトは一部扱わないと断っている ("some details of Rust's layouting of structs and enums (e.g., the niche optimizations)")。
+  (c) 機械は Radium (Rust の MIR に近い言語) で、ライフタイムと借用の名前 (予言に似たもの) を持つ。
+  予想の言語にライフタイムはない。
+  (d) タグと中身を別々に書く二段階の手順は、安全な Rust の型では書けない。
+  unsafe の生ポインタで書いた場合の検証例は、読んだ範囲にない。
+読んだ範囲:
+  本文 (1 節、3.2 節、5.1–5.2 節、6 節の Evaluation、7 節の Flux の段落)。
+  付録は、ほかの文献役が取った写し (lit1-refinedrust-appendix/paper.txt) を、enum と variant の語で探しただけで、当たりはなかった。
+手元の写し:
+  <一時の場所>/papers/refinedrust/paper.txt
+....
+
+.6-4
+....
+文献:
+  Sammler, Lepigre, Krebbers, Memarian, Dreyer, Garg. RefinedC: Automating the Foundational Verification of C Code with Refined Ownership Types. PLDI 2021
+場所:
+  4 節と Figure 4 (optional の型)。
+  Figure 5 (alloc の仕様。
+  事後条件に、場所の型 p ◁ₗ … @ mem_t を書く)。
+  評価の表の 4 番 (Linear probing hashmap。
+  使う型の欄に unions とある)。
+引用:
+  The type 𝜙 @ optional(𝜏1, 𝜏2 ) is a type-level case distinction on the validity of 𝜙.
+関係:
+  似ているが別の設定。
+  重なるところ: 型は Iris の述語で、純粋な値で添字付けされる。
+  b @ optional<&own<τ>, null> は、純粋な命題 b によって「所有する領域へのポインタ」か「null」かが決まる型で、MaybeBoxed と同じ作りである (ただし、依存する相手は場所に置いたタグではなく、添字の命題)。
+  &own は一意なので、場所の型は書き込みで変えられ、関数の仕様は返したあとの場所の型を書く。
+  違うところ: (a) 本文には、タグ付き共用体の型付け規則も、タグと中身を二段階で書き換える例もない。
+  評価の表が、ハッシュ表の事例で unions を使うと書くだけである。
+  (b) 借用の手続きはなく、&own を引数に取る関数の事前・事後で書く。
+  (c) 機械は C に近い Caesium である。
+  Coq の証明コード (タグ付き共用体の規則、tagged_ptr.c の例) は、許可されたホストになく、読めていない。
+読んだ範囲:
+  本文 (2.1 節、4 節、6 節の規則の説明、7 節の評価)。
+  付録は、ほかの文献役が取った写し (lit4-refinedc-appendix/appendix.txt) を union と tag の語で探しただけで、当たりはなかった。
+手元の写し:
+  <一時の場所>/papers/refinedc/plain.txt
+....
+
+.6-5
+....
+文献:
+  Xi, Zhu. To Memory Safety through Proofs. arXiv:1810.12190, 2018
+場所:
+  1 節 (getPtr と setPtr の型。
+  setPtr は場所の中身の型を変える)。
+  4.1 節 Implementing Product and Sum と Figure 13 (sum の定義)。
+引用:
+  Essentially, a value of type T1 + T2 is represented as a tag (which is an integer of value 0 or 1) followed by a value of type T1 or T2 determined by the value of the tag. / setPtr : ∀τ1 .∀τ2 .∀λ.(τ1 @λ) ∧ (ptr(λ) ∗ τ2 ) → (τ2 @λ) ∧ 1
+関係:
+  似ているが別の設定。
+  重なるところ: 場所の中身の型を言う view (T@L) は線形な証明で、実行の前に消える ("proofs of views cannot affect the dynamics of programs and thus are all erased before program execution")。
+  setPtr は強い更新である。
+  タグの値で次の場所の型が決まる配置を、条件付きの view ({i == 0} … , {i == 1} …) で書く。
+  違うところ: (a) 4.1 節の sum は、複製できる view (persistent) で作ってあり、書き換えない和である。
+  タグをその場で書き換えて別の場合に移す例は、読んだ範囲にない。
+  (b) 整数の単集合型 int(i) のほかに、中身の純粋な値を追う仕組みはない。
+  (c) 借用の手続きはない。
+  (d) 健全性は λview の型保存である。
+読んだ範囲:
+  本文 (1 節、4 節、4.1 節、6 節の関連研究の一部)。
+  2–3 節の規則は、語の当たった行だけ。
+手元の写し:
+  <一時の場所>/papers/ats/paper.txt
+....
+
+.6-6
+....
+文献:
+  Jung, Jourdan, Krebbers, Dreyer. RustBelt: Securing the Foundations of the Rust Programming Language. POPL 2018
+場所:
+  2.2 節 (λRust の和の表現と、和への代入の命令)。
+  3 節の Figure 1 の規則 Twrite-own、Twrite-bor、S-sum-assgn。
+引用:
+  Owned pointers permit strong updates, which means their type τ can change when the memory gets (re-)initialized. / Values of the Option<i32> type are represented by a sequence of two base values: an integer value that represents the tag (0 for None and 1 for Some) and, if the tag is 1, a value of type i32 for the argument t of Some(t).
+関係:
+  似ているが別の設定。
+  重なるところ: 型は Iris の述語である。
+  和は「タグ、そのあとに中身」という並びで置き、和の型の場所への代入 (S-sum-assgn) は、タグと中身の両方を書く。
+  所有するポインタでは、書き込みで指す先の型が変わる (Twrite-own)。
+  違うところ: (a) 可変参照を通した書き込みは型を変えない (Twrite-bor)。
+  借りた場所の型を途中で壊す規則は、型システムにはない。
+  (b) タグと中身は一つの型付きの命令で書く。
+  二段階に分けた途中の状態は、型の付いた状態ではない。
+  (c) 純粋な値は追わない。
+  (d) 純粋な値に依存する対の型はない。
+読んだ範囲:
+  本文 (2.2 節と 3 節の一部、Figure 1)。
+  4 節以降は読んでいない。
+手元の写し:
+  <一時の場所>/papers/lit6-rustbelt/paper.txt
+....
+
+.6-7
+....
+文献:
+  Steel のライブラリ (FStarLang/steel、main ブランチ、lib/steel/Steel.Effect.Common.fsti。
+  2026-12-24 に取得)。
+  論文ではない。
+場所:
+  580–619 行の vdep (vdep_hp、vdep_t、vdep_sel、vdep)。
+引用:
+  /// Separation logic predicate corresponding to a dependent star,
+  /// where the second predicate depends on the selector value of the first / /// Selector type for the dependent star: A dependent tuple, where the second component's type depends on the first vprop
+関係:
+  設定の一部 (依存する対 A ▸ B) と同じ構成で、予想そのものとは別。
+  分離論理の述語と、その純粋な値 (selector) の型の組について、第二成分の述語が第一成分の純粋な値で決まる対を作り、純粋な値の型は依存する対 (dtuple2) になる。
+  台帳 6 番の「その場でタグを書き換える手続きに型が付く」という主張は、このファイルにはない。
+  F* に埋め込んだプログラム論理で、小さな一階の言語の型付けではない。
+  この構成を説明する論文 (Fromherz ほか、ICFP 2021 と記憶している) は読んでいない。
+読んだ範囲:
+  ソースの 576–620 行だけ。
+手元の写し:
+  <一時の場所>/papers/lit6-steel-vdep/Steel.Effect.Common.fsti
+....
+
+.6-8
+....
+文献:
+  Brady. Idris 2: Quantitative Type Theory in Practice. ECOOP 2021. arXiv:2104.00480
+場所:
+  4.3 節 Example: An ATM State Machine (Listing 2 の checkPIN と、Res の定義)。
+引用:
+  Res is a dependent pair type, where the first item is unrestricted, and the second item is linear with a type computed from the value of the first element.
+関係:
+  関係が薄い (似ているが別の設定)。
+  結果のタグ (CorrectPIN か IncorrectPIN) によって、線形な資源の型 (ATM の状態) が決まる対を返す。
+  「タグで第二成分の型が決まる線形な対」という型の形は同じである。
+  しかし、純粋な関数型の言語で、場所の中身をその場で書き換える話ではない。
+  借用も、機械の上の表現も、解放も出てこない。
+読んだ範囲:
+  本文 (4.3 節の一部)。
+手元の写し:
+  <一時の場所>/papers/idris2/paper.txt
+....
+
+.6-9
+....
+文献:
+  Rust Design Patterns (rust-unofficial/patterns、main ブランチ、src/idioms/mem-replace.md。
+  2026-12-24 に取得)。
+  論文ではなく、書き方の手引きである。
+場所:
+  Description と Example の節。
+引用:
+  Say we have a `&mut MyEnum` which has (at least) two variants, `A { name: String, x: u8 }` and `B { name: String }`. Now we want to change `MyEnum::A` to a `B` if `x` is zero, while keeping `MyEnum::B` intact. / Ownership rules do not allow taking `name` by value, but we cannot take the value out of a mutable reference, unless we replace it:
+関係:
+  関係が薄い (定理ではない)。
+  予想の unboxInPlace と同じ書き方が、Rust の慣用句として知られていることを示すだけである: 可変参照の先の enum を別の variant に移すとき、まず中身を取り出して代わりの値を置き、それから enum を書き換える。
+  型付けの定理も、純粋な値についての主張もない。
+読んだ範囲:
+  ファイルの 1–60 行。
+手元の写し:
+  <一時の場所>/papers/lit6-rust-patterns/mem-replace.md
+....
+
+==== 読めなかった文献
+
+.6-u1
+....
+文献:
+  Condit, Harren, Anderson, Gay, Necula. Dependent Types for Low-Level Programming. ESOP 2007 (Deputy)
+置いてある所:
+  https://people.eecs.berkeley.edu/~necula/Papers/deputy-esop07.pdf
+読めなかった理由:
+  置いてあるサイト (people.eecs.berkeley.edu、www2.eecs.berkeley.edu) が、許可されたホストにない。
+  検索の結果の要約だけを見た。
+  要約は、タグ付き共用体を依存型で書き、書き換えで型が壊れうる場合に実行時の検査を入れる、と言う。
+  タグを変えるときに共用体の中身が 0 であることを求める、という規則があったと記憶しているが、記憶だけで、確かめていない。
+確かめたいこと:
+  タグ付き共用体のタグを書き換える代入について、「共用体の中身が、新しいタグの型としても正しい値 (たとえば 0) であること」を条件にする規則があるか。
+  あるなら、それは静的な規則か (実行時の検査ではなく)。
+....
+
+.6-u2
+....
+文献:
+  Rondon, Kawaguchi, Jhala. Low-Level Liquid Types. POPL 2010
+置いてある所:
+  https://goto.ucsd.edu/~rjhala/liquid/low_level_liquid_types.pdf
+読めなかった理由:
+  置いてあるサイト (goto.ucsd.edu) が、許可されたホストにない。
+  検索の結果に出た要旨の文だけを見た ("our system is able to verify properties of in-memory data structures in spite of temporary invariant violations")。
+  ConSORT の 6 節も、この種の体系が不変条件を一時的に破ることを許す、と書いている。
+確かめたいこと:
+  unfold と fold の間に、場どうしの型が依存する構造体 (タグと、タグで型が決まる場) を、二回の書き込みで別の場合へ移す規則か例があるか。
+....
+
+.6-u3
+....
+文献:
+  Ahmed, Fluet, Morrisett. L³: A Linear Language with Locations. TLCA 2005、Fundamenta Informaticae 2007
+置いてある所:
+  https://www.cs.cornell.edu/people/fluet/research/lin-loc/TLCA05/tlca05.pdf
+読めなかった理由:
+  置いてあるサイト (www.cs.cornell.edu) が、許可されたホストにない。
+  ATS の論文の 6 節と、検索の結果の要約による説明だけを見た。
+確かめたいこと:
+  swap による強い更新で、和か存在型の値が置いてある場所の中身を、タグと中身に分けて順に書き換え、元の型に戻す例があるか。
+....
+
+.6-u4
+....
+文献:
+  Walker, Morrisett. Alias Types for Recursive Data Structures. TIC 2000 (著者と題は記憶と、Mezzo の論文の文献表 [35] による)
+置いてある所: (なし)
+読めなかった理由:
+  許可されたホストで本文が見つからなかった。
+  Mezzo の論文の 2.3 節あたりの説明 (末尾再帰のリスト連結を、型の付いた中間言語で書く) だけを見た。
+確かめたいこと:
+  単集合型のタグと、タグに応じた場を持つ共用体の型について、場とタグを別々に強い更新で書き換えてから、共用体の型に戻す規則か例があるか。
+....
+
+.6-u5
+....
+文献:
+  Krishnaswami, Pradic, Benton. Integrating Linear and Dependent Types. POPL 2015 (著者と題は、検索の結果と記憶による)
+置いてある所:
+  https://www.cl.cam.ac.uk/~nk480/dlnl-paper.pdf
+読めなかった理由:
+  置いてあるサイト (www.cl.cam.ac.uk) が、許可されたホストにない。
+  検索の結果の要約だけを見た。
+  要約は、強い更新のできる参照の権利を、線形と非線形の随伴の依存型理論で扱う、と言う。
+確かめたいこと:
+  純粋な値に依存する線形な対 (第二成分の型が第一成分の純粋な値で決まる) の置いてある場所を、強い更新で二段階に書き換える規則か例があるか。
+....
+
+.6-u6
+....
+文献:
+  Nanevski, Morrisett, Birkedal. Hoare Type Theory, Polymorphism and Separation. JFP 2008 (技術報告の版)
+置いてある所:
+  https://cs.au.dk/~birke/papers/polshtt-tr.pdf
+読めなかった理由:
+  置いてあるサイト (cs.au.dk) が、許可されたホストにない。
+  検索の結果の要約だけを見た ("HTT supports strong (i.e., type-varying) updates of mutable locations")。
+確かめたいこと:
+  依存する対を置いた場所を、成分ごとの強い更新で別の場合へ移す例があるか。
+....
+
+.6-u7
+....
+文献:
+  DeLine, Fähndrich. Enforcing High-Level Protocols in Low-Level Software. PLDI 2001。
+  DeLine, Fähndrich. Typestates for Objects. ECOOP 2004 (題と年は記憶による)
+置いてある所: (なし)
+読めなかった理由:
+  許可されたホストで本文が見つからなかった。
+  Vault には、variant のタグによって持っている権利 (key) が変わる型があったと記憶しているが、記憶だけである。
+確かめたいこと:
+  タグの値によって持つ権利が変わる variant を、その場で別の場合へ書き換える規則があるか。
+....
+
+.6-u8
+....
+文献:
+  RefinedC の Coq の証明コードと例 (タグ付き共用体の型付け規則、examples の tagged_ptr.c、ハッシュ表の事例)
+置いてある所:
+  https://gitlab.mpi-sws.org/iris/refinedc
+読めなかった理由:
+  置いてあるサイト (gitlab.mpi-sws.org) が、許可されたホストにない。
+  GitHub の写しは、検索では見つからなかった。
+  tagged_ptr.c という名前は、検索の結果に出たコミットの題 ("Example with tagged pointers.") による。
+確かめたいこと:
+  タグ付き共用体のタグと中身を別々の代入で書き換え、途中でタグ付き共用体の型でない状態を通り、またタグ付き共用体の型に戻す、検証済みの例があるか。
+....
+
+.6-u9
+....
+文献:
+  RefinedRust の Coq の証明コードと例 (enum の扱い)
+置いてある所:
+  https://gitlab.mpi-sws.org/lgaeher/refinedrust-dev
+読めなかった理由:
+  置いてあるサイト (gitlab.mpi-sws.org) が、許可されたホストにない。
+  論文の本文には、enum をその場で別の variant に移す例がなかった。
+確かめたいこと:
+  可変参照の先の enum を別の variant に書き換える関数 (mem::replace や Option::take に当たるもの) の、検証済みの例があるか。
+....
+
+.6-u10
+....
+文献:
+  Matsushita, Denis, Jourdan, Dreyer. RustHornBelt. PLDI 2022
+置いてある所: (なし)
+読めなかった理由:
+  今回は本文を開けなかった。
+  ほかの文献役のフォルダ (lit1-rusthornbelt/paper.pdf) にあるファイルは、pdftotext が PDF ではないと言って読めなかった。
+  許可されたホストに置いてあるかどうかは確かめていない。
+確かめたいこと:
+  純粋な値を追う型付けの規則に、和の型の場所への代入 (タグと中身を書く) があり、その規則が、書いたあとの純粋な値を inj i v と言うか。
+....
+
+.6-u11
+....
+文献:
+  Balabonski, Pottier, Protzenko. The Design and Formalization of Mezzo, a Permission-Based Programming Language. TOPLAS 2016
+置いてある所:
+  https://usr.lmf.cnrs.fr/~blsk/Publications/Balabonski-Pottier-Protzenko-Mezzo-TOPLAS2016.pdf
+読めなかった理由:
+  置いてあるサイト (usr.lmf.cnrs.fr) が、許可されたホストにない。
+  ICFP 2013 の論文は、機械化した証明は Core Mezzo についてのものだと書く。
+確かめたいこと:
+  機械化された健全性の証明は、tag update の規則 (WRITETAG) を含むか。
+....
+
+.6-u12
+....
+文献:
+  Grossman. Existential Types for Imperative Languages. ESOP 2002
+置いてある所: (なし)
+読めなかった理由:
+  許可されたホストで本文が見つからなかった。
+  リポジトリの文献一覧でも、要旨だけを読んだ文献に入っている。
+確かめたいこと:
+  存在型の包みを置いた場所を、中身を開いて参照を取ったまま、別の証人の包みで書き換えると不健全になる、という指摘と、それを防ぐ規則があるか。
+....
+
+==== 探し方
+
+....
+- リポジトリの docs/references.md の全体と、docs/questions.md の問い 3 の節 (245–269 行) を読んだ
+- 手元の論文を語で探した: refinedc/plain.txt (tagged, union, optional, strong update, variant, padded, uninit)、refinedrust/paper.txt (enum, strong update, opened, yoinked, option, mem::replace, unfold)、flux/paper.txt (strg, strong, enum, variant, ensures)、ats/paper.txt (dataview, viewtype, setPtr, tag, union)、tll/paper.txt (strong update, in-place, reuse, box, tag, Σ, erasure)、consort/paper.txt (strong update, sum, variant, tag, temporar)、idris2/paper.txt (Res, typestate, protocol, in-place)、aberle/paper.txt (strong update, borrow, heap, tag)
+- ほかの文献役が取った写しを語で探した: lit1-refinedrust-appendix、lit4-refinedc-appendix (enum, variant, union, tag)、lit2-verus (PPtr, PointsTo, opt_value)、lit1-cogent (take, put, variant)、lit5-dol (strong update, typestate, tag)
+- WebSearch: Mezzo "tag update" permission in-place change data constructor Pottier Protzenko arXiv
+- WebSearch: Deputy "Dependent Types for Low-Level Programming" tagged union changing tag union must be zero "when" annotation
+- WebSearch: RefinedC "tagged_union" OR "tagged union" refinement type union tag typing rule hashmap item
+- WebSearch: strong update dependent type tagged union in-place "temporarily" invariant violated restore refinement types heap "fold" "unfold" low-level liquid types
+- WebSearch: github refinedc "union.v" "tunion_info" OR "tagged_union" OR "variant" theories typing Iris RefinedC mirror
+- WebSearch: github deputy "tagged union" "WHEN" annotation manual "when the tag" changes union "zero" Deputy C dependent types ivy
+- WebSearch: RefinedRust enum "mem::replace" OR "Option::take" verification in-place variant change mutable reference type system refinement "enum" discriminant strong update
+- WebSearch: type system "strong update" sum type tag in-place "change the tag" OR "tag update" linear dependent type "unbox" OR "unboxed" in place representation change proof
+- WebSearch: "Low-Level Liquid Types" Rondon Kawaguchi Jhala "fold" "unfold" temporarily violate invariant strong update concrete location abstract location
+- WebSearch: arXiv dependent types "strong update" "tagged union" OR "variant" in-place tag change "typestate" separation logic type system ownership "dependent pair" location type before and after
+- 取得: arxiv.org/pdf/1311.7242 (Mezzo、ICFP 2013)、arxiv.org/pdf/1311.6929 (Protzenko、Illustrating the Mezzo programming language。
+3 ページ。
+tag の語で探したが、tag update の説明はなかった)、plv.mpi-sws.org/rustbelt/popl18/paper.pdf (RustBelt)、raw.githubusercontent.com の rust-unofficial/patterns の src/idioms/mem-replace.md、raw.githubusercontent.com の FStarLang/steel の lib/steel/Steel.Effect.Common.fsti
+- たどった引用: ConSORT の 6 節 ([14, 46]: 不変条件を一時的に破ることを許す体系) から Low-Level Liquid Types へ。
+ATS の 6 節から L³ へ。
+Mezzo の 2.3 節から Walker & Morrisett へ。
+RefinedRust の 7 節から Flux へ
+....
+
+== 反例役
+
+=== 反例役 4 番: 添字を書き換える規則 (`RewriteIndex`)
+
+反例は見つからなかった (`found` は `false`)。
+
+==== 予想の読み
+
+....
+RewriteIndex は、依存する型付け HasCmdD の上の「導出がある」という主張で、機械についての主張ではない。
+
+どの文脈 Γ、使用 u、手続き c、型の族 A : ⟪Γ⟫ → Sem、B : (γ) → A γ .Pure → Sem、対の純粋な値 v γ : (A γ ▸ B γ) .Pure、返したときの場所 P₁ と結果 Q : ⟪Γ⟫ → Typed、新しい族 B₁ : (γ) → P₁ γ .ty .Pure → Sem についても、次の三つがあるとする。
+
+(1) 導出 d : HasCmdD Γ u (λ γ → A γ ∋ v γ .fst) c P₁ Q。
+c は、対の添字のいまの値 v γ .fst がある場所を借り、場所に P₁ γ を残し、Q γ を返す。
+(2) 値 k γ : B₁ γ (P₁ γ .val) .Pure。
+新しい添字で決まる型の、第二成分の新しい純粋な値である。
+(3) 含意。
+どの γ、どの機械の値 w、どの断片でも、B γ (v γ .fst) .Rep (v γ .snd) w ⊢ B₁ γ (P₁ γ .val) .Rep (k γ) w。
+動かなかった第二成分の表現が、新しい型の値 k γ も表す。
+求めるのは、場所に実際にある値 v γ .snd についてだけである。
+
+結論は二つ。
+onFst c の導出 d' : HasCmdD Γ u (λ γ → (A γ ▸ B γ) ∋ v γ) (onFst c) (λ γ → (P₁ γ .ty ▸ B₁ γ) ∋ (P₁ γ .val , k γ)) Q がある。
+どの γ でも allocsCmdD d' γ ≡ allocsCmdD d γ である。
+この回数は導出から計算する数で、機械が数える回数ではない。
+....
+
+==== 試したこと
+
+....
+- 結論の導出を組み立てた。
+詰まる所はなかった。
+d' = post (onFst d) (対の第二成分にだけ仮定の含意を当てる) (恒等) で閉じ、回数の等式は refl になる。
+Cx4Derive.agda の derive : RewriteIndex が、ライブラリの flags (--safe、-Werror) のまま通った。
+だから、型としての反例 (導出がない入力、回数が合わない入力) はない。
+- 結論が機械の上で偽になる入力を探した。
+Cx4Sound.agda の sound で、前提 d の機械の上の読み (AdequateCmd の本体と同じ形の CountedTriple) が成り立てば、derive が作る導出の読みも成り立つことを確かめた。
+割り当て器は何でもよい。
+第二成分をフレームに置き、仮定の含意で事後条件を読み替える。
+だから、結論が機械の上で偽になる入力があるなら、その入力の d の読みがすでに偽で、それは AdequateCmd の反例である。
+- 仮定を満たす具体的な入力その一。
+Padded の添字を resetTag で inr n から inl 0 に書き換える (第二成分の型は u64 から Padding に変わる)。
+結論の導出の読みは、どの割り当て器でも、DependentBorrow の Padded-rewrite と同じ型になった (Cx4Drop.agda の reset-holds)。
+- 仮定を満たす具体的な入力その二。
+添字を、新しく確保した領域に取り替える (c = exchange (alloc (lit 7))、添字の型は u64 から Own u64 に変わる、B₁ n = Vec u64 (toℕ n ∸ 7))。
+allocsCmdD d' tt ≡ 1 は refl。
+bump の機械で領域 0 に (5 , 9) を置いて動かすと、結果は 5、領域 0 は (addr 1 , 9)、領域 1 は 7、割り当て器の状態は 1 から 2 になる。
+どれも refl。
+領域 0 と 1 に同じ中身を持つ断片が結論の事後条件を満たすことも作った (post₃)。
+機械の最後のヒープとその断片が全体で等しいことまでは示していない。
+- HasTypeD と HasCmdD の規則を、機械の定義 (run、runCmd、swap、load) と一つずつ突き合わせて読んだ。
+見たのは exchange、ret、seq、onFst、onSnd、onOwn、onSum、pre、post、borrow、replace、letPair、case、letIn、alloc、free、sub、変数の規則である。
+健全でない規則は見つからなかった。
+これは読んだだけで、Agda では確かめていない。
+AdequateCmd は予想のままである。
+- 退化した入力を頭で調べた。
+使用 u や環境 ρ の長さが文脈と合わないと、REnvD が ⊥ になり、読みは空虚に成り立つ。
+P₁ の表現が空だと、含意がなくても post で結論が導出できる。
+どちらも反例にならない。
+Agda では確かめていない。
+....
+
+==== 仮定を一つずつ外したとき
+
+.4-d1
+....
+外した仮定:
+  (3) 残った第二成分についての含意を、まるごと外す
+起きること:
+  結論が言うことは、機械の上で偽になる。
+  例は、MaybeBoxed の添字を resetTag で inr 0 から inl 0 に書き換える入力 (Γ = ◇、v = (inr 0 , 0)、B = B₁ = MaybeBoxed)。
+  bump の機械で領域 0 に pair (inr 0) 0 を置くと、機械は pair (inl 0) 0 を残す。
+  第二成分は機械整数のままで、own u64 の値を表さない。
+  結論の形の CountedTriple は、確保の回数 n と第二成分の値 y' を何にしても成り立たない (Cx4Drop.agda の not-triple)。
+  そこから AdequateCmd bump → ¬ NoKeep を確かめた (adequate→¬NoKeep。
+  NoKeep は RewriteIndex から含意を外した型)。
+  NoKeep そのものが偽かは、この条件つきの形でしか確かめていない。
+  AdequateCmd が予想のままだからである。
+....
+
+.4-d2
+....
+外した仮定:
+  (3) を「新しい型の何かの値 y' を表す」に弱め、含意を求めない (同じファイルの NaiveRewrite の形)
+起きること:
+  bump の機械で偽になる。
+  上と同じ入力で ¬ NaiveRewrite bump を確かめた (Cx4Drop.agda の naive-fails)。
+  これは条件なしの反証である。
+  確かめたのは割り当て器 bump だけである。
+....
+
+.4-d3
+....
+外した仮定:
+  (3) の「どの γ でも」を、ある γ でだけ、に弱める
+起きること:
+  含意が成り立たない γ では、上と同じ理由で結論の読みが偽になるはずである。
+  たとえば証明の層の変数で B₁ を切り替える。
+  Agda では確かめていない。
+....
+
+.4-d4
+....
+外した仮定:
+  (1) の、d が借りる場所の値が添字のいまの値 v γ .fst であること
+起きること:
+  d が別の値 x₀ の場所として型付けされていると、結論の導出は一般には作れないはずである。
+  たとえば c = ret (lit 0) で、d は場所を 5 として型付けし、実際の添字は 7 とする。
+  機械は 7 を残すので、「場所に 5 が残る」という結論は偽になる。
+  Agda では確かめていない。
+....
+
+.4-d5
+....
+外した仮定:
+  (1) の導出 d そのもの、(2) の値 k
+起きること:
+  外すと主張が書けない。
+  結論は d の P₁、Q、回数を使う。
+  k は条件ではなく、結論に現れる値である。
+  k を存在に替えると、第二成分を Some (B₁ …) にした版になり、同じく post で導出できるはずである。
+  確かめていない。
+....
+
+==== 弱い所
+
+....
+- 予想は、onFst と post から三行で出る派生規則である (Cx4Derive.agda の derive)。
+post がどんな含意でも読み替えを許すので、型付けの規則が健全かどうかに関係なく成り立つ。
+機械についての中身は、まだ予想の AdequateCmd が全部持っている。
+RewriteIndex が真でも、「添字の書き換えが機械の上で正しい」ことは出ない。
+- 確保の回数の節は、導出から計算する allocsCmdD どうしの等式である。
+post、pre、onFst が回数を変えないので、refl で成り立つ。
+機械が実際に確保する回数については、何も言っていない。
+- d' は存在で取る。
+同じ判断の導出なら何でもよく、d との結びつきは回数の等式だけである。
+- 注釈の「型が付く」は、HasCmdD の導出があるという意味である。
+「場所を書き換える手続きとして」の部分は、型からは出ない。
+Cx4Sound.agda の sound が言うのは、d の読みが成り立てば結論の読みも成り立つ、までである。
+- 仮定 (3) は十分条件で、必要条件ではない。
+P₁ の表現が空なら、含意がなくても結論は導出できる (頭で調べただけ)。
+「このとき、そのときに限り」とは読めない。
+- 同じファイルの NaiveRewrite の注釈は「条件を落としても、健全である」と書くが、bump の機械では偽である (naive-fails)。
+台帳の別の行かもしれないが、RewriteIndex の含意が要る理由は、これで機械の上に示せる。
+- 仮定が中身のないものでないことは確かめた。
+添字の書き換えで第二成分の型が本当に変わる入力 (Padded の inr n → inl 0、添字の型が u64 から Own u64 に変わる入力) で、三つの仮定を満たせる。
+....
+
+==== Agda で確かめたこと
+
+....
+作業ツリー /home/user/sankhata-theory/.claude/worktrees/wf_ab8457dc-b24-8 で、<一時の場所>/bin/agda-capped 300 SankhataTheory/<ファイル> を一つずつ動かした。
+SankhataTheory/Cx4Derive.agda は exit=0、SankhataTheory/Cx4Sound.agda は exit=0、SankhataTheory/Cx4Drop.agda は exit=0 (どれも 2〜3 秒)。
+flags は sankhata-theory.agda-lib のまま (--cubical --safe --guardedness -Werror) で、postulate も穴も OPTIONS も使っていない。
+--safe が効いていることは、postulate を一つ置いた別のファイルが SafeFlagPostulate で exit=42 になることで確かめ、そのファイルは消した。
+Cx4Sound と Cx4Drop は Cx4Derive を import するので、検査し直すときは三つとも SankhataTheory/ に置く。
+....
+
+==== ファイル
+
+....
+- <一時の場所>/stage3/cx4/Cx4Derive.agda
+- <一時の場所>/stage3/cx4/Cx4Sound.agda
+- <一時の場所>/stage3/cx4/Cx4Drop.agda
+....
+
+==== 覚え書き
+
+....
+反例は見つからなかった。
+それどころか、予想の型には項が付いた (Cx4Derive.agda の derive : RewriteIndex)。
+この予想は真で、しかも自明に近い。
+
+渡された作業ツリーには、予想のあるファイルがなかった。
+SankhataTheory/DependentRewrite.agda、DependentTyping.agda、DependentConservative.agda は、もとの作業ツリーにだけある、コミットされていないファイルだった。
+この三つを、書き換えずに自分の作業ツリーへ写して使った。
+DependentRewrite.agda、DependentTyping.agda、Dependent.agda は、cmp でもとと同じ中身だと確かめた (DependentConservative.agda は cmp していない)。
+_build は指示どおり写し、検査は既にある .agdai を使って数秒で済んだ。
+ほかの役の作業ツリーでも、同じファイルが欠けているかもしれない。
+
+はじめの検査で二度エラーが出た。
+where の名前 pre / post が構成子とぶつかったのと、暗黙の引数が一つ決まらなかったのとで、どちらも直した。
+中身には関わらない。
+
+もとの作業ツリーでは何も動かさず、何も書き換えていない。
+コミットも push もしていない。
+docs/issues/ は読んでいない。
+....
+
+=== 反例役 1 番、2 番、3 番、5 番、6 番
+
+この五つは、報告を返す前に止まった。
+検証役を立てる道具が、利用の上限に当たったためである。
+1 番と 5 番の反例役は、Agda のファイルを残していた。
+中身と、書き手が検査に掛け直した結果は、link:handover.adoc[] に書いてある。
+2 番、3 番、6 番の反例役は、何も残していない。
+
+== 型付けの定義の形の試作 (段 2)
+
+段 2 で、型付けの族の定義の形を三つの向きで試させた。
+二つが報告を返し、原因を調べる一つは、報告を返す前に止まった。
+いまの `DependentTyping` の定義は、どちらの試作の形でもない (link:handover.adoc[] の「型付けの定義の形と、検査の重さ」)。
+試作の Agda のファイルは、このリポジトリには入れていない。
+
+=== 試作 computed-meaning
+
+==== 形
+
+....
+computed-meaning: indexed induction-recursion (HasTypeD / HasCmdD defined mutually with sem / post / res); context Γ is a PARAMETER of both judgments; the borrowed place's type and its pure content are bundled into ONE index P : PlaceD Γ (a pair of functions of the context, written (A , x) in the rules); functions on derivations take the place as a variable P
+....
+
+==== 分かったこと
+
+....
+RESULT: the design works. The final module (definitions + allocation counts + a proof-shaped function on command derivations) checks in 6.3-7.9 s through the wrapper, under the unchanged library flags, with no postulate, hole or pragma in any shipped file. All numbers are wall seconds on a machine shared with 0-2 other jobs' Agda processes (load 0.2-2.1); each module was re-checked after deleting its own interface file, imported modules were loaded from interfaces.
+
+WHAT I CHOSE AND WHY
+1. Γ is a parameter of HasTypeD and HasCmdD (premises still use other contexts such as Γ ▹ S₁; Agda accepts that).
+2. The place type and its pure content are one index P : PlaceD Γ = Σ[ A ∈ (⟪ Γ ⟫ → Sem) ] ((γ : ⟪ Γ ⟫) → A γ .Pure); every rule writes it (A , x). With 1 and 2 no index type depends on another index.
+3. Functions that match on command derivations (post, res, allocsCmdD, rebuildCmdD) take the place as a variable P.
+4. The pre-coercion rule takes the new content y explicitly.
+Reason for 1-3: the measurements below; the literal signature from the task (A and x as two indices) also works but is about 5 times slower.
+
+OBSERVED
+- Final: imports 2.0 s, definitions 3.7 s, +(a) 4.3 s, +(b) 6.3-7.9 s; 313 MB max residency.
+- Two-index variant (ProbeCMUnbundled): 9.8 / 13.9 / 30.6-45.5 s. Profile of that variant: Coverage 13.7 s of 35.2 s, Typing only 1.6 s.
+- With -v tc.cover.trxcon:20 the checker prints one generated "trX-con clause" per function and constructor. Printed size for post: 1,361,526 characters with two indices against 228,222 with one bundled index; for the (b) function on commands 7,786,201 against 1,174,549; functions on TERM derivations are nearly the same size in both. Whole logs: 14.1 MB (two indices), 2.6 MB (pointwise bundle), 1.4 MB (final).
+- Γ as an index, place bundled as one function (ProbeCMIndexedPointwise): definitions 15.9-16.8 s, +(a) 27.8 s, whole file: heap exhausted at 3 GB after 92-99 s, three times.
+- Γ as an index with the final's place (ProbeCMIndexed): passes in 14.4-15.2 s, but the verbose output shows no generated clauses for the four command functions, and a temporary copy with the warning UnsupportedIndexedMatch switched on is rejected at post: "relies on injectivity of the data constructor _,_ ... will not compute when applied to transports". So it passes only because the library turns that warning off.
+- The final file is accepted also with that warning switched on (temporary copy, 8.7 s).
+- Function signatures written with (A , x) instead of P (ProbeCMPairSig): 5.0-5.6 s, same unsupported-match situation as above.
+- Place as one function P : ⟪ Γ ⟫ → Sem∙ (ProbeCMPointwise): 7.4-8.9 s; there a signature that writes the place as λ γ → A γ , x γ is rejected (SplitError.UnificationStuck at onFst).
+- A rule conclusion written with a variable P (tried on subCmd): 7.8 s, rebuildCmdD 1.13 s instead of 0.78 s. subCmd is the most expensive constructor (removing it, in an earlier text, saved about 1.9 s).
+- Stress test with the real adequacy statements as result types, one clause per constructor: fundamentalCmdD 0.61-0.81 s (file 4.4-5.5 s) against 6.2-6.3 s (file 16.6-18.1 s) for the two-index variant.
+- Use from outside (ProbeCMExamples, 2.3-2.5 s): derivations for borrow/onFst/exchange and for borrow/onSum/exchange elaborate with no explicit implicit arguments; sem and allocsD of them reduce (proofs by refl, including both sides of the sum); the draft's conjecture 4 (rewrite the index of a dependent pair) is a DERIVED rule here (rewriteIndex = subCmd after onFst), with its post/res/allocs equations by refl.
+
+DIFFERENCES FROM THE DRAFT THAT THE HOARE STYLE BROUGHT (design facts, not measurements)
+- onFst returns the non-dependent pair A' γ ▸ λ _ → B γ (x γ .fst); changing B's index goes through subCmd.
+- sub, subCmd and pre ask their entailment only for the values actually computed (sem d γ, post d γ, res d γ, x₀ γ).
+- onSum: both branches return the same A' ⊕ B' and T over Γ, values via split.
+
+OBSTACLES
+- DependentTyping.agda is not in the worktree (uncommitted in the main checkout); I read it there read-only and copied what was needed.
+- First form of (b) (component-wise paths for a dependent pair) was rejected with UnequalTerms; restated as Σ[ v ] v ≡ sem d γ, with case/onSum handled by split-elim.
+- Timing: no /usr/bin/time; a cached interface made one run return in 2 s. Solved by the script timeit.sh (deletes the target's interface, refuses to start if an Agda of mine is running).
+- Diagnostics that used temporary files, all deleted: a file with a postulate (rejected with SafeFlagPostulate, confirming the flags are in force) and copies with {-# OPTIONS -WUnsupportedIndexedMatch #-} (re-enables a warning; relaxes nothing).
+
+GUESSES (not verified)
+- The generated clauses grow because transport along paths between indices has to be done telescopically when index types depend on earlier indices. I did not read Agda's source for this.
+- Why ProbeCMIndexed falls into the injectivity path: from memory of Agda's unifier, a heterogeneous equation against a record-typed variable gets eta-expanded and then solved by injectivity of _,_. Not checked.
+- The draft's finer onSum (only the branch that ran changes type) should be recoverable with subCmd inside the branches. Not tried.
+
+NOT DONE
+- No adequacy proof. ProbeCMStress only times pattern matching against the real statement; soundness of the changed rules is unproven.
+- Larger motives or more functions were not measured beyond the above; each extra function on command derivations cost 0.2-0.8 s here.
+
+HOUSEKEEPING
+- Worked only in the worktree and the scratchpad; nothing committed; Agda only through agda-capped, one process at a time; nothing under docs/issues/ was read. The worktree holds untracked SankhataTheory/Probe*.agda files and a copied _build.
+- To re-check the shipped files: copy the .agda files into SankhataTheory/ of a checkout and run timeit.sh <cap> SankhataTheory/<file>.agda from the repository root; mkvariants.sh makes the truncated copies used for the three-way timing.
+- Worth remembering, learned from these experiments: in Cubical Agda 2.8.0.2 the cost of a function that matches on an indexed family is dominated by generated transport clauses, and it explodes when an index type depends on another index; make the context a parameter and bundle dependent indices into one Σ-typed index; -v tc.cover.trxcon:20 shows the clauses.
+....
+
+==== 勧め
+
+....
+Adopt this shape for the rewrite of DependentTyping: meanings computed by sem/post/res (not indices), Γ as a parameter, the place as one index P : PlaceD Γ written (A , x) in every rule conclusion, and a variable P in the type of every function that matches on command derivations. It meets the goal with a wide margin (about 7 s for definitions + counts + a dependent-motive function; about 1 s of matching overhead for the real adequacy statement).
+
+Rules of thumb that the measurements support:
+- Never let an index type depend on another index. If a new index is needed whose type depends on an existing one, bundle the two in a Σ.
+- Do not make Γ an index: it either exhausts the 3 GB heap or passes only through the unsupported-match path that the library flag hides.
+- Write rule conclusions with (A , x), not with a variable P (about 1.4 s cheaper for the whole file).
+- For a proof-only function, writing (A , x) in its type is accepted and cheaper, but then the function gets no transport clauses and the check depends on -WnoUnsupportedIndexedMatch; I would keep the variable P for post, res and allocsCmdD, since they appear in types.
+
+Before committing to it, decide on the rule changes the Hoare style brought (onFst returning a non-dependent pair with index rewriting via subCmd; sub/subCmd/pre asking entailment only for the computed values; onSum with one result type for both branches) and prove adequacy for them: this probe did not. The draft's conjecture 4 becomes a derived typing rule in this design, so its content moves into the adequacy of subCmd and onFst.
+....
+
+==== 測った時間
+
+....
+- 2 s: FINAL SankhataTheory/ProbeComputedMeaning.agda, imports only (truncated copy ProbeCMImports); runs 2.0, 2.0, 2.1 s
+- 3.7 s: FINAL, definitions only = both data types + sem/post/res (truncated copy ProbeCMDefs; includes the 2.0 s of import loading); runs 3.6, 3.7, 3.7 s
+- 4.3 s: FINAL, definitions + (a) allocsD/allocsCmdD (truncated copy ProbeCMAllocs); runs 4.2, 4.3, 4.3 s  => (a) adds about 0.6 s
+- 6.6 s: FINAL, whole file = definitions + (a) + (b) rebuildD/rebuildCmdD; runs 6.3, 6.6, 6.4, 6.3, 7.9, 7.2, 6.9, 7.2 s (the slower ones while another job's Agda was running) => (b) adds about 2.0-3.6 s. Max residency 313 MB, 635 MiB total memory in use. Per definition (--profile=definitions): rebuildCmdD 0.78 s, rebuildD 0.36-0.41, res 0.29-0.39, post 0.23-0.30, allocsCmdD 0.22-0.29, sem 0.15-0.20, allocsD 0.15-0.19
+- 8.7 s: FINAL text in a temporary copy with the warning UnsupportedIndexedMatch switched back on (diagnostic; copy deleted): accepted
+- 2.3 s: ProbeCMExamples.agda (uses the final design from outside: two derivations built without explicit implicit arguments, meanings by refl, rewriteIndex derived from onFst + subCmd); runs 2.3, 2.5 s
+- 4.8 s: ProbeCMStress.agda: functions with the REAL adequacy statements as result type, one clause per constructor (14 + 9), right-hand sides filled by a false hypothesis given as module parameter (measures pattern-matching overhead only, not a proof); file runs 5.5, 4.8, 4.4 s; fundamentalCmdD 0.61-0.81 s, fundamentalD 0.25-0.34 s
+- 5.5 s: Comparison ProbeCMPairSig.agda: same as final but function signatures write the place as (A , x); runs 5.0, 5.5, 5.6 s (no transport clauses generated for the command functions)
+- 7.8 s: Comparison: final but with the conclusion of subCmd written with a variable P instead of (A , x); one run; rebuildCmdD 1.13 s instead of 0.78 s
+- 7.9 s: Comparison ProbeCMPointwise.agda: place bundled as one function P : ⟪ Γ ⟫ → Sem∙ (context to pair); runs 7.6, 8.6, 7.5, 7.4, 7.4, 8.1, 8.9, 8.4 s
+- 9.8 s: Comparison ProbeCMUnbundled.agda (signature literally as in the task: place type A and content x as two indices), definitions only; runs 9.7, 10.3, 9.8 s
+- 13.9 s: ProbeCMUnbundled, definitions + (a); runs 12.5, 13.9, 14.2 s
+- 33.3 s: ProbeCMUnbundled, whole file; runs 33.3, 30.6, 33.0, 33.4, 45.5 s (the 45.5 s run while two other jobs' Agda processes were running). --profile=internal on one run: Coverage 13.7 s of 35.2 s, Typing 1.6 s. Per definition: the (b) function on commands 6.6 s, allocsCmdD 1.9, post 1.8, res 1.7
+- 16.8 s: ProbeCMStressUnbundled.agda (same stress test against the two-index variant); runs 16.6, 16.7, 16.8, 18.1 s; fundamentalCmdD 6.2-6.3 s
+- 4.9 s: Comparison ProbeCMIndexed.agda (final rules, Γ as an INDEX), definitions only
+- 8.4 s: ProbeCMIndexed, definitions + (a)
+- 14.8 s: ProbeCMIndexed, whole file; runs 15.2, 14.4 s. Passes, but no transport clauses are generated for post/res/allocsCmdD/rebuildCmdD; a temporary copy with the warning UnsupportedIndexedMatch on is rejected at post after 3.5 s
+- 16.4 s: Comparison ProbeCMIndexedPointwise.agda (Γ as an index, place bundled as one function), definitions only; runs 15.9, 16.8 s
+- 27.8 s: ProbeCMIndexedPointwise, definitions + (a); runs 27.8, 27.8 s
+- 98.7 s (終わらなかった): ProbeCMIndexedPointwise, whole file: 'Heap exhausted' at the 3 GB cap after 97 s, 92 s and 98.7 s (three runs)
+- 240 s (終わらなかった): ProbeCMIndexedPointwise, whole file with -v tc.cover.trxcon:20, cap 240 s: printed clause headers up to the last constructor of the (b) function, then hit the time limit
+- 2.5 s: Pointwise design: a function whose type writes the place as (λ γ → A γ , x γ) instead of a variable: rejected with SplitError.UnificationStuck at constructor onFst (check ended with an error; temporary file deleted)
+- 103 s: Verbose runs with -v tc.cover.trxcon:20 to print the generated clauses: two-index variant 103 s (log 14.1 MB), pointwise 19 s (2.6 MB), final-equivalent text 13.8 s (1.4 MB), ProbeCMIndexed 36.4 s
+- 5.6 s: Pointwise-era text with the rule subCmd removed (temporary file, deleted): 5.6 s against 7.4-8.6 s with it
+....
+
+==== 定義の型
+
+....
+-- <一時の場所>/probes/computed-meaning/ProbeComputedMeaning.agda
+
+getD : {T : ⟪ Γ ⟫ → Sem} → VarD Γ u i T → (γ : ⟪ Γ ⟫) → T γ .Pure
+
+split : {Z : Type} (v : X ⊎ Y) → ((x : X) → v ≡ inl x → Z) → ((y : Y) → v ≡ inr y → Z) → Z
+
+PlaceD : Ctx → Type₁
+PlaceD Γ = Σ[ A ∈ (⟪ Γ ⟫ → Sem) ] ((γ : ⟪ Γ ⟫) → A γ .Pure)
+
+data HasTypeD (Γ : Ctx) : Usage → Tm → (⟪ Γ ⟫ → Sem) → Type₁
+data HasCmdD (Γ : Ctx) : Usage → PlaceD Γ → Cmd → (A' T : ⟪ Γ ⟫ → Sem) → Type₁
+sem : {T : ⟪ Γ ⟫ → Sem} → HasTypeD Γ u e T → (γ : ⟪ Γ ⟫) → T γ .Pure
+post : {P : PlaceD Γ} {A' T : ⟪ Γ ⟫ → Sem} → HasCmdD Γ u P c A' T → (γ : ⟪ Γ ⟫) → A' γ .Pure
+res : {P : PlaceD Γ} {A' T : ⟪ Γ ⟫ → Sem} → HasCmdD Γ u P c A' T → (γ : ⟪ Γ ⟫) → T γ .Pure
+
+data HasTypeD Γ where
+  var : {T : ⟪ Γ ⟫ → Sem} → VarD Γ u i T → HasTypeD Γ u (var i) T
+  lit : DiscardD Γ u → HasTypeD Γ u (lit n) (λ _ → ⌜ u64 ⌝)
+  binop : SplitD Γ u u₁ u₂ →
+    HasTypeD Γ u₁ e₁ (λ _ → ⌜ u64 ⌝) → HasTypeD Γ u₂ e₂ (λ _ → ⌜ u64 ⌝) →
+    HasTypeD Γ u (binop op e₁ e₂) (λ _ → ⌜ u64 ⌝)
+  pair : {A : ⟪ Γ ⟫ → Sem} {B : (γ : ⟪ Γ ⟫) → A γ .Pure → Sem} → SplitD Γ u u₁ u₂ →
+    (d₁ : HasTypeD Γ u₁ e₁ A) → HasTypeD Γ u₂ e₂ (λ γ → B γ (sem d₁ γ)) →
+    HasTypeD Γ u (pair e₁ e₂) (λ γ → A γ ▸ B γ)
+  letPair : {A : ⟪ Γ ⟫ → Sem} {B : (γ : ⟪ Γ ⟫) → A γ .Pure → Sem}
+    {T : ⟪ Γ ▹ A ▹ (λ γ → B (γ .fst) (γ .snd)) ⟫ → Sem} → SplitD Γ u u₁ u₂ →
+    (d₁ : HasTypeD Γ u₁ e₁ (λ γ → A γ ▸ B γ)) →
+    HasTypeD (Γ ▹ A ▹ (λ γ → B (γ .fst) (γ .snd))) (true ∷ true ∷ u₂) e₂ T →
+    HasTypeD Γ u (letPair e₁ e₂) (λ γ → T ((γ , sem d₁ γ .fst) , sem d₁ γ .snd))
+  inl : {A B : ⟪ Γ ⟫ → Sem} → HasTypeD Γ u e A → HasTypeD Γ u (inl e) (λ γ → A γ ⊕ B γ)
+  inr : {A B : ⟪ Γ ⟫ → Sem} → HasTypeD Γ u e B → HasTypeD Γ u (inr e) (λ γ → A γ ⊕ B γ)
+  case : {A B T : ⟪ Γ ⟫ → Sem} → SplitD Γ u u₁ u₂ →
+    (d : HasTypeD Γ u₁ e (λ γ → A γ ⊕ B γ)) →
+    HasTypeD (Γ ▹ A ▹ᵍ (λ γ → sem d (γ .fst) ≡ inl (γ .snd))) (true ∷ u₂) e₁
+      (λ γ → T (γ .fst .fst)) →
+    HasTypeD (Γ ▹ B ▹ᵍ (λ γ → sem d (γ .fst) ≡ inr (γ .snd))) (true ∷ u₂) e₂
+      (λ γ → T (γ .fst .fst)) →
+    HasTypeD Γ u (case e e₁ e₂) T
+  letIn : {S : ⟪ Γ ⟫ → Sem} {T : ⟪ Γ ▹ S ⟫ → Sem} → SplitD Γ u u₁ u₂ →
+    (d₁ : HasTypeD Γ u₁ e₁ S) → HasTypeD (Γ ▹ S) (true ∷ u₂) e₂ T →
+    HasTypeD Γ u (letIn e₁ e₂) (λ γ → T (γ , sem d₁ γ))
+  alloc : {A : ⟪ Γ ⟫ → Sem} → HasTypeD Γ u e A → HasTypeD Γ u (alloc e) (λ γ → Own (A γ))
+  free : {A : ⟪ Γ ⟫ → Sem} → HasTypeD Γ u e (λ γ → Own (A γ)) → HasTypeD Γ u (free e) A
+  replace : {A B : ⟪ Γ ⟫ → Sem} → SplitD Γ u u₁ u₂ →
+    HasTypeD Γ u₁ e₁ (λ γ → Own (A γ)) → HasTypeD Γ u₂ e₂ B →
+    HasTypeD Γ u (replace e₁ e₂) (λ γ → Own (B γ) ▸ λ _ → A γ)
+  borrow : {A A' T : ⟪ Γ ⟫ → Sem} → SplitD Γ u u₁ u₂ →
+    (d : HasTypeD Γ u₁ e (λ γ → Own (A γ))) → HasCmdD Γ u₂ (A , sem d) c A' T →
+    HasTypeD Γ u (borrow e c) (λ γ → Own (A' γ) ▸ λ _ → T γ)
+  sub : {T T' : ⟪ Γ ⟫ → Sem} (g : (γ : ⟪ Γ ⟫) → T' γ .Pure) (d : HasTypeD Γ u e T) →
+    (∀ γ {w} → T γ .Rep (sem d γ) w ⊢ T' γ .Rep (g γ) w) → HasTypeD Γ u e T'
+
+data HasCmdD Γ where
+  exchange : {A B : ⟪ Γ ⟫ → Sem} {x : (γ : ⟪ Γ ⟫) → A γ .Pure} → HasTypeD Γ u e B →
+    HasCmdD Γ u (A , x) (exchange e) B A
+  ret : {A T : ⟪ Γ ⟫ → Sem} {x : (γ : ⟪ Γ ⟫) → A γ .Pure} → HasTypeD Γ u e T →
+    HasCmdD Γ u (A , x) (ret e) A T
+  seq : {A A₁ S₁ : ⟪ Γ ⟫ → Sem} {x : (γ : ⟪ Γ ⟫) → A γ .Pure} {A₂ T : ⟪ Γ ▹ S₁ ⟫ → Sem} →
+    SplitD Γ u u₁ u₂ → (d₁ : HasCmdD Γ u₁ (A , x) c₁ A₁ S₁) →
+    HasCmdD (Γ ▹ S₁) (true ∷ u₂) ((λ γ → A₁ (γ .fst)) , (λ γ → post d₁ (γ .fst))) c₂ A₂ T →
+    HasCmdD Γ u (A , x) (seq c₁ c₂) (λ γ → A₂ (γ , res d₁ γ)) (λ γ → T (γ , res d₁ γ))
+  onFst : {A : ⟪ Γ ⟫ → Sem} {B : (γ : ⟪ Γ ⟫) → A γ .Pure → Sem}
+    {x : (γ : ⟪ Γ ⟫) → (A γ ▸ B γ) .Pure} {A' T : ⟪ Γ ⟫ → Sem} →
+    HasCmdD Γ u (A , (λ γ → x γ .fst)) c A' T →
+    HasCmdD Γ u ((λ γ → A γ ▸ B γ) , x) (onFst c) (λ γ → A' γ ▸ λ _ → B γ (x γ .fst)) T
+  onSnd : {A : ⟪ Γ ⟫ → Sem} {B : (γ : ⟪ Γ ⟫) → A γ .Pure → Sem}
+    {x : (γ : ⟪ Γ ⟫) → (A γ ▸ B γ) .Pure} {B' T : ⟪ Γ ⟫ → Sem} →
+    HasCmdD Γ u ((λ γ → B γ (x γ .fst)) , (λ γ → x γ .snd)) c B' T →
+    HasCmdD Γ u ((λ γ → A γ ▸ B γ) , x) (onSnd c) (λ γ → A γ ▸ λ _ → B' γ) T
+  onOwn : {A : ⟪ Γ ⟫ → Sem} {x : (γ : ⟪ Γ ⟫) → A γ .Pure} {A' T : ⟪ Γ ⟫ → Sem} →
+    HasCmdD Γ u (A , x) c A' T →
+    HasCmdD Γ u ((λ γ → Own (A γ)) , x) (onOwn c) (λ γ → Own (A' γ)) T
+  onSum : {A B : ⟪ Γ ⟫ → Sem} {x : (γ : ⟪ Γ ⟫) → (A γ ⊕ B γ) .Pure} {A' B' T : ⟪ Γ ⟫ → Sem} →
+    HasCmdD (Γ ▹ᵍ (λ γ → Σ[ a ∈ A γ .Pure ] x γ ≡ inl a)) u
+      ((λ γ → A (γ .fst)) , (λ γ → γ .snd .fst)) c₁ (λ γ → A' (γ .fst)) (λ γ → T (γ .fst)) →
+    HasCmdD (Γ ▹ᵍ (λ γ → Σ[ b ∈ B γ .Pure ] x γ ≡ inr b)) u
+      ((λ γ → B (γ .fst)) , (λ γ → γ .snd .fst)) c₂ (λ γ → B' (γ .fst)) (λ γ → T (γ .fst)) →
+    HasCmdD Γ u ((λ γ → A γ ⊕ B γ) , x) (onSum c₁ c₂) (λ γ → A' γ ⊕ B' γ) T
+  subCmd : {A : ⟪ Γ ⟫ → Sem} {x : (γ : ⟪ Γ ⟫) → A γ .Pure} {A' T A″ T' : ⟪ Γ ⟫ → Sem}
+    (g : (γ : ⟪ Γ ⟫) → A″ γ .Pure) (k : (γ : ⟪ Γ ⟫) → T' γ .Pure)
+    (d : HasCmdD Γ u (A , x) c A' T) →
+    (∀ γ {w} → A' γ .Rep (post d γ) w ⊢ A″ γ .Rep (g γ) w) →
+    (∀ γ {w} → T γ .Rep (res d γ) w ⊢ T' γ .Rep (k γ) w) →
+    HasCmdD Γ u (A , x) c A″ T'
+  pre : {A₀ A : ⟪ Γ ⟫ → Sem} {x₀ : (γ : ⟪ Γ ⟫) → A₀ γ .Pure} {A' T : ⟪ Γ ⟫ → Sem}
+    (y : (γ : ⟪ Γ ⟫) → A γ .Pure) → (∀ γ {w} → A₀ γ .Rep (x₀ γ) w ⊢ A γ .Rep (y γ) w) →
+    HasCmdD Γ u (A , y) c A' T → HasCmdD Γ u (A₀ , x₀) c A' T
+
+-- (a)
+allocsD : {T : ⟪ Γ ⟫ → Sem} → HasTypeD Γ u e T → ⟪ Γ ⟫ → ℕ
+allocsCmdD : {P : PlaceD Γ} {A' T : ⟪ Γ ⟫ → Sem} → HasCmdD Γ u P c A' T → ⟪ Γ ⟫ → ℕ
+
+-- (b)
+split-elim : {Z : Type} (v : X ⊎ Y) {k₁ : (x : X) → v ≡ inl x → Z} {k₂ : (y : Y) → v ≡ inr y → Z}
+  (Q : Z → Type) → ((x : X) (p : v ≡ inl x) → Q (k₁ x p)) → ((y : Y) (p : v ≡ inr y) → Q (k₂ y p)) →
+  Q (split v k₁ k₂)
+rebuildD : {T : ⟪ Γ ⟫ → Sem} (d : HasTypeD Γ u e T) (γ : ⟪ Γ ⟫) →
+  Σ[ k ∈ ℕ ] (k ≡ allocsD d γ) × (Σ[ v ∈ T γ .Pure ] v ≡ sem d γ)
+rebuildCmdD : {P : PlaceD Γ} {A' T : ⟪ Γ ⟫ → Sem} (d : HasCmdD Γ u P c A' T) (γ : ⟪ Γ ⟫) →
+  Σ[ k ∈ ℕ ] (k ≡ allocsCmdD d γ) × (Σ[ y ∈ A' γ .Pure ] y ≡ post d γ) ×
+    (Σ[ r ∈ T γ .Pure ] r ≡ res d γ)
+
+-- ProbeCMStress.agda (statement only; its "proof" there is a timing skeleton, not a proof)
+AdequateCmd : Type₁
+AdequateCmd = ∀ {Γ u c o} {P : PlaceD Γ} {A' T : ⟪ Γ ⟫ → Sem}
+  (d : HasCmdD Γ u P c A' T) (γ : ⟪ Γ ⟫) (ρ : List Val) (p : Addr) (C : Val → Val) → Hole o C →
+  CountedTriple (allocsCmdD d γ) (At p C (P .fst γ) (P .snd γ) ∗ REnvD Γ u γ ρ)
+    (runCmd c (p , o) ρ) (λ r → At p C (A' γ) (post d γ) ∗ T γ .Rep (res d γ) r)
+....
+
+=== 試作 computed-all
+
+==== 形
+
+....
+computed-all (induction-recursion; the only indices are Usage, Tm, Cmd; types and pure meanings are computed from the derivation)
+....
+
+==== 分かったこと
+
+....
+RESULT. The computed-all design is accepted under the existing flags and is fast: definitions + (a) + (b) check in 4.7-4.8 s wall (baseline for imports alone: 1.9 s), using 445 MiB. A complete adequacy proof over it checks in 5.3 s. Goal "well under a minute" is met with a wide margin.
+
+OBSERVED (all runs through agda-capped, one at a time; other agents' Agda jobs were sometimes running, so wall times carry some noise)
+
+1. Acceptance. Agda 2.8.0.2 accepts the definition under the project flags with no pragma, postulate or hole, on the first attempt. Gamma is a non-uniform parameter of DTm; Gamma, the place type A and the place content x are non-uniform parameters of DCmd. The only indices are Usage, Tm, Cmd. VarD lost its semantic indices too (tyVar, semVar are computed).
+
+2. Speed. Above the 1.9 s baseline: definitions about +1.5 s; (a) about +0.2 s; (b) about +1.2 s. Profile: no single definition takes more than 0.31 s.
+
+3. A real proof-shaped function, not only a toy. ProbeComputedAllAdequacy.agda proves, with all 14 term cases and all 9 command cases and no postulate, the statement that corresponds to the draft's Adequate and AdequateCmd (read P as ty d / sem d, P' as postTy d / post d, Q as resTy d / res d). fundamentalCmdD is a function on command derivations whose result type mentions allocsCmdD, postTy, post, resTy, res. It costs 0.53 s of attributed time; the whole module 5.3 s wall, 614 MiB.
+
+4. Examples (ProbeComputedAllExamples.agda). The repository's freeTagged, which the simple type system cannot type, is typed against the context type own (sum u64 u64) paired with MaybeBoxed; ty computes to u64 by refl, sem equals Dependent.content, allocation count is 0, and Dependent's freeTagged triple is re-derived from fundamentalD. Derived rules also check: pairD (dependent pair), caseU (case with a branch-independent result type), rewriteIndex (the shape of the earlier draft's conjecture 4, obtained as subCmd after onFst in three lines).
+
+5. Semantic INDICES are what costs. Variant ProbePlaceIndexed.agda differs from the prototype only in making A and x indices of DCmd (then onFst, onSnd, onOwn, onSum need no coercion; outputs are still computed). It still type-checks, but: definitions 15 s (prototype 3.4 s), + (a) 17.3 s, + (b) 46-55 s (prototype 4.8 s), and memory 3,122 MiB, i.e. at the 3 GB cap (prototype 445 MiB). In the variant most of the time is reported as Miscellaneous (36.6 s of 52.7 s), not under any definition.
+
+6. Neither the prototype nor the variant raises UnsupportedIndexedMatch when that warning is switched back on (checked on throwaway copies, with a control module that does raise it). So in both, every clause is one Cubical Agda supports for transports.
+
+7. The draft changed while I worked. /home/user/sankhata-theory/SankhataTheory/DependentTyping.agda was modified at 06:55 UTC: it now bundles type and value in a record Typed, reads HasTypeD Gamma u e P and HasCmdD Gamma u P c P' Q, names the post-coercion rule post instead of subCmd, computes the case result by split, and no longer contains conjectures 4 and 5. My rules follow the version I read at the start (HasTypeD Gamma u e T f, HasCmdD Gamma u A c A' T f). The rule set is the same 14 + 9. I did not adapt the prototype to Typed.
+
+HOW AWKWARD THE RULES BECOME (plainly)
+
+- 10 of the 23 rules gain an explicit target shape plus a coercion proof (3 to 4 extra explicit arguments each). Terms: binop (g1, g2 and two proofs), letPair (A, B, g, proof), case (A, B, s, proof), free (A, g, proof), replace (A, g, proof), borrow (A, g, proof). Commands: onFst and onSnd (A1, B, g, proof), onOwn (A1, g, proof), onSum (A1, B1, s, proof).
+- The three coercion rules stay: sub (T, g, proof), subCmd (A', T, g, r, two proofs), pre (A0, x0, proof).
+- No coercion: var, lit, pair, inl, inr, letIn, alloc, exchange, ret, seq. But inl and inr take the other summand's type explicitly.
+- Even when the premise already has the required shape by definition, the shape must be written out and the proof is the identity. Example: free (alloc (lit nil)) (\_ -> u64) (\_ -> 7) (\_ r -> r). The shape arguments are explicit by my choice; I did not try making them implicit.
+- pair builds only the non-dependent pair; the dependent pair needs sub (packaged as pairD, the proof is the identity on the representation).
+- case and onSum have result types computed by split on the scrutinee's value; a uniform result type needs a final sub or subCmd with a proof by cases (packaged as caseU).
+- onSum branches get two proof-layer variables (the branch content, then the equation). seq and onSnd need no extra proof-layer variable for the place content, because the content is a function of the environment.
+- There is no judgment "e has type T": one writes a derivation d and either states ty d = T or ends d with sub. Statements over "all derivations of type P" become statements over all d, phrased with ty d and sem d.
+- In proofs, implicit arguments of semantic type usually have to be given by hand, and Reads over an extended context needs the context given explicitly.
+
+OBSTACLES AND HOW THEY WERE RESOLVED (observed)
+
+- DependentTyping.agda is not in my worktree (it is uncommitted in the main checkout). I read it there, read-only, and copied the definitions I needed into the Probe files.
+- First version of (b): a where-helper generic in the sum value failed with "v != s gamma". Fixed with helpers that take the Sem-valued motives explicitly (splitTm, splitCmd).
+- Agda left metas unsolved for implicit A and x that occur only under the projection .Rep; fixed by passing them explicitly. Named implicit generalised variables had to be given in telescope order (WrongHidingInLHS).
+- Reads over an extended context raised InversionDepthReached on the environment type (an error under -Werror); fixed by passing the context explicitly.
+- --profile=definitions cannot be combined with --profile=modules (Agda refuses).
+- A command-line -WUnsupportedIndexedMatch has no effect here: the library flags win. My first diagnostic run that way (exit 0, 4.9 s) therefore proved nothing; I found this out with the control module and redid the check with a pragma in throwaway copies. Those copies are not part of the prototype and were moved out of the worktree.
+
+GUESSES (not verified)
+
+- Why indices cost so much: for a function defined by matching on an indexed family, Cubical Agda also has to produce clauses for transport along the indices, and indices of type "environment -> Sem" make these large. Observation 5 and 6 are consistent with this but do not prove it.
+- pre looks admissible from the other rules (push the coercion into the first shape-requiring rule, or into subCmd for exchange and ret). Not proven.
+- Adapting to the current draft's Typed bundle (one function returning ty d gamma paired with sem d gamma) looks mechanical. Not tried.
+
+NOT DONE
+
+- Gamma as an index instead of a parameter (not needed, the parameter version works).
+- The earlier draft's conjecture 5 (NaiveRewrite).
+- I did not run the draft itself; the draft's figures (4 s, +7 s, no finish in 200 s) are from the task text.
+
+HOUSEKEEPING
+
+- Nothing outside my worktree and the scratchpad was written. No commit, push, branch or PR. git status in the worktree shows only untracked SankhataTheory/Probe*.agda files (9 files: the 3 prototype modules, the variant, and 5 generated measurement cuts). No Agda process of mine is left running. The coordinator's task list was not touched.
+- Possibly worth remembering (all learned in this session by running Agda here): (i) library flags override command-line warning flags, so re-enabling a warning for a diagnostic needs a pragma in a throwaway copy; (ii) --profile=definitions and --profile=modules are mutually exclusive; (iii) semantic data as data-type parameters is cheap, as indices it is about 10x slower and 7x larger in memory on this development; (iv) worktrees created from HEAD do not contain the uncommitted DependentTyping.agda.
+....
+
+==== 勧め
+
+....
+Use this design's principle for the redesign: keep every piece of semantic data (types, pure values, place type and content) out of the INDICES of the derivation types.
+
+1. computed-all as prototyped is a workable base. Definitions, allocation counts and the complete adequacy proof check together in about 9 s from scratch with well under 1 GB, so there is ample room for further theorems.
+
+2. Do not move the place type and content back into indices just to get rid of the coercions in onFst, onSnd, onOwn, onSum. That one change made the same file about 10 times slower and brought it to the 3 GB cap (variant ProbePlaceIndexed.agda).
+
+3. Accept the price knowingly: 10 of 23 rules take an explicit target shape and a coercion proof, and "e has type P" is no longer a judgment form. To soften this, provide derived rules for the frequent cases, as the examples file does with pairD, caseU and rewriteIndex.
+
+4. If the draft's interface (HasTypeD with a Typed index, HasCmdD with P, P', Q) is wanted for stating theorems, define it on top of DTm and DCmd as a derived notion, for example a derivation together with a Reads proof into P, rather than as an indexed family. This is a suggestion I have not tested.
+
+5. When comparing with other candidate designs, compare on a proof of the size of ProbeComputedAllAdequacy.agda, not only on a toy function: in the indexed variant the definitions alone looked tolerable (15 s) while the toy proof-shaped function already took the file to 46-55 s.
+
+Decision for the coordinator: the draft in the main checkout was changed during this step (Typed bundle as an index). Whether to carry computed-all over to that formulation, or to measure that formulation first, is yours to decide; I did neither.
+....
+
+==== 測った時間
+
+....
+- 1.9 s: Baseline: ProbeBase (same imports as the prototype, no definitions). Final series, 3 runs: 1.9 / 1.8 / 2.2 s wall. All wall times in this list are taken through agda-capped and include nix shell start and loading of imported interfaces.
+- 3.4 s: Definitions only: ProbeCutA = ProbeComputedAll.agda cut before (a) (Sum, Own, Ctx, SplitD, DiscardD, VarD, tyVar/semVar, Reads, split, DTm, DCmd, ty, sem, postTy, post, resTy, res). Final series, 3 runs: 3.4 / 3.3 / 3.4 s wall, i.e. about +1.5 s over the baseline.
+- 3.6 s: Definitions + (a): ProbeCutB (adds allocsD, allocsCmdD). Final series, 3 runs: 3.6 / 4.0 / 3.6 s wall, i.e. (a) adds about 0.2 s (0.6 s in one run).
+- 4.8 s: Definitions + (a) + (b): ProbeComputedAll.agda (adds WitTm/WitCmd, splitTm/splitCmd, witnessD, witnessCmdD). Final series, 3 runs: 4.7 / 4.8 / 4.8 s wall, i.e. (b) adds about 1.2 s.
+- 5.3 s: Realistic (b): ProbeComputedAllAdequacy.agda (environment, lending and triple lemmas, then fundamentalD / fundamentalCmdD with all 14 + 9 cases; ProbeComputedAll loaded from its interface). Final series, 3 runs: 5.2 / 5.3 / 5.4 s wall.
+- 2.9 s: ProbeComputedAllExamples.agda (derived rules, examples, freeTagged; the other two modules loaded from interfaces). Final series, 3 runs: 2.8 / 2.9 / 3.0 s wall.
+- 8.6 s: All three prototype modules from scratch in ONE Agda run (their three interfaces deleted first). 3 runs: 8.6 / 8.6 / 8.7 s wall.
+- 4.9 s: --profile=definitions on ProbeComputedAll.agda (final file): Total 4,743 ms; Miscellaneous 3,145; witnessCmdD 306; witnessD 265; res 194; sem 128; post 123; allocsD 89; ty 87; resTy 75; allocsCmdD 74; postTy 72; splitCmd 41; DTm 36; DCmd 34; semVar 31; tyVar 23; splitTm 13 (ms).
+- 3.4 s: --profile=definitions on ProbeCutA (definitions only): Total 3,306 ms; Miscellaneous 2,537; post 166; sem 124; res 115; ty 86; resTy 76; postTy 73; DTm 36; DCmd 35; semVar 31; tyVar 23 (ms).
+- 5.5 s: --profile=definitions on ProbeComputedAllAdequacy.agda (run before the Reads abbreviation was introduced in the rule statements; the proofs are unchanged since): Total 5,343 ms; Miscellaneous 3,586; fundamentalCmdD 528; fundamentalD 317; REnvD-split 101; REnvD-var 87; every other definition under 100 ms.
+- 4.8 s: +RTS -s on ProbeComputedAll.agda: 227 MB maximum residency, 445 MiB total memory in use.
+- 5.4 s: +RTS -s on ProbeComputedAllAdequacy.agda: 261 MB maximum residency, 614 MiB total memory in use.
+- 5.1 s: Earlier series, on the files before the Reads abbreviation, under heavier machine load (2-3 Agda jobs of other agents, load 1.1-2.5): ProbeBase 2.0 / 2.0 / 2.1; ProbeCutA 3.5 / 3.6; ProbeCutB 3.8 / 4.0; ProbeComputedAll 5.1 / 5.7 / 5.0 s wall.
+- 15.2 s: COMPARISON variant, definitions only: ProbePlaceIndexedA (identical to the prototype except that the place type A and content x are INDICES of DCmd, so onFst/onSnd/onOwn/onSum need no coercion). 2 runs: 15.2 / 14.9 s wall. Profile: Total 14,734 ms; Miscellaneous 7,543; res 2,805; post 2,024; resTy 974; postTy 954; sem 224; ty 85.
+- 17.3 s: COMPARISON variant, definitions + (a): ProbePlaceIndexedB. 1 run (with profile): 17.3 s wall; allocsCmdD 1,246 ms; allocsD 87 ms.
+- 53.5 s: COMPARISON variant, definitions + (a) + (b): ProbePlaceIndexed.agda. 3 runs: 53.5 s (profile: Total 52,715 ms; Miscellaneous 36,615; witnessCmdD 7,982; res 2,446; post 2,058; resTy 1,146; postTy 854; allocsCmdD 762; witnessD 262), 46.0 s (+RTS -s: 2.10 GB maximum residency, 3,122 MiB total memory in use, i.e. at the 3 GB heap cap), 54.9 s (diagnostic copy, see next entry).
+- 5 s: Diagnostic copies, not part of the prototype: ProbeComputedAll.agda with the pragma OPTIONS -WUnsupportedIndexedMatch added (it re-enables a warning that the library flags switch off, so checking is stricter): exit 0 in 5.0 s. Same for a copy of the indexed variant: exit 0 in 54.9 s. Control module that must raise the warning: exit 42 with the warning, 0.6 s.
+- 5.3 s: Development runs of ProbeComputedAllAdequacy.agda while it grew: environment lemmas only 2.7 s; + lending lemmas 2.6 s; + triple lemmas 3.8 s; complete fundamental lemma 5.3 s (its first complete version passed on the first run).
+- 4 s: First check of the inductive-recursive definitions (first attempt): exit 0, 4 s.
+- 3 s: Sanity run at the start: SankhataTheory/DependentBorrow.agda with interfaces already built: exit 0, 3 s.
+....
+
+==== 定義の型
+
+....
+-- From SankhataTheory/ProbeComputedAll.agda (comment lines omitted, otherwise verbatim)
+
+data VarD : (Γ : Ctx) → Usage → ℕ → Type₁ where
+  here : {S : ⟪ Γ ⟫ → Sem} → DiscardD Γ u → VarD (Γ ▹ S) (true ∷ u) 0
+  there : {S : ⟪ Γ ⟫ → Sem} → DroppableD o S → VarD Γ u i → VarD (Γ ▹ S) (o ∷ u) (suc i)
+  ghost : {P : ⟪ Γ ⟫ → Type} → VarD Γ u i → VarD (Γ ▹ᵍ P) u i
+
+tyVar : VarD Γ u i → ⟪ Γ ⟫ → Sem
+semVar : (v : VarD Γ u i) (γ : ⟪ Γ ⟫) → tyVar v γ .Pure
+
+Reads : (S : ⟪ Γ ⟫ → Sem) → ((γ : ⟪ Γ ⟫) → S γ .Pure) →
+  (T : ⟪ Γ ⟫ → Sem) → ((γ : ⟪ Γ ⟫) → T γ .Pure) → Type
+Reads {Γ = Γ} S f T g = (γ : ⟪ Γ ⟫) → ∀ {w} → S γ .Rep (f γ) w ⊢ T γ .Rep (g γ) w
+
+split : {Z : Type ℓ} (v : X ⊎ Y) → ((x : X) → v ≡ inl x → Z) → ((y : Y) → v ≡ inr y → Z) → Z
+splitᵈ : (v : X ⊎ Y) {P : (x : X) → v ≡ inl x → Sem} {Q : (y : Y) → v ≡ inr y → Sem} →
+  ((x : X) (p : v ≡ inl x) → P x p .Pure) → ((y : Y) (q : v ≡ inr y) → Q y q .Pure) →
+  split v P Q .Pure
+
+data DTm (Γ : Ctx) : Usage → Tm → Type₁
+data DCmd (Γ : Ctx) (A : ⟪ Γ ⟫ → Sem) (x : (γ : ⟪ Γ ⟫) → A γ .Pure) : Usage → Cmd → Type₁
+
+ty : DTm Γ u e → ⟪ Γ ⟫ → Sem
+sem : (d : DTm Γ u e) (γ : ⟪ Γ ⟫) → ty d γ .Pure
+
+postTy : {A : ⟪ Γ ⟫ → Sem} {x : (γ : ⟪ Γ ⟫) → A γ .Pure} → DCmd Γ A x u c → ⟪ Γ ⟫ → Sem
+post : {A : ⟪ Γ ⟫ → Sem} {x : (γ : ⟪ Γ ⟫) → A γ .Pure} (d : DCmd Γ A x u c) (γ : ⟪ Γ ⟫) →
+  postTy d γ .Pure
+resTy : {A : ⟪ Γ ⟫ → Sem} {x : (γ : ⟪ Γ ⟫) → A γ .Pure} → DCmd Γ A x u c → ⟪ Γ ⟫ → Sem
+res : {A : ⟪ Γ ⟫ → Sem} {x : (γ : ⟪ Γ ⟫) → A γ .Pure} (d : DCmd Γ A x u c) (γ : ⟪ Γ ⟫) →
+  resTy d γ .Pure
+
+data DTm Γ where
+  var : VarD Γ u i → DTm Γ u (var i)
+  lit : DiscardD Γ u → DTm Γ u (lit n)
+  binop : SplitD Γ u u₁ u₂ → (d₁ : DTm Γ u₁ e₁) (d₂ : DTm Γ u₂ e₂) (g₁ g₂ : ⟪ Γ ⟫ → Word64) →
+    Reads (ty d₁) (sem d₁) (λ _ → ⌜ u64 ⌝) g₁ → Reads (ty d₂) (sem d₂) (λ _ → ⌜ u64 ⌝) g₂ →
+    DTm Γ u (binop op e₁ e₂)
+  pair : SplitD Γ u u₁ u₂ → DTm Γ u₁ e₁ → DTm Γ u₂ e₂ → DTm Γ u (pair e₁ e₂)
+  letPair : SplitD Γ u u₁ u₂ → (d₁ : DTm Γ u₁ e₁)
+    (A : ⟪ Γ ⟫ → Sem) (B : (γ : ⟪ Γ ⟫) → A γ .Pure → Sem) (g : (γ : ⟪ Γ ⟫) → (A γ ▸ B γ) .Pure) →
+    Reads (ty d₁) (sem d₁) (λ γ → A γ ▸ B γ) g →
+    DTm (Γ ▹ A ▹ (λ γ → B (γ .fst) (γ .snd))) (true ∷ true ∷ u₂) e₂ →
+    DTm Γ u (letPair e₁ e₂)
+  inl : (B : ⟪ Γ ⟫ → Sem) → DTm Γ u e → DTm Γ u (inl e)
+  inr : (A : ⟪ Γ ⟫ → Sem) → DTm Γ u e → DTm Γ u (inr e)
+  case : SplitD Γ u u₁ u₂ → (d : DTm Γ u₁ e)
+    (A B : ⟪ Γ ⟫ → Sem) (s : (γ : ⟪ Γ ⟫) → (A γ ⊕ B γ) .Pure) →
+    Reads (ty d) (sem d) (λ γ → A γ ⊕ B γ) s →
+    DTm (Γ ▹ A ▹ᵍ (λ γ → s (γ .fst) ≡ inl (γ .snd))) (true ∷ u₂) e₁ →
+    DTm (Γ ▹ B ▹ᵍ (λ γ → s (γ .fst) ≡ inr (γ .snd))) (true ∷ u₂) e₂ →
+    DTm Γ u (case e e₁ e₂)
+  letIn : SplitD Γ u u₁ u₂ → (d₁ : DTm Γ u₁ e₁) → DTm (Γ ▹ ty d₁) (true ∷ u₂) e₂ →
+    DTm Γ u (letIn e₁ e₂)
+  alloc : DTm Γ u e → DTm Γ u (alloc e)
+  free : (d : DTm Γ u e) (A : ⟪ Γ ⟫ → Sem) (g : (γ : ⟪ Γ ⟫) → A γ .Pure) →
+    Reads (ty d) (sem d) (λ γ → Own (A γ)) g → DTm Γ u (free e)
+  replace : SplitD Γ u u₁ u₂ → (d₁ : DTm Γ u₁ e₁)
+    (A : ⟪ Γ ⟫ → Sem) (g : (γ : ⟪ Γ ⟫) → A γ .Pure) →
+    Reads (ty d₁) (sem d₁) (λ γ → Own (A γ)) g → DTm Γ u₂ e₂ → DTm Γ u (replace e₁ e₂)
+  borrow : SplitD Γ u u₁ u₂ → (d : DTm Γ u₁ e)
+    (A : ⟪ Γ ⟫ → Sem) (g : (γ : ⟪ Γ ⟫) → A γ .Pure) →
+    Reads (ty d) (sem d) (λ γ → Own (A γ)) g → DCmd Γ A g u₂ c → DTm Γ u (borrow e c)
+  sub : (d : DTm Γ u e) (T : ⟪ Γ ⟫ → Sem) (g : (γ : ⟪ Γ ⟫) → T γ .Pure) →
+    Reads (ty d) (sem d) T g → DTm Γ u e
+
+data DCmd Γ A x where
+  exchange : DTm Γ u e → DCmd Γ A x u (exchange e)
+  ret : DTm Γ u e → DCmd Γ A x u (ret e)
+  seq : SplitD Γ u u₁ u₂ → (d₁ : DCmd Γ A x u₁ c₁) →
+    DCmd (Γ ▹ resTy d₁) (λ γ → postTy d₁ (γ .fst)) (λ γ → post d₁ (γ .fst)) (true ∷ u₂) c₂ →
+    DCmd Γ A x u (seq c₁ c₂)
+  onFst : (A₁ : ⟪ Γ ⟫ → Sem) (B : (γ : ⟪ Γ ⟫) → A₁ γ .Pure → Sem)
+    (g : (γ : ⟪ Γ ⟫) → (A₁ γ ▸ B γ) .Pure) → Reads A x (λ γ → A₁ γ ▸ B γ) g →
+    DCmd Γ A₁ (λ γ → g γ .fst) u c → DCmd Γ A x u (onFst c)
+  onSnd : (A₁ : ⟪ Γ ⟫ → Sem) (B : (γ : ⟪ Γ ⟫) → A₁ γ .Pure → Sem)
+    (g : (γ : ⟪ Γ ⟫) → (A₁ γ ▸ B γ) .Pure) → Reads A x (λ γ → A₁ γ ▸ B γ) g →
+    DCmd Γ (λ γ → B γ (g γ .fst)) (λ γ → g γ .snd) u c → DCmd Γ A x u (onSnd c)
+  onOwn : (A₁ : ⟪ Γ ⟫ → Sem) (g : (γ : ⟪ Γ ⟫) → A₁ γ .Pure) → Reads A x (λ γ → Own (A₁ γ)) g →
+    DCmd Γ A₁ g u c → DCmd Γ A x u (onOwn c)
+  onSum : (A₁ B₁ : ⟪ Γ ⟫ → Sem) (s : (γ : ⟪ Γ ⟫) → (A₁ γ ⊕ B₁ γ) .Pure) →
+    Reads A x (λ γ → A₁ γ ⊕ B₁ γ) s →
+    DCmd (Γ ▹ᵍ (λ γ → A₁ γ .Pure) ▹ᵍ (λ γ → s (γ .fst) ≡ inl (γ .snd)))
+      (λ γ → A₁ (γ .fst .fst)) (λ γ → γ .fst .snd) u c₁ →
+    DCmd (Γ ▹ᵍ (λ γ → B₁ γ .Pure) ▹ᵍ (λ γ → s (γ .fst) ≡ inr (γ .snd)))
+      (λ γ → B₁ (γ .fst .fst)) (λ γ → γ .fst .snd) u c₂ →
+    DCmd Γ A x u (onSum c₁ c₂)
+  subCmd : (d : DCmd Γ A x u c) (A' T : ⟪ Γ ⟫ → Sem)
+    (g : (γ : ⟪ Γ ⟫) → A' γ .Pure) (r : (γ : ⟪ Γ ⟫) → T γ .Pure) →
+    Reads (postTy d) (post d) A' g → Reads (resTy d) (res d) T r → DCmd Γ A x u c
+  pre : (A₀ : ⟪ Γ ⟫ → Sem) (x₀ : (γ : ⟪ Γ ⟫) → A₀ γ .Pure) → Reads A x A₀ x₀ →
+    DCmd Γ A₀ x₀ u c → DCmd Γ A x u c
+
+-- (a)
+allocsD : DTm Γ u e → ⟪ Γ ⟫ → ℕ
+allocsCmdD : {A : ⟪ Γ ⟫ → Sem} {x : (γ : ⟪ Γ ⟫) → A γ .Pure} → DCmd Γ A x u c → ⟪ Γ ⟫ → ℕ
+
+-- (b)
+WitTm : ℕ → (T : Sem) → T .Pure → Type
+WitTm k T v = Σ[ k' ∈ ℕ ] (k' ≡ k) × (Σ[ v' ∈ T .Pure ] v' ≡ v)
+WitCmd : ℕ → (A' : Sem) → A' .Pure → (T : Sem) → T .Pure → Type
+WitCmd k A' y T r =
+  Σ[ k' ∈ ℕ ] (k' ≡ k) × (Σ[ y' ∈ A' .Pure ] y' ≡ y) × (Σ[ r' ∈ T .Pure ] r' ≡ r)
+witnessD : (d : DTm Γ u e) (γ : ⟪ Γ ⟫) → WitTm (allocsD d γ) (ty d γ) (sem d γ)
+witnessCmdD : {A : ⟪ Γ ⟫ → Sem} {x : (γ : ⟪ Γ ⟫) → A γ .Pure} (d : DCmd Γ A x u c) (γ : ⟪ Γ ⟫) →
+  WitCmd (allocsCmdD d γ) (postTy d γ) (post d γ) (resTy d γ) (res d γ)
+
+-- From SankhataTheory/ProbeComputedAllAdequacy.agda (inside module _ (L : Allocator))
+  fundamentalD : (d : DTm Γ u e) (γ : ⟪ Γ ⟫) (ρ : List Val) →
+    CountedTriple (allocsD d γ) (REnvD Γ u γ ρ) (run e ρ) (ty d γ .Rep (sem d γ))
+  fundamentalCmdD : {A : ⟪ Γ ⟫ → Sem} {x : (γ : ⟪ Γ ⟫) → A γ .Pure} (d : DCmd Γ A x u c)
+    (γ : ⟪ Γ ⟫) (ρ : List Val) (p : Addr) (C : Val → Val) → Hole o C →
+    CountedTriple (allocsCmdD d γ) (At p C (A γ) (x γ) ∗ REnvD Γ u γ ρ) (runCmd c (p , o) ρ)
+      (λ r → At p C (postTy d γ) (post d γ) ∗ resTy d γ .Rep (res d γ) r)
+
+-- Computed data, selected clauses
+ty (pair _ d₁ d₂) γ = ty d₁ γ ▸ λ _ → ty d₂ γ
+ty (case _ _ _ _ s _ d₁ d₂) γ =
+  split (s γ) (λ x p → ty d₁ ((γ , x) , p)) (λ y p → ty d₂ ((γ , y) , p))
+ty (letIn _ d₁ d₂) γ = ty d₂ (γ , sem d₁ γ)
+ty (borrow _ _ _ _ _ c) γ = Own (postTy c γ) ▸ λ _ → resTy c γ
+postTy (seq _ d₁ d₂) γ = postTy d₂ (γ , res d₁ γ)
+postTy (onFst _ B g _ d) γ = postTy d γ ▸ λ _ → B γ (g γ .fst)
+postTy (onSum A₁ B₁ s _ d₁ d₂) γ =
+  split (s γ) (λ a p → postTy d₁ ((γ , a) , p) ⊕ B₁ γ) (λ b q → A₁ γ ⊕ postTy d₂ ((γ , b) , q))
+....
+
+== 引用の突き合わせ
+
+文献役の報告にある英語の引用を、文献役が手元に取ってきた本文 (`pdftotext` の出力か、取ってきたコード) と、スクリプトで突き合わせた。
+スクリプトは使い捨てのもので、2026-12-24 に、止めたセッションの一時的な場所で動かした。このリポジトリには入れていない。
+引用を、区切り (` / ` と `[...]`) と日本語の注で断片に分け、英数字が 25 字より短い断片は除いた。
+
+* 「そのまま」は、空白をそろえ、合字と行末のハイフンを直しただけで、本文に見つかった断片の数である。
+* 「記号を除いて」は、英数字だけを比べると見つかった断片の数である。
+* 「崩れを除いて」は、どちらでも見つからなかった断片の数である。この断片は、いちばん近い箇所をスクリプトで探し、書き手が目で比べた。どれも、同じ文だった。違いは、二段組みの本文がもう一方の段と混ざっていること、数式の記号が落ちていること、スモールキャピタルの字が離れていること、脚注の番号が挟まっていること、のどれかだった。
+* 引用のない行は、文献役が本文を読めなかった文献か、引用が短い式だけの文献である。
+
+見つからない断片は、なかった。
+ただし、突き合わせたのは引用の文だけである。
+節や定理の番号、引用の前後の文脈、「関係」の欄の読みは、書き手は確かめていない。
+
+[cols="1,6,1,1,1"]
+|===
+|番号 |文献 |そのまま |記号を除いて |崩れを除いて
+
+|1-1 |Gäher, Sammler, Jung, Krebbers, Dreyer (2024). RefinedRust: A Type System for High-Assurance Verification of R |4 |2 |0
+|1-2 |Matsushita, Tsukada (2025). Nola: Later-Free Ghost State for Verifying Termination in Iris. PLDI 2025。その証明コード  |3 |0 |1
+|1-3 |Sammler, Lepigre, Krebbers, Memarian, Dreyer, Garg (2021). RefinedC: Automating the Foundational Verification  |3 |0 |0
+|1-4 |Jung, Jourdan, Krebbers, Dreyer (2018). RustBelt: Securing the Foundations of the Rust Programming Language. P |3 |0 |0
+|1-5 |O'Connor ほか (2016). COGENT: Certified Compilation for a Functional Systems Language. arXiv:1601.05520 |0 |0 |2
+|1-6 |Lammich (2019). Generating Verified LLVM from Isabelle/HOL. ITP 2019 (LIPIcs 141, 22) |3 |0 |0
+|1-7 |Fu, Xi (2023). A Two-Level Linear Dependent Type Theory. arXiv:2309.08673v2 |2 |0 |0
+|1-8 |Xi, Zhu (2018). To Memory Safety through Proofs. arXiv:1810.12190 |2 |0 |0
+|1-9 |Lehmann, Geller, Vazou, Jhala (2023). Flux: Liquid Types for Rust. PLDI 2023 (arXiv:2207.04034) |2 |0 |0
+|1-10 |Swamy, Rastogi, Fromherz, Merigoux, Ahman, Martínez (2020/2021). SteelCore: An Extensible Concurrent Separatio |1 |0 |0
+|1-11 |Choudhury, Eades, Eisenberg, Weirich (2021). A Graded Dependent Type System with a Usage-Aware Semantics (exte |0 |0 |1
+|1-12 |Toman, Siqi, Suenaga, Igarashi, Kobayashi (2020). ConSORT. arXiv:2002.07770。Tanaka, Sakayori, Kobayashi (2023) |0 |0 |1
+|1-13 |Ahmed, Fluet, Morrisett (2007). L³: A Linear Language with Locations. Fundamenta Informaticae 77(4) |0 |0 |0
+|1-14 |Krishnaswami, Pradic, Benton (2015). Integrating Linear and Dependent Types. POPL 2015 |0 |0 |0
+|2-1 |Jung, Jourdan, Krebbers, Dreyer (2018). RustBelt: Securing the Foundations of the Rust Programming Language. P |2 |0 |1
+|2-2 |Matsushita, Denis, Jourdan, Dreyer (2022). RustHornBelt: A Semantic Foundation for Functional Verification of  |0 |0 |3
+|2-3 |Gäher, Sammler, Jung, Krebbers, Dreyer (2024). RefinedRust: A Type System for High-Assurance Verification of R |4 |0 |0
+|2-4 |Lehmann, Geller, Vazou, Jhala (2023). Flux: Liquid Types for Rust. PLDI 2023. arXiv:2207.04034 |3 |1 |0
+|2-5 |Morris (2016). The Best of Both Worlds: Linear Functional Programming without Compromise. ICFP 2016. arXiv:161 |0 |0 |2
+|2-6 |Chen, Long, Xie (2026). A Calculus for Borrowability. arXiv:2611.31798v1 |0 |0 |1
+|2-7 |Astrauskas, Müller, Poli, Summers (2019). Leveraging Rust Types for Modular Specification and Verification. OO |2 |0 |0
+|2-8 |Borkowski, Vazou, Jhala (2022). Mechanizing Refinement Types. arXiv:2207.05617v1 |0 |0 |1
+|2-9 |Toman, Siqi, Suenaga, Igarashi, Kobayashi (2020). ConSORT: Context- and Flow-Sensitive Ownership Refinement Ty |1 |0 |0
+|2-10 |Diehl, Firsov, Stump (2018). Generic Zero-Cost Reuse for Dependent Types. ICFP 2018. arXiv:1803.08150 |1 |0 |0
+|2-11 |Bernardy, Boespflug, Newton, Peyton Jones, Spiwack (2018). Linear Haskell: Practical Linearity in a Higher-Ord |3 |0 |0
+|2-12 |Fu, Xi (2023). A Two-Level Linear Dependent Type Theory. arXiv:2309.08673v2 |0 |0 |1
+|2-13 |Moon, Eades, Orchard (2021). Graded Modal Dependent Type Theory. ESOP 2021. arXiv:2010.13163 |1 |0 |0
+|2-14 |Knoth, Wang, Polikarpova, Hoffmann (2019). Resource-Guided Program Synthesis (Extended Version). PLDI 2019. ar |0 |0 |1
+|2-15 |Xi, Zhu (2018). To Memory Safety through Proofs. arXiv:1810.12190 |2 |0 |0
+|3-1 |Thiemann, Vasconcelos. Label-Dependent Session Types. arXiv:1911.00705v2, 2019 (POPL 2020 掲載というのは記憶による) |2 |1 |0
+|3-2 |Brady. Idris 2: Quantitative Type Theory in Practice. arXiv:2104.00480, 2021 |2 |0 |0
+|3-3 |Sammler, Lepigre, Krebbers, Memarian, Dreyer, Garg. RefinedC: Automating the Foundational Verification of C Co |2 |0 |0
+|3-4 |Xi, Zhu. To Memory Safety through Proofs. arXiv:1810.12190, 2018 |1 |0 |0
+|3-5 |ATS-Postiats の prelude (githwxi/ATS-Postiats の master ブランチの prelude/basics_dyn.sats と prelude/basics_sta.sats。 |1 |0 |0
+|3-6 |Choudhury, Eades, Eisenberg, Weirich. A Graded Dependent Type System with a Usage-Aware Semantics (extended ve |1 |0 |0
+|3-7 |Fu, Xi. A Two-Level Linear Dependent Type Theory. arXiv:2309.08673v2, 2023 |3 |0 |0
+|3-8 |Gäher, Sammler, Jung, Krebbers, Dreyer. RefinedRust: A Type System for High-Assurance Verification of Rust Pro |1 |0 |0
+|3-9 |Lehmann, Geller, Vazou, Jhala. Flux: Liquid Types for Rust. PLDI 2023. arXiv:2207.04034 |2 |0 |0
+|3-10 |Toman, Siqi, Suenaga, Igarashi, Kobayashi. ConSORT: Context- and Flow-Sensitive Ownership Refinement Types for |1 |0 |0
+|3-11 |Fujiwara, Matsushita, Suenaga, Igarashi. Ownership Refinement Types for Pointer Arithmetic and Nested Arrays.  |1 |0 |0
+|4-1 |Sammler, Lepigre, Krebbers, Memarian, Dreyer, Garg (2021). RefinedC: Automating the Foundational Verification  |3 |0 |3
+|4-2 |Gäher, Sammler, Jung, Krebbers, Dreyer (2024). RefinedRust: A Type System for High-Assurance Verification of R |3 |0 |1
+|4-3 |Lehmann, Geller, Vazou, Jhala (2023). Flux: Liquid Types for Rust. PLDI 2023. arXiv:2207.04034v2。あわせて、Flux の手引 |4 |0 |0
+|4-4 |Xi, Zhu (2018). To Memory Safety through Proofs. arXiv:1810.12190. |2 |0 |0
+|4-5 |Bakst, Jhala (2015). Predicate Abstraction for Linked Data Structures (Alias Refinement Types). arXiv:1505.022 |3 |0 |0
+|4-6 |Chugh, Herman, Jhala (2012). Dependent Types for JavaScript. arXiv:1112.4106v2 (OOPSLA 2012 の本文に当たる版)。 |2 |0 |0
+|4-7 |Jung, Jourdan, Krebbers, Dreyer (2018). RustBelt: Securing the Foundations of the Rust Programming Language. P |2 |0 |0
+|4-8 |Capriotti, Danielsson, Vezzosi (2021). Higher Lenses. LICS 2021 に付く Agda のコード (github.com/nad/dependent-lenses |1 |1 |0
+|4-9 |Li, Foo, Ta, Chin (2026). Type Safety via Hoare Logic with Separation and Pure Types. arXiv:2607.25262v1. |1 |0 |0
+|4-10 |Toman, Siqi, Suenaga, Igarashi, Kobayashi (2020). ConSORT: Context- and Flow-Sensitive Ownership Refinement Ty |1 |1 |0
+|5-1 |Pottier, Protzenko 2013. Programming with Permissions in Mezzo. ICFP 2013. arXiv:1311.7242v1 |3 |0 |0
+|5-2 |Jung, Jourdan, Krebbers, Dreyer 2018. RustBelt: Securing the Foundations of the Rust Programming Language. POP |0 |0 |1
+|5-3 |Capriotti, Danielsson, Vezzosi 2021. Higher Lenses. LICS 2021. 読んだのは著者の Agda の証明コード (github.com/nad/dependent- |1 |0 |0
+|5-4 |Campos, Vasconcelos 2018. Dependent Types for Class-based Mutable Objects. ECOOP 2018, LIPIcs 109, 13:1-13:28 |1 |0 |0
+|5-5 |Steel のライブラリ (FStarLang/steel、main ブランチ、2026-12-24 に取得)。論文は Fromherz ほか 2021 (ICFP 2021) で、本文は読んでいない |2 |0 |0
+|5-6 |Gäher, Sammler, Jung, Krebbers, Dreyer 2024. RefinedRust: A Type System for High-Assurance Verification of Rus |2 |0 |0
+|5-7 |Lehmann, Geller, Vazou, Jhala 2023. Flux: Liquid Types for Rust. PLDI 2023. arXiv:2207.04034 |2 |0 |0
+|5-8 |Sammler, Lepigre, Krebbers, Memarian, Dreyer, Garg 2021. RefinedC: Automating the Foundational Verification of |2 |0 |0
+|5-9 |Vekris, Cosman, Jhala 2016. Refinement Types for TypeScript. PLDI 2016. arXiv:1604.02480v1 |1 |0 |0
+|5-10 |Toman, Siqi, Suenaga, Igarashi, Kobayashi 2020. ConSORT: Context- and Flow-Sensitive Ownership Refinement Type |1 |0 |0
+|5-11 |Li, Liu, Postol, Lampropoulos, Van Horn, Hicks 2022. A Formal Model of Checked C (Extended Version). CSF 2022. |1 |0 |0
+|5-12 |Xi, Zhu 2018. To Memory Safety through Proofs. arXiv:1810.12190 |0 |0 |0
+|6-1 |Pottier, Protzenko. Programming with Permissions in Mezzo. ICFP 2013. arXiv:1311.7242 |0 |0 |3
+|6-2 |Lehmann, Geller, Vazou, Jhala. Flux: Liquid Types for Rust. PLDI 2023. arXiv:2207.04034 |2 |0 |0
+|6-3 |Gäher, Sammler, Jung, Krebbers, Dreyer. RefinedRust: A Type System for High-Assurance Verification of Rust Pro |1 |0 |1
+|6-4 |Sammler, Lepigre, Krebbers, Memarian, Dreyer, Garg. RefinedC: Automating the Foundational Verification of C Co |1 |0 |0
+|6-5 |Xi, Zhu. To Memory Safety through Proofs. arXiv:1810.12190, 2018 |1 |0 |0
+|6-6 |Jung, Jourdan, Krebbers, Dreyer. RustBelt: Securing the Foundations of the Rust Programming Language. POPL 201 |2 |0 |0
+|6-7 |Steel のライブラリ (FStarLang/steel、main ブランチ、lib/steel/Steel.Effect.Common.fsti。2026-12-24 に取得)。論文ではない。 |2 |0 |0
+|6-8 |Brady. Idris 2: Quantitative Type Theory in Practice. ECOOP 2021. arXiv:2104.00480 |1 |0 |0
+|6-9 |Rust Design Patterns (rust-unofficial/patterns、main ブランチ、src/idioms/mem-replace.md。2026-12-24 に取得)。論文ではなく、書き方の |1 |1 |0
+|合計 | |108 |7 |24
+|===
+
+=== 崩れを除いて比べた断片
+
+`Q` は引用の断片、`T` は本文のいちばん近い箇所である。どちらも、英数字の語だけを、小文字にして並べてある。
+
+.1-2
+....
+Q: readme a prototype of rusthalt a semantic foundation for total correctness verification of rust programs
+T: halt a prototype of rusthalt a semantic foundation for total correctness verification of rust programs
+....
+
+.1-5
+....
+Q: we define a framing relation which specifies exactly how evaluation may affect the mutable store
+T: only differ from the value semantics specifies exactly how evaluation may affect the mutable store
+....
+
+.1-5
+....
+Q: theorem 2 value update refinement if e and u v ro r rw w and u e u u 0 then there exists a value v and pointer sets r0 r and w0 such that v e v v and u 0 v ro r0 rw w0 and w frame w0 0
+T: theorem 2 value update refinement if e and e and u v ro r rw w and v e v v u v ro r rw w and u e u u 0 then there and u e u u 0 then there exists r0 r and w0 such that exists a value v and pointer sets r0 r and w0 such that v e v v u 0 v ro r0 rw w0 and w frame w0
+....
+
+.1-11
+....
+Q: the soundness theorem states that our computations can go forward with the available resources without ever getting stuck
+T: the soundness theorem6 states that our computations can go forward with the available resources without ever getting stuck
+....
+
+.1-12
+....
+Q: theorem 3 3 soundness if then assertfail moreover the reduction does not get stuck
+T: theorem 3 3 soundness if h i then h i 6 assertfail moreover the reduction does not get stuck that is
+....
+
+.2-1
+....
+Q: our interpretation of types associates to every type an iris predicate own tid list val iprop
+T: our interpretation of types associates to every type an iris predicate j k own tid list val iprop this predicate
+....
+
+.2-2
+....
+Q: toward that end it formalizes rusthorn style verification by means of a type spec system which extends rust s type system or rather the type system of rust developed in rustbelt with generation of rusthorn style fol specifications
+T: formalizes rusthorn style verification by means of over but this does not involve any explicit communication a type spec system which extends rust s type system or between the borrower and the original owner so how can rather the type system of rust developed in rustbelt with we reason about this communication formally generation of rusthorn style
+....
+
+.2-2
+....
+Q: first the ownership predicate has the form t a t v extending the original rustbelt ownership predicate with a representation value a t which is used for rusthorn style verification
+T: first the ownership predicate has the form jtk v to account semantically for rusthorn style prophecies to extending the original rustbelt ownership predicate with understand the challenge consider what happens when we a representation value t which is used for rusthorn try to prove soundness
+....
+
+.2-2
+....
+Q: as seen above our type spec system associates each fragment of safe rust code with a spec in the form of a predicate transformer
+T: as seen above our type spec system object a t its representation t is the prophesied value associates each fragment of safe rust code with a spec in the that
+....
+
+.2-5
+....
+Q: we have claimed that quill is as expressive as functional languages without linearity to formalize that claim we will show that any expression typeable in oml jones s core calculus for qualified types 17 is also typeable in quill
+T: we have claimed that quill is as expressive as functional languages needed for typing in combination with theorem 3 this gives a without linearity to formalize that claim we will show that any expression typeable in oml jones s core calculus for qualified types 17 is also typeable
+....
+
+.2-5
+....
+Q: the crux of our argument is that by construction the syntax directed typing rules of quill can each be seen as generalizations of the corresponding rules of oml
+T: 0 the crux of our argument is that by construction the syntaxdirected typing rules of quill can each be seen as generalizations 0 m ie v j fresh m ie v v x n ie0 w of the corresponding rules of oml
+....
+
+.2-6
+....
+Q: theorem 4 2 fundamental property if e and then e
+T: rules theorem 4 2 fundamental property if and then combining
+....
+
+.2-8
+....
+Q: each rf derivation tree is a valid f tree after erasure
+T: that each derivation tree is a valid tree after erasure hybrid
+....
+
+.2-12
+....
+Q: theorem 10 erasure existence for any well typed program m a there exists an extracted version of it m such that the erasure relation m m a is derivable
+T: programs qiancheng fu and hongwei xi theorem 10 erasure existence for any well typed program there exists an extracted version of it such that the erasure relation is derivable
+....
+
+.2-14
+....
+Q: re2 is a conservative extension of synqid s refinement type system and raml s affine type system with linear potential annotations
+T: re2 is a conservative extension of synqid s call resyn then synthesizes a program that provably meets refinement type system and raml s affine type system
+....
+
+.4-1
+....
+Q: the basic goal a1 a2 g is a refinedc subsumption judgment logically it is equivalent to a1 a2 g
+T: example the basic goal 1 2 is a refinedc subsumption judgment logically it is equivalent to 1 2 the
+....
+
+.4-1
+....
+Q: accessing with type using evaluation context k resulting in 2 with type 2 and having type t with hole
+T: accessing with type using evaluation context place 2 2 2 2 resulting in 2 with type 2 and having type with hole reading
+....
+
+.4-1
+....
+Q: writing v2 with type 2 to 1 with type 1 resulting in 1 having type 3
+T: writing v2 with type 2 to 1 with type 1 write 1 1 v2 2 3 3 resulting in 1 having type 3 taking
+....
+
+.4-2
+....
+Q: is a place type context that describes the type of l o with a hole for the new type of l i
+T: purpose of is a place type context that describes the type of with a hole for the new type of concretely we
+....
+
+.5-2
+....
+Q: values of the option i32 type are represented by a sequence of two base values an integer value that represents the tag 0 for none and 1 for some and if the tag is 1 a value of type i32 for the argument t of some t if the tag is 0 the second value can be anything
+T: values of the option i32 type are represented by a sequence of two base values an integer value that represents the tag 0 for none and 1 for some and if the tag is 1 a value of type i32 for the argument t of some t if the tag is 0 inj i inj i the second
+....
+
+.6-1
+....
+Q: this implies that the above structural type cannot be folded to mlist a the tail field must be updated first
+T: this implies that the above structural we omit the definition of the kinding judgment it appears in the type cannot be folded to mlist a the tail field must be
+....
+
+.6-1
+....
+Q: writetag type checks a tag update instruction which modifies the tag carried by a memory block like write it requires an exclusive permission for this block it further requires the new tag b to carry the same number of fields as the previous tag a
+T: type checks a tag update instruction which modifies the tag carried by a memory block like w rite it requires an this is a conjunction of a function whose precondition is p and of exclusive permission for this block it further requires the new one copy of p because p is abstract it is considered affine hence tag b to carry the same number of fields as
+....
+
+.6-1
+....
+Q: it is worth noting that a and b need not belong to the same algebraic data type thus a memory block can be re used for a completely new purpose
+T: is desugared worth noting that a and b need not belong to the same algebraic by quantifiying x1 universally above the arrow and quantifying x2 data type thus a memory block can be re used for a
+....
+
+.6-3
+....
+Q: specifically a mut yoinked v t denotes that some of the reference s contents have been extracted here v records the original type stored in the reference which has to be put back before its lifetime ends
+T: the yoinked type specifically a mut yoinked denotes that some of the reference s contents have been extracted here records the original type stored in the reference which has to be put back before its lifetime ends
+....
+

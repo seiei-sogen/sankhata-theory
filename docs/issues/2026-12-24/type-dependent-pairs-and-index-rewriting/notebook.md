@@ -8,6 +8,11 @@
 台帳の行ごとに段が違うときは、いちばん遅れている行の段を書く。
 一周が終わったら、「終わり」と書く。
 
+2026-12-24 に、段 3 の途中で止めた。
+続きは、[引き継ぎのメモ](handover.adoc) を読んでから進める。
+メモには、行ごとの状態、段 3 の残り、証明の下書きの場所、再開の手順が書いてある。
+検証役の報告は、[reports.adoc](reports.adoc) に写してある。
+
 ## 問い
 
 足場の言語の項と手続き (`Syntax` の `Tm` と `Cmd`) と、足場の機械 (`Machine` の `run` と `runCmd`) についての問いである。
@@ -86,6 +91,13 @@ Flux、TLL、RefinedC は、小さなモデルにしない。文を比べるだ�
 
 分類は、対応する、記録のみ、却下、のどれかである。
 
+段 3 の検証役の結果は、まだ、この表に書いていない。
+届いた報告は [reports.adoc](reports.adoc) に、書き手が実物で確かめたことは [handover.adoc](handover.adoc) にある。
+文献役は、六つとも報告を返した。
+反例役は、4 番だけが報告を返した。
+ほかの五つは、検証役を立てる道具が利用の上限に当たって、止まった。
+分類は、再開してから行う。
+
 | 段 | 役 | 渡したもの | 指摘 | 実物で確かめた結果 | 分類 | 対応 |
 |---|---|---|---|---|---|---|
 
@@ -156,5 +168,5 @@ LC_ALL=C.UTF-8 timeout 600 nix shell -c agda +RTS -M3G -RTS SankhataTheory.agda
 - 段 7。Flux、TLL、RefinedC を小さなモデルにして止揚する周を、ネクストアクションの候補にする。
 - 文献。読んだ版の場所。RefinedC は `plv.mpi-sws.org/refinedc/paper.pdf`、RefinedRust は `plv.mpi-sws.org/refinedrust/paper-refinedrust.pdf` である。
 - 文献。取ってきたが、まだ読んでいないもの。Toman ほか (2020、arXiv:2002.07770)、Xi & Zhu (2018、arXiv:1810.12190)、Brady (2021、arXiv:2104.00480)、Aberlé (2024、arXiv:2401.15258)。取ってきたファイルは、作業に使った環境の一時的な場所にあり、残っているとは限らない。
-- 文献。つながらなかったサイト。www.cs.cmu.edu、dl.acm.org、export.arxiv.org、www.andrewwagner.io、people.cs.nott.ac.uk。環境の設定を変える頼みは、まだ出していない。
-- この周が終わったあとの段 0 で、PR #21 (対象は #18) のやりかけを見る。そのブランチの最後のコミットは、2026-12-23 09:54 (UTC) である。一日以上止まっていれば、引き継ぐ。
+- 文献。つながらなかったサイト。www.cs.cmu.edu、dl.acm.org、export.arxiv.org、www.andrewwagner.io、people.cs.nott.ac.uk。この五つを環境の設定に足す頼みは、2026-12-24 に、この周を止めるときに出すことにした。通ったかどうかは、環境の設定で確かめる。段 3 の文献役が挙げたほかのサイトは、[handover.adoc](handover.adoc) にある。
+- PR #21 (対象は #18) の一周は終わり、2026-12-24 に main に入った。そのノートの「いまの段」は「終わり」である。引き継ぐやりかけは、ない。main は、同じ日に、このブランチに取り込んだ。
