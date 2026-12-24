@@ -1,0 +1,82 @@
+-- 添字を書き換える手続きの型付けと、例
+--
+-- 依存する対 `A ▸ B` の第一成分は、第二成分の型を決める添字である。
+-- 添字を貸した手続きが、添字を書き換えるときの規則を調べる (`RewriteIndex`、`NaiveRewrite`)。
+-- 例は、足場の型が付かない項 `freeTagged` と、タグを持つ対をその場で書き換える手続き `unboxInPlace` である。
+--
+-- このモジュールは、予想の型を置く。
+module SankhataTheory.DependentRewrite where
+
+open import Cubical.Foundations.Prelude
+open import Cubical.Data.Bool using (true; false)
+open import Cubical.Data.List using (List; []; _∷_)
+open import Cubical.Data.Sigma using (Σ-syntax; _×_; _,_; fst; snd)
+open import Cubical.Data.Sum using (inl; inr)
+open import SankhataTheory.Syntax
+open import SankhataTheory.Typing using (Usage)
+open import SankhataTheory.Heap
+open import SankhataTheory.HProp hiding (⌜_⌝)
+open import SankhataTheory.Value
+open import SankhataTheory.Allocator
+open import SankhataTheory.Dependent
+open import SankhataTheory.DependentBorrow using (At)
+open import SankhataTheory.DependentTyping
+
+-- 添字を書き換える手続きの規則。
+-- 添字を貸した手続き `c` が、添字を、型 `P₁ γ .ty` の値 `P₁ γ .val` に書き換えるとする。
+-- 残った第二成分の表現が、新しい添字で決まる型 `B₁ γ (P₁ γ .val)` の値 `k γ` も表すなら、
+-- `onFst c` は、対 `A γ ▸ B γ` のある場所を、対 `P₁ γ .ty ▸ B₁ γ` のある場所に書き換える手続きとして、型が付く。
+-- 返したときの場所の型は、型付けに書いてある。条件は、場所に実際にある値についてだけ要る。
+-- 確保の回数は、`c` の確保の回数である。
+RewriteIndex : Type₁
+RewriteIndex = ∀ {Γ u c} {A : ⟪ Γ ⟫ → Sem} {B : (γ : ⟪ Γ ⟫) → A γ .Pure → Sem}
+  {v : (γ : ⟪ Γ ⟫) → (A γ ▸ B γ) .Pure} {P₁ Q : ⟪ Γ ⟫ → Typed}
+  {B₁ : (γ : ⟪ Γ ⟫) → P₁ γ .ty .Pure → Sem}
+  (d : HasCmdD Γ u (λ γ → A γ ∋ v γ .fst) c P₁ Q) (k : (γ : ⟪ Γ ⟫) → B₁ γ (P₁ γ .val) .Pure) →
+  (∀ γ {w} → B γ (v γ .fst) .Rep (v γ .snd) w ⊢ B₁ γ (P₁ γ .val) .Rep (k γ) w) →
+  Σ[ d' ∈ HasCmdD Γ u (λ γ → (A γ ▸ B γ) ∋ v γ) (onFst c)
+      (λ γ → (P₁ γ .ty ▸ B₁ γ) ∋ (P₁ γ .val , k γ)) Q ]
+    (∀ γ → allocsCmdD d' γ ≡ allocsCmdD d γ)
+
+-- 足場の型が付かない項 `freeTagged` に、型が付く。計算する純粋な関数は、`content` である。
+FreeTaggedTyped : Type₁
+FreeTaggedTyped =
+  HasTypeD (◇ ▹ (λ _ → ⌜ own (sum u64 u64) ⌝ ▸ MaybeBoxed)) (true ∷ []) freeTagged
+    (λ γ → ⌜ u64 ⌝ ∋ content (γ .snd))
+
+-- タグが `inl` の対は、第二成分に領域を持つ。
+-- その領域を取り出して `0` を置き、タグを `inr 0` に書き換え、取り出した領域を解放して、中身を返す。
+unboxInPlace : Cmd
+unboxInPlace =
+  seq (onSnd (exchange (lit (fromℕ 0))))
+    (seq (onFst (exchange (inr (lit (fromℕ 0))))) (ret (free (var 1))))
+
+-- `unboxInPlace` に、型が付く。
+-- 文脈にあるのは、証明の層だけの変数が二つで、タグの中身 `m` と、領域の中身 `n` である。
+-- 借りたときの場所の値は `(inl m , n)`、返したときの場所の値は `(inr 0 , 0)` で、結果は `n` である。
+-- 場所の型は、どちらも `⌜ sum u64 u64 ⌝ ▸ MaybeBoxed` である。
+UnboxTyped : Type₁
+UnboxTyped =
+  HasCmdD (◇ ▹ᵍ (λ _ → Word64) ▹ᵍ (λ _ → Word64)) []
+    (λ γ → (⌜ sum u64 u64 ⌝ ▸ MaybeBoxed) ∋ (inl (γ .fst .snd) , γ .snd)) unboxInPlace
+    (λ _ → (⌜ sum u64 u64 ⌝ ▸ MaybeBoxed) ∋ (inr (fromℕ 0) , fromℕ 0))
+    (λ γ → ⌜ u64 ⌝ ∋ γ .snd)
+
+-- 機械の計算についての主張。割り当て器 `L` は何でもよい。
+module _ (L : Allocator) where
+
+  open import SankhataTheory.Machine word64 L
+  open import SankhataTheory.Triple L
+
+  -- `RewriteIndex` から、残った第二成分についての条件を落としても、健全である。
+  -- つまり、添字を貸した手続きが、添字を同じ型の値 `x₁ γ` に書き換えて終わると、
+  -- 場所は、いつでも、新しい添字と、新しい添字で決まる型の何かの値 `y'` との対を表す。
+  NaiveRewrite : Type₁
+  NaiveRewrite = ∀ {Γ u c o} {A : ⟪ Γ ⟫ → Sem} {B : (γ : ⟪ Γ ⟫) → A γ .Pure → Sem}
+    {v : (γ : ⟪ Γ ⟫) → (A γ ▸ B γ) .Pure} {x₁ : (γ : ⟪ Γ ⟫) → A γ .Pure} {Q : ⟪ Γ ⟫ → Typed}
+    (d : HasCmdD Γ u (λ γ → A γ ∋ v γ .fst) c (λ γ → A γ ∋ x₁ γ) Q) (γ : ⟪ Γ ⟫) (ρ : List Val)
+    (p : Addr) (C : Val → Val) → Hole o C →
+    Σ[ y' ∈ B γ (x₁ γ) .Pure ]
+      CountedTriple (allocsCmdD d γ) (At p C (A γ ▸ B γ) (v γ) ∗ REnvD Γ u γ ρ)
+        (runCmd (onFst c) (p , o) ρ)
+        (λ r → At p C (A γ ▸ B γ) (x₁ γ , y') ∗ rep (Q γ) r)
