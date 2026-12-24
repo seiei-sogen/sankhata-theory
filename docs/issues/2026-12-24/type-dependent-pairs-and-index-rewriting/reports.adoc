@@ -9,11 +9,11 @@
 読むときに知っておくこと。
 
 * 報告の文は、検証役のものである。書き手 (この一周を進めたエージェント) は、文を直していない。除いたのは、調べた中身に関わらない、作業のしかたについての断り書きだけである。
-* 書き手が実物で確かめたのは、二つだけである。英語の引用を、取ってきた論文の本文と突き合わせたこと (最後の節)。反例役のファイルを、検査に掛け直したこと (link:handover.adoc[] の「このフォルダにあるもの」)。
+* 書き手が実物で確かめたのは、三つだけである。英語の引用を、取ってきた論文の本文と突き合わせたこと (最後の節)。反例役のファイルを、検査に掛け直したこと (link:handover.adoc[] の「このフォルダにあるもの」)。止まった試作の、合成の小さな例を、測り直したこと (link:handover.adoc[] の「止まった試作が測ったこと」)。
 * 指摘を、対応する、記録のみ、却下、に分けることは、まだしていない。台帳の重なりの欄も、まだ埋めていない。
 * 文献役には、書き手が既知か未知かをどう見込んでいるかを、渡していない。反例役には、書き手の見込みと証明の案を、渡していない。
 * `<一時の場所>` は、止めたセッションの一時的なフォルダである。そこにあったファイルは、残っているとは限らない。論文は、文献の名前と arXiv の番号から、取り直せる。
-* 試作の二つの報告は、英語のままである。
+* 試作の二つの報告は、英語のままである。止まった試作の記録にある手順の説明も、英語のままである。
 * 反例役 4 番の報告は、三つのモジュールを「コミットされていないファイルだった」と書く。これは、検証役の作業ツリーから見た話である。三つとも、段 2 のコミット `3127cd5` に入っている。検証役の作業ツリーが、それより古いコミットから作られていた。
 
 == 文献役
@@ -3273,8 +3273,10 @@ docs/issues/ は読んでいない。
 
 段 2 で、型付けの族の定義の形を三つの向きで試させた。
 二つが報告を返し、原因を調べる一つは、報告を返す前に止まった。
+止まった試作については、残っていた記録とファイルから写したものを、この節の終わりに置く。
 いまの `DependentTyping` の定義は、どちらの試作の形でもない (link:handover.adoc[] の「型付けの定義の形と、検査の重さ」)。
 試作の Agda のファイルは、このリポジトリには入れていない。
+止まった試作の、合成の小さな例の七つだけは、中身を、この文書に写してある。
 
 === 試作 computed-meaning
 
@@ -3730,6 +3732,650 @@ postTy (seq _ d₁ d₂) γ = postTy d₂ (γ , res d₁ γ)
 postTy (onFst _ B g _ d) γ = postTy d γ ▸ λ _ → B γ (g γ .fst)
 postTy (onSum A₁ B₁ s _ d₁ d₂) γ =
   split (s γ) (λ a p → postTy d₁ ((γ , a) , p) ⊕ B₁ γ) (λ b q → A₁ γ ⊕ postTy d₂ ((γ , b) , q))
+....
+
+=== 試作 diagnose (報告は返っていない)
+
+三つ目の試作は、検査が重くなる原因を調べた。
+報告を返す前に、検証役を立てる道具が利用の上限に当たって、止まった。
+止めたセッションには、試作が動かしたコマンドと出力の記録が、残っていた。
+試作が作ったファイルも、試作の作業ツリーに残っていた。
+この節は、書き手が、その二つから、スクリプトで写したものである。
+試作の文は、直していない。
+記録と、下に写したもののほかのファイルは、このリポジトリには入れていない。
+書き手が測り直したことは、link:handover.adoc[] の「止まった試作が測ったこと」に書いてある。
+
+==== 試作が、ファイルのはじめに書いたコメント
+
+試作は、止まる前に、三つのファイルのはじめに、分かったことを書いていた。
+`ProbeDiagBundle` と `ProbeDiagFullPTag` は、試作が「診断の結論を入れた試作」と呼ぶものである。
+`ProbeDiagBundleUse` は、その一つ目を使う関数を置いたものである。
+コメントの中の「下書き」は、試作が始まった時点の、書き手の `DependentTyping.agda` である。
+いまの `DependentTyping.agda` とは、形が違う。
+
+.`ProbeDiagBundle.agda` のはじめのコメント
+....
+-- 依存する対を持つ型付け (診断の結論を入れた試作)
+--
+-- 診断を始めたときの下書き `DependentTyping.agda` と同じ規則、同じ関数、同じ予想の型である。
+-- 型付けの族の宣言だけを、二点変えた。構成子の型は、一文字も変えていない。
+--
+-- 1. 文脈 `Γ` と使用 `u` を、添字ではなくパラメータにした。どの規則の結論でも、この二つは変数である。
+-- 2. 互いに依存する添字を、一つの組にまとめた。項では型 `T` と純粋な値 `f` (`TmSpec`)、
+--    手続きでは `A`、`A'`、`T`、`f` (`CmdSpec`) である。
+--    `HasTypeD` と `HasCmdD` は、まとめた族 `HasTypeB`、`HasCmdB` に、組を構成子の形で渡す別名である。
+--
+-- 理由。Cubical Agda は、添字付きの族の導出で場合分けする関数に、輸送 (`transpX`) の上で計算する節を足す。
+-- そのために、添字の単一化の逆写像を、単一化のステップごとに作って合成する。
+-- 添字の型が前の添字に依存していると (`Γ`、`A`、`A'` と `T`、`f` の順)、合成のたびに項が何倍にもなる。
+-- 下書きの検査が終わらないのは、このためである。
+-- 1 だけで、下書きにあった関数 (`allocsD`、`allocsCmdD`) の検査は終わる (`ProbeDiagFullP`)。
+-- ただし、結果の型が導出に依存する関数 (適合性の証明の形) では、輸送の節が大きくなり、まだメモリが尽きる。
+-- 2 のあとは、添字が、項と組、手続きと組の二つずつになり、その間に依存がない。
+--
+-- この族の導出で場合分けする関数は、二通りに書ける。どちらも、数秒で検査が終わる。
+--
+-- - 別名で書く (このモジュールの `allocsD`、`allocsCmdD`。`ProbeDiagBundleUseAlias`)。
+--   組が両辺とも構成子の形になり、単一化に対の構成子の単射性のステップが入る。
+--   Agda 2.8.0.2 は、このとき逆写像を作らず、輸送の節も足さない。
+--   そのとき出る警告 `UnsupportedIndexedMatch` は、このライブラリでは止めてある (`sankhata-theory.agda-lib`)。
+-- - 組を変数のままにして書く (`ProbeDiagBundleUse`)。単一化は変数への代入だけで済み、輸送の節も足される。
+....
+
+.`ProbeDiagFullPTag.agda` のはじめのコメント
+....
+-- 依存する対を持つ型付け (診断の結論を入れた試作)
+--
+-- 下書き `DependentTyping.agda` と同じ規則、同じ関数、同じ予想の型である。
+-- 型付けの族の宣言だけを、二点変えた。構成子の型は、一文字も変えていない。
+--
+-- 1. 文脈 `Γ` と使用 `u` を、添字ではなくパラメータにした。どの規則の結論でも、この二つは変数である。
+-- 2. 構成子が一つの型 `Tag` の添字を足した。`HasTypeD` と `HasCmdD` は、その添字を `tag` に固定した別名である。
+--
+-- 理由。Cubical Agda は、添字付きの族の導出で場合分けする関数に、輸送 (`transpX`) の上で計算する節を足す。
+-- そのために、添字の単一化の逆写像を、単一化のステップごとに作って合成する。
+-- 添字の型が前の添字に依存していると (`Γ`、`A`、`A'` と `T`、`f` の順)、合成のたびに項が何倍にもなる。
+-- 下書きの検査が終わらないのは、このためである。
+-- 1 は、合成するステップを減らす。これだけで、このモジュールの検査は終わる。
+-- ただし、結果の型が導出に依存する関数 (適合性の証明の形) では、輸送の節を作る所で、まだメモリが尽きる。
+-- 2 は、単一化に、構成子の単射性のステップ (`tag = tag`) を入れる。
+-- Agda 2.8.0.2 は、このステップがあると逆写像を作らず、輸送の節も足さない。
+-- そのとき出る警告 `UnsupportedIndexedMatch` は、このライブラリでは止めてある (`sankhata-theory.agda-lib`)。
+-- 導出で場合分けする関数は、輸送した導出の上では計算しなくなる。
+--
+-- 2 が効くのは、型の中の印が `tag` と書いてあるときだけである。
+-- `HasCmdD′ Γ u A c A' T f t` の `t` を変数にした型の値で場合分けすると、逆写像を作る計算が戻る。
+....
+
+.`ProbeDiagBundleUse.agda` のはじめのコメント
+....
+-- 診断用の試作 (ProbeDiagBundleUse)。
+--
+-- `ProbeDiagBundle` (互いに依存する添字を、一つの組にまとめた型付け) の導出で場合分けする関数を、
+-- 添字の組を変数 `S` のままにした型で書く。別名 `HasTypeD`、`HasCmdD` は使わない。
+-- このとき、添字の単一化は、変数への代入だけで済む。Agda は逆写像を作り、輸送の上で計算する節も足す。
+-- 確保の回数を数える関数と、結果の型が導出そのものに依存する関数 (適合性の証明と同じ形) を置く。
+-- 最後に、同じ関数が、別名 `HasTypeD`、`HasCmdD` で書いた型でも、そのまま使えることを確かめる。
+....
+
+==== 合成の小さな例
+
+試作は、足場の定義を使わない小さな族を、スクリプトで作って、時間を測った。
+どの族も、構成子が一つで、構成子の結論の添字は、どれも変数である。
+`ProbeDiagChain<k>` は、添字が k 個で、添字の型が、前の添字すべてに依存する。
+`ProbeDiagFlat<k>` は、添字が k 個で、添字の型が、互いに依存しない。
+k だけが違うファイルは、一つだけを写す。
+
+.`ProbeDiagChain3.agda`。添字が三つの鎖
+....
+-- 診断用の試作 (ProbeDiagChain3)。添字が 3 個で、構成子の結論の添字がどれも変数である族。
+-- 添字の型は、前の添字すべてに依存する。
+module SankhataTheory.ProbeDiagChain3 where
+
+open import Cubical.Foundations.Prelude
+open import Cubical.Data.Nat using (ℕ)
+
+data D : (A₁ : Type) (A₂ : (x₁ : A₁) → Type) (A₃ : (x₁ : A₁) (x₂ : A₂ x₁) → Type) → Type₁ where
+  c : {A₁ : Type} {A₂ : (x₁ : A₁) → Type} {A₃ : (x₁ : A₁) (x₂ : A₂ x₁) → Type} →
+    ((x₁ : A₁) (x₂ : A₂ x₁) → A₃ x₁ x₂) → D A₁ A₂ A₃
+
+f : {A₁ : Type} {A₂ : (x₁ : A₁) → Type} {A₃ : (x₁ : A₁) (x₂ : A₂ x₁) → Type} → D A₁ A₂ A₃ → ℕ
+f (c _) = 0
+....
+
+.`ProbeDiagFlat4.agda`。依存しない添字が四つ
+....
+-- 診断用の試作 (ProbeDiagFlat4)。添字が 4 個で、構成子の結論の添字がどれも変数である族。
+-- 添字の型は、互いに依存しない。
+module SankhataTheory.ProbeDiagFlat4 where
+
+open import Cubical.Foundations.Prelude
+open import Cubical.Data.Nat using (ℕ)
+
+data D : (A₁ : Type) (A₂ : Type) (A₃ : Type) (A₄ : Type) → Type₁ where
+  c : {A₁ : Type} {A₂ : Type} {A₃ : Type} {A₄ : Type} →
+    (A₁ → A₂ → A₃ → A₄) → D A₁ A₂ A₃ A₄
+
+f : {A₁ : Type} {A₂ : Type} {A₃ : Type} {A₄ : Type} → D A₁ A₂ A₃ A₄ → ℕ
+f (c _) = 0
+....
+
+.`ProbeDiagChain6Tag.agda`。添字が六つの鎖に、構成子が一つの型 `Tag` の添字を足したもの
+....
+-- 診断用の試作 (ProbeDiagChain6Tag)。`ProbeDiagChain6` に、構成子が一つの型 `Tag` の添字を足したもの。
+-- 添字が 6 個で、構成子の結論の添字がどれも変数である族。
+-- 添字の型は、前の添字すべてに依存する。
+module SankhataTheory.ProbeDiagChain6Tag where
+
+open import Cubical.Foundations.Prelude
+open import Cubical.Data.Nat using (ℕ)
+
+data Tag : Type where
+  tag : Tag
+
+data D : (A₁ : Type) (A₂ : (x₁ : A₁) → Type) (A₃ : (x₁ : A₁) (x₂ : A₂ x₁) → Type) (A₄ : (x₁ : A₁) (x₂ : A₂ x₁) (x₃ : A₃ x₁ x₂) → Type) (A₅ : (x₁ : A₁) (x₂ : A₂ x₁) (x₃ : A₃ x₁ x₂) (x₄ : A₄ x₁ x₂ x₃) → Type) (A₆ : (x₁ : A₁) (x₂ : A₂ x₁) (x₃ : A₃ x₁ x₂) (x₄ : A₄ x₁ x₂ x₃) (x₅ : A₅ x₁ x₂ x₃ x₄) → Type) → Tag → Type₁ where
+  c : {A₁ : Type} {A₂ : (x₁ : A₁) → Type} {A₃ : (x₁ : A₁) (x₂ : A₂ x₁) → Type} {A₄ : (x₁ : A₁) (x₂ : A₂ x₁) (x₃ : A₃ x₁ x₂) → Type} {A₅ : (x₁ : A₁) (x₂ : A₂ x₁) (x₃ : A₃ x₁ x₂) (x₄ : A₄ x₁ x₂ x₃) → Type} {A₆ : (x₁ : A₁) (x₂ : A₂ x₁) (x₃ : A₃ x₁ x₂) (x₄ : A₄ x₁ x₂ x₃) (x₅ : A₅ x₁ x₂ x₃ x₄) → Type} →
+    ((x₁ : A₁) (x₂ : A₂ x₁) (x₃ : A₃ x₁ x₂) (x₄ : A₄ x₁ x₂ x₃) (x₅ : A₅ x₁ x₂ x₃ x₄) → A₆ x₁ x₂ x₃ x₄ x₅) → D A₁ A₂ A₃ A₄ A₅ A₆ tag
+
+f : {A₁ : Type} {A₂ : (x₁ : A₁) → Type} {A₃ : (x₁ : A₁) (x₂ : A₂ x₁) → Type} {A₄ : (x₁ : A₁) (x₂ : A₂ x₁) (x₃ : A₃ x₁ x₂) → Type} {A₅ : (x₁ : A₁) (x₂ : A₂ x₁) (x₃ : A₃ x₁ x₂) (x₄ : A₄ x₁ x₂ x₃) → Type} {A₆ : (x₁ : A₁) (x₂ : A₂ x₁) (x₃ : A₃ x₁ x₂) (x₄ : A₄ x₁ x₂ x₃) (x₅ : A₅ x₁ x₂ x₃ x₄) → Type} → D A₁ A₂ A₃ A₄ A₅ A₆ tag → ℕ
+f (c _) = 0
+....
+
+.`ProbeDiagBundle6V.agda`。六つの添字を、一つの組にまとめたもの。関数の型では、組を変数で書く
+....
+-- 診断用の試作 (ProbeDiagBundle6V)。`ProbeDiagChain6` の六つの添字を、入れ子の対一つにまとめた族。
+-- 関数の型では、まとめた添字を変数 `S` と書く。
+module SankhataTheory.ProbeDiagBundle6V where
+
+open import Cubical.Foundations.Prelude
+open import Cubical.Data.Nat using (ℕ)
+open import Cubical.Data.Sigma using (Σ-syntax; _,_)
+
+-- 前の添字すべてに依存する六つの型の族の組。
+Spec : Type₁
+Spec = Σ[ A₁ ∈ Type ] Σ[ A₂ ∈ ((x₁ : A₁) → Type) ] Σ[ A₃ ∈ ((x₁ : A₁) (x₂ : A₂ x₁) → Type) ]
+  Σ[ A₄ ∈ ((x₁ : A₁) (x₂ : A₂ x₁) (x₃ : A₃ x₁ x₂) → Type) ]
+  Σ[ A₅ ∈ ((x₁ : A₁) (x₂ : A₂ x₁) (x₃ : A₃ x₁ x₂) (x₄ : A₄ x₁ x₂ x₃) → Type) ]
+  ((x₁ : A₁) (x₂ : A₂ x₁) (x₃ : A₃ x₁ x₂) (x₄ : A₄ x₁ x₂ x₃) (x₅ : A₅ x₁ x₂ x₃ x₄) → Type)
+
+data D : Spec → Type₁ where
+  c : {A₁ : Type} {A₂ : (x₁ : A₁) → Type} {A₃ : (x₁ : A₁) (x₂ : A₂ x₁) → Type}
+    {A₄ : (x₁ : A₁) (x₂ : A₂ x₁) (x₃ : A₃ x₁ x₂) → Type}
+    {A₅ : (x₁ : A₁) (x₂ : A₂ x₁) (x₃ : A₃ x₁ x₂) (x₄ : A₄ x₁ x₂ x₃) → Type}
+    {A₆ : (x₁ : A₁) (x₂ : A₂ x₁) (x₃ : A₃ x₁ x₂) (x₄ : A₄ x₁ x₂ x₃) (x₅ : A₅ x₁ x₂ x₃ x₄) → Type} →
+    ((x₁ : A₁) (x₂ : A₂ x₁) (x₃ : A₃ x₁ x₂) (x₄ : A₄ x₁ x₂ x₃) (x₅ : A₅ x₁ x₂ x₃ x₄) → A₆ x₁ x₂ x₃ x₄ x₅) →
+    D (A₁ , A₂ , A₃ , A₄ , A₅ , A₆)
+
+f : {S : Spec} → D S → ℕ
+f (c _) = 0
+....
+
+.`ProbeDiagBundle6C.agda`。同じ族。関数の型では、組を構成子の形で書く
+....
+-- 診断用の試作 (ProbeDiagBundle6C)。`ProbeDiagChain6` の六つの添字を、入れ子の対一つにまとめた族。
+-- 関数の型では、まとめた添字を、対の構成子の形 `(A₁ , A₂ , A₃ , A₄ , A₅ , A₆)` で書く。
+module SankhataTheory.ProbeDiagBundle6C where
+
+open import Cubical.Foundations.Prelude
+open import Cubical.Data.Nat using (ℕ)
+open import Cubical.Data.Sigma using (Σ-syntax; _,_)
+
+-- 前の添字すべてに依存する六つの型の族の組。
+Spec : Type₁
+Spec = Σ[ A₁ ∈ Type ] Σ[ A₂ ∈ ((x₁ : A₁) → Type) ] Σ[ A₃ ∈ ((x₁ : A₁) (x₂ : A₂ x₁) → Type) ]
+  Σ[ A₄ ∈ ((x₁ : A₁) (x₂ : A₂ x₁) (x₃ : A₃ x₁ x₂) → Type) ]
+  Σ[ A₅ ∈ ((x₁ : A₁) (x₂ : A₂ x₁) (x₃ : A₃ x₁ x₂) (x₄ : A₄ x₁ x₂ x₃) → Type) ]
+  ((x₁ : A₁) (x₂ : A₂ x₁) (x₃ : A₃ x₁ x₂) (x₄ : A₄ x₁ x₂ x₃) (x₅ : A₅ x₁ x₂ x₃ x₄) → Type)
+
+data D : Spec → Type₁ where
+  c : {A₁ : Type} {A₂ : (x₁ : A₁) → Type} {A₃ : (x₁ : A₁) (x₂ : A₂ x₁) → Type}
+    {A₄ : (x₁ : A₁) (x₂ : A₂ x₁) (x₃ : A₃ x₁ x₂) → Type}
+    {A₅ : (x₁ : A₁) (x₂ : A₂ x₁) (x₃ : A₃ x₁ x₂) (x₄ : A₄ x₁ x₂ x₃) → Type}
+    {A₆ : (x₁ : A₁) (x₂ : A₂ x₁) (x₃ : A₃ x₁ x₂) (x₄ : A₄ x₁ x₂ x₃) (x₅ : A₅ x₁ x₂ x₃ x₄) → Type} →
+    ((x₁ : A₁) (x₂ : A₂ x₁) (x₃ : A₃ x₁ x₂) (x₄ : A₄ x₁ x₂ x₃) (x₅ : A₅ x₁ x₂ x₃ x₄) → A₆ x₁ x₂ x₃ x₄ x₅) →
+    D (A₁ , A₂ , A₃ , A₄ , A₅ , A₆)
+
+f : {A₁ : Type} {A₂ : (x₁ : A₁) → Type} {A₃ : (x₁ : A₁) (x₂ : A₂ x₁) → Type}
+  {A₄ : (x₁ : A₁) (x₂ : A₂ x₁) (x₃ : A₃ x₁ x₂) → Type}
+  {A₅ : (x₁ : A₁) (x₂ : A₂ x₁) (x₃ : A₃ x₁ x₂) (x₄ : A₄ x₁ x₂ x₃) → Type}
+  {A₆ : (x₁ : A₁) (x₂ : A₂ x₁) (x₃ : A₃ x₁ x₂) (x₄ : A₄ x₁ x₂ x₃) (x₅ : A₅ x₁ x₂ x₃ x₄) → Type} →
+  D (A₁ , A₂ , A₃ , A₄ , A₅ , A₆) → ℕ
+f (c _) = 0
+....
+
+.`ProbeDiagChain4Dep.agda`。添字が四つの鎖に、結果の型が導出に依存する関数 `g` を足したもの
+....
+-- 診断用の試作 (ProbeDiagChain4Dep)。結果の型が導出に依存する関数 `g` を足した。添字が 4 個で、構成子の結論の添字がどれも変数である族。
+-- 添字の型は、前の添字すべてに依存する。
+module SankhataTheory.ProbeDiagChain4Dep where
+
+open import Cubical.Foundations.Prelude
+open import Cubical.Data.Nat using (ℕ)
+
+data D : (A₁ : Type) (A₂ : (x₁ : A₁) → Type) (A₃ : (x₁ : A₁) (x₂ : A₂ x₁) → Type) (A₄ : (x₁ : A₁) (x₂ : A₂ x₁) (x₃ : A₃ x₁ x₂) → Type) → Type₁ where
+  c : {A₁ : Type} {A₂ : (x₁ : A₁) → Type} {A₃ : (x₁ : A₁) (x₂ : A₂ x₁) → Type} {A₄ : (x₁ : A₁) (x₂ : A₂ x₁) (x₃ : A₃ x₁ x₂) → Type} →
+    ((x₁ : A₁) (x₂ : A₂ x₁) (x₃ : A₃ x₁ x₂) → A₄ x₁ x₂ x₃) → D A₁ A₂ A₃ A₄
+
+f : {A₁ : Type} {A₂ : (x₁ : A₁) → Type} {A₃ : (x₁ : A₁) (x₂ : A₂ x₁) → Type} {A₄ : (x₁ : A₁) (x₂ : A₂ x₁) (x₃ : A₃ x₁ x₂) → Type} → D A₁ A₂ A₃ A₄ → ℕ
+f (c _) = 0
+
+g : {A₁ : Type} {A₂ : (x₁ : A₁) → Type} {A₃ : (x₁ : A₁) (x₂ : A₂ x₁) → Type} {A₄ : (x₁ : A₁) (x₂ : A₂ x₁) (x₃ : A₃ x₁ x₂) → Type} (d : D A₁ A₂ A₃ A₄) → f d ≡ f d
+g (c _) = refl
+....
+
+.`ProbeDiagBundle6VDep.agda`。組にまとめた族に、同じ形の関数 `g` を足したもの
+....
+-- 診断用の試作 (ProbeDiagBundle6VDep)。`ProbeDiagChain6` の六つの添字を、入れ子の対一つにまとめた族。
+-- 関数の型では、まとめた添字を変数 `S` と書く。結果の型が導出に依存する関数 `g` を足した。
+module SankhataTheory.ProbeDiagBundle6VDep where
+
+open import Cubical.Foundations.Prelude
+open import Cubical.Data.Nat using (ℕ)
+open import Cubical.Data.Sigma using (Σ-syntax; _,_)
+
+-- 前の添字すべてに依存する六つの型の族の組。
+Spec : Type₁
+Spec = Σ[ A₁ ∈ Type ] Σ[ A₂ ∈ ((x₁ : A₁) → Type) ] Σ[ A₃ ∈ ((x₁ : A₁) (x₂ : A₂ x₁) → Type) ]
+  Σ[ A₄ ∈ ((x₁ : A₁) (x₂ : A₂ x₁) (x₃ : A₃ x₁ x₂) → Type) ]
+  Σ[ A₅ ∈ ((x₁ : A₁) (x₂ : A₂ x₁) (x₃ : A₃ x₁ x₂) (x₄ : A₄ x₁ x₂ x₃) → Type) ]
+  ((x₁ : A₁) (x₂ : A₂ x₁) (x₃ : A₃ x₁ x₂) (x₄ : A₄ x₁ x₂ x₃) (x₅ : A₅ x₁ x₂ x₃ x₄) → Type)
+
+data D : Spec → Type₁ where
+  c : {A₁ : Type} {A₂ : (x₁ : A₁) → Type} {A₃ : (x₁ : A₁) (x₂ : A₂ x₁) → Type}
+    {A₄ : (x₁ : A₁) (x₂ : A₂ x₁) (x₃ : A₃ x₁ x₂) → Type}
+    {A₅ : (x₁ : A₁) (x₂ : A₂ x₁) (x₃ : A₃ x₁ x₂) (x₄ : A₄ x₁ x₂ x₃) → Type}
+    {A₆ : (x₁ : A₁) (x₂ : A₂ x₁) (x₃ : A₃ x₁ x₂) (x₄ : A₄ x₁ x₂ x₃) (x₅ : A₅ x₁ x₂ x₃ x₄) → Type} →
+    ((x₁ : A₁) (x₂ : A₂ x₁) (x₃ : A₃ x₁ x₂) (x₄ : A₄ x₁ x₂ x₃) (x₅ : A₅ x₁ x₂ x₃ x₄) → A₆ x₁ x₂ x₃ x₄ x₅) →
+    D (A₁ , A₂ , A₃ , A₄ , A₅ , A₆)
+
+f : {S : Spec} → D S → ℕ
+f (c _) = 0
+
+g : {S : Spec} (d : D S) → f d ≡ f d
+g (c _) = refl
+....
+
+==== 試作が動かした検査と、その結果
+
+試作が Agda を動かした手順を、記録にある順に、残らず並べる。
+手順の番号は、試作が道具を使った回の、通し番号である。
+説明は、試作が、その手順に付けたものである。
+結果の行は、出力から、スクリプトで抜き出した。
+抜き出したのは、終了の値と時間の行、Agda の `--profile=internal` の `Total` の行、使ったメモリを言う行、試作のスクリプトがファイルを書いたことを言う行である。
+
+* `exit=` は、終了の値である。0 は通った、42 は Agda のエラー、124 は時間切れ、251 はメモリ切れ (上限は 3 GB) である。`elapsed=` は、かかった秒数である。
+* 一つの手順が、いくつかのファイルを順に検査したときは、結果の行も、その順に並ぶ。
+* 試作の道具は、終了の行を、二度出すことがある。
+* 手順 17 の終了の値 71 は、Agda のオプションの組み合わせのエラーである。手順 18 と 23 は、測定ではない。
+* 同じ時間帯に、ほかの二つの試作も、別の作業ツリーで Agda を動かしていた。時間は、その分、ぶれうる。
+
+.手順 14: Check the definitions-only probe (120 s cap)
+....
+exit=0 elapsed=5s
+....
+
+.手順 15: Check the seq-only probe with a constant function (150 s cap)
+....
+exit=0 elapsed=37s
+....
+
+.手順 17: Profile the seq-only probe (internal and definitions profiles)
+....
+exit=71 elapsed=0s
+....
+
+.手順 18: Profile the seq-only probe (internal profile)
+....
+Total 2,295ms
+exit=0 elapsed=2s
+....
+
+.手順 20: Profile the seq-only probe with the internal profile, forcing a recheck
+....
+exit=0 elapsed=34s
+Total 34,184ms
+exit=0 elapsed=34s
+....
+
+.手順 23: Check the Agda version and whether a matching source tag exists
+....
+exit=0 elapsed=0s
+....
+
+.手順 30: Run the seq-only probe with timestamped phase markers
+....
+exit=0 elapsed=35s
+....
+
+.手順 35: Trace the left-inverse construction steps with timestamps (300 s cap)
+....
+exit=124 elapsed=300s
+....
+
+.手順 36: Variant V1: make Γ and u parameters; measure on the seq-only probe
+....
+wrote ProbeDiagSeqP.agda with constructors ['seq'] opts ['--params']
+exit=0 elapsed=5s
+....
+
+.手順 37: Full nine-constructor family with Γ,u as parameters and a constant nine-clause function
+....
+wrote ProbeDiagAllP.agda with constructors ['exchange', 'ret', 'seq', 'onFst', 'onSnd', 'onOwn', 'onSum', 'subCmd', 'pre'] opts ['--params']
+exit=0 elapsed=13s
+....
+
+.手順 38: Full draft (all constructors, real functions, conjecture types) with Γ,u as parameters
+....
+wrote ProbeDiagFullP.agda with constructors ['exchange', 'ret', 'seq', 'onFst', 'onSnd', 'onOwn', 'onSum', 'subCmd', 'pre'] opts ['--params']
+exit=0 elapsed=13s
+Total 13,032ms
+exit=0 elapsed=13s
+....
+
+.手順 41: Variant: only Γ as a parameter (u stays an index), seq-only probe
+....
+wrote ProbeDiagSeqG variant gammaparam
+exit=0 elapsed=4s
+Total 4,443ms
+exit=0 elapsed=4s
+....
+
+.手順 42: Run variations: drop index f, non-dependent A'/T, first-order indices only
+....
+wrote ProbeDiagSeq_dropf variant dropf
+exit=0 elapsed=9s
+Total 8,879ms
+exit=0 elapsed=9s
+wrote ProbeDiagSeq_nodep variant nodep
+exit=0 elapsed=7s
+Total 6,594ms
+exit=0 elapsed=7s
+wrote ProbeDiagSeq_firstorder variant firstorder
+exit=0 elapsed=2s
+Total 2,564ms
+exit=0 elapsed=2s
+....
+
+.手順 43: Run variations: function inside a parameterized module, recursive clause, no Cmd index
+....
+wrote ProbeDiagSeq_inmodule variant inmodule
+exit=0 elapsed=34s
+Total 34,216ms
+exit=0 elapsed=34s
+wrote ProbeDiagSeq_recursive variant recursive
+exit=0 elapsed=35s
+Total 34,725ms
+exit=0 elapsed=35s
+wrote ProbeDiagSeq_noc variant noc
+exit=0 elapsed=23s
+Total 22,636ms
+exit=0 elapsed=23s
+....
+
+.手順 44: Variant: only u as a parameter of HasCmdD (Γ stays an index)
+....
+exit=0 elapsed=24s
+Total 22,937ms
+exit=0 elapsed=24s
+....
+
+.手順 45: Profile the definitions-only probe and the Γ,u-parameter seq probe
+....
+exit=0 elapsed=3s
+Total 2,972ms
+exit=0 elapsed=3s
+exit=0 elapsed=4s
+Total 4,124ms
+exit=0 elapsed=4s
+....
+
+.手順 46: Full draft with only Γ as a parameter
+....
+wrote ProbeDiagFullG.agda with constructors ['exchange', 'ret', 'seq', 'onFst', 'onSnd', 'onOwn', 'onSum', 'subCmd', 'pre'] opts ['--gammaparam']
+exit=0 elapsed=19s
+Total 18,775ms
+exit=0 elapsed=19s
+....
+
+.手順 48: Check a derivation-dependent function on the parameterized judgment
+....
+exit=251 elapsed=125s
+agda: Heap exhausted;
+exit=251 elapsed=125s
+....
+
+.手順 49: Trace where the derivation-dependent function stalls
+....
+exit=124 elapsed=150s
+....
+
+.手順 53: Measure the seq-only probe with the dummy tag index (no parameters)
+....
+exit=0 elapsed=4s
+Total 3,193ms
+exit=0 elapsed=4s
+....
+
+.手順 54: Full draft with the tag index, without and with Γ,u parameters
+....
+wrote ProbeDiagFullTag.agda with constructors ['exchange', 'ret', 'seq', 'onFst', 'onSnd', 'onOwn', 'onSum', 'subCmd', 'pre'] opts ['--tag']
+exit=0 elapsed=4s
+Total 4,722ms
+exit=0 elapsed=4s
+wrote ProbeDiagFullPTag.agda with constructors ['exchange', 'ret', 'seq', 'onFst', 'onSnd', 'onOwn', 'onSum', 'subCmd', 'pre'] opts ['--params', '--tag']
+exit=0 elapsed=4s
+Total 3,811ms
+exit=0 elapsed=4s
+....
+
+.手順 55: Check the derivation-dependent skeleton on the tagged judgments
+....
+exit=0 elapsed=3s
+Total 2,638ms
+exit=0 elapsed=3s
+Total 2,658ms
+exit=0 elapsed=3s
+....
+
+.手順 56: Baseline: all nine constructors with a constant function, 300 s cap, with phase markers
+....
+wrote ProbeDiagAll.agda with constructors ['exchange', 'ret', 'seq', 'onFst', 'onSnd', 'onOwn', 'onSum', 'subCmd', 'pre'] opts []
+exit=251 elapsed=236s
+agda: Heap exhausted;
+exit=251 elapsed=236s
+....
+
+.手順 58: Synthetic scaling test: dependent chain of k variable indices (k = 2, 3, 4)
+....
+wrote ProbeDiagChain3
+exit=0 elapsed=0s
+Total 492ms
+exit=0 elapsed=0s
+exit=0 elapsed=1s
+Total 604ms
+exit=0 elapsed=1s
+exit=0 elapsed=3s
+Total 2,646ms
+exit=0 elapsed=3s
+....
+
+.手順 59: Synthetic chain scaling for k = 5, 6 with full profiles
+....
+Total 2,646ms
+exit=0 elapsed=3s
+exit=0 elapsed=63s
+Total 62,309ms
+exit=251 elapsed=107s
+agda: Heap exhausted;
+exit=251 elapsed=107s
+....
+
+.手順 60: Synthetic scaling test: k independent variable indices (k = 4, 6, 8)
+....
+exit=0 elapsed=0s
+Total 515ms
+exit=0 elapsed=0s
+exit=0 elapsed=1s
+Total 642ms
+exit=0 elapsed=1s
+Total 1,424ms
+exit=0 elapsed=1s
+....
+
+.手順 61: Synthetic chain of 6 dependent indices plus the dummy tag index
+....
+exit=0 elapsed=4s
+Total 4,245ms
+exit=0 elapsed=4s
+....
+
+.手順 62: Show the profile of the tagged synthetic chain and interface file sizes
+....
+Total 4,245ms
+exit=0 elapsed=4s
+....
+
+.手順 63: Parameters-only judgment: function whose result type depends on the indices but not on the derivation
+....
+exit=0 elapsed=16s
+Total 14,987ms
+exit=0 elapsed=16s
+....
+
+.手順 64: Parameters-only judgment: non-recursive function whose result type mentions the derivation
+....
+exit=251 elapsed=136s
+agda: Heap exhausted;
+exit=251 elapsed=136s
+....
+
+.手順 67: Check that the tag trick is lost when the tag index is a variable in the function's type
+....
+exit=0 elapsed=57s
+Total 56,966ms
+exit=0 elapsed=57s
+....
+
+.手順 68: Add example derivations to the usage probe and re-check it
+....
+exit=0 elapsed=4s
+Total 4,721ms
+exit=0 elapsed=4s
+....
+
+.手順 69: Final timings and memory for the recommended prototype modules
+....
+exit=0 elapsed=5s
+Total 4,651ms
+233,265,360 bytes maximum residency (23 sample(s))
+428 MiB total memory in use (0 MiB lost due to fragmentation)
+exit=0 elapsed=3s
+Total 2,865ms
+145,597,288 bytes maximum residency (21 sample(s))
+248 MiB total memory in use (0 MiB lost due to fragmentation)
+....
+
+.手順 70: Timings and memory for the parameters-only prototype and the baseline seq probe
+....
+exit=0 elapsed=14s
+Total 14,197ms
+677,872,800 bytes maximum residency (38 sample(s))
+1467 MiB total memory in use (0 MiB lost due to fragmentation)
+exit=0 elapsed=39s
+Total 38,298ms
+1,159,549,072 bytes maximum residency (46 sample(s))
+2546 MiB total memory in use (0 MiB lost due to fragmentation)
+....
+
+.手順 71: Locate where the derivation-dependent function on the parameters-only judgment runs out of memory
+....
+exit=251 elapsed=142s
+agda: Heap exhausted;
+exit=251 elapsed=142s
+....
+
+.手順 72: Synthetic test: six dependent indices bundled into one Σ index, variable vs constructor form in the function type
+....
+exit=0 elapsed=1s
+Total 549ms
+exit=0 elapsed=1s
+Total 588ms
+exit=0 elapsed=1s
+....
+
+.手順 73: Synthetic test: derivation-dependent result type on the bundled family and on the unbundled chain of four
+....
+exit=0 elapsed=0s
+Total 540ms
+exit=0 elapsed=0s
+exit=0 elapsed=26s
+Total 25,080ms
+exit=0 elapsed=26s
+....
+
+.手順 79: Original judgment with dependent indices bundled into one Σ index behind aliases
+....
+wrote ProbeDiagBundle.agda with constructors ['exchange', 'ret', 'seq', 'onFst', 'onSnd', 'onOwn', 'onSum', 'subCmd', 'pre'] opts ['--bundle']
+exit=0 elapsed=4s
+Total 3,551ms
+exit=0 elapsed=4s
+No Left Inverse count: 47; cubical marks: 47
+exit=0 elapsed=4s
+....
+
+.手順 80: Bundled judgment used with a variable spec: counting functions and the derivation-dependent skeleton
+....
+exit=0 elapsed=3s
+Total 3,059ms
+exit=0 elapsed=3s
+No Left Inverse count: 0; cubical marks: 94; trees: 4
+exit=0 elapsed=3s
+....
+
+.手順 81: Bundled judgment used through the aliases: examples and the derivation-dependent skeleton
+....
+exit=0 elapsed=3s
+Total 2,950ms
+exit=0 elapsed=3s
+No Left Inverse count: 47; cubical marks: 47; trees: 0
+exit=0 elapsed=3s
+....
+
+.手順 83: Measure the snapshot of the current draft (probe copy) with phase markers
+....
+exit=0 elapsed=4s
+Total 4,106ms
+exit=0 elapsed=4s
+No Left Inverse count: 0; cubical marks: 46; trees: 2
+exit=0 elapsed=4s
+....
+
+.手順 87: Re-check the bundled prototype after the header edit, with profile and memory statistics
+....
+exit=0 elapsed=4s
+Total 3,710ms
+160,905,064 bytes maximum residency (22 sample(s))
+315 MiB total memory in use (0 MiB lost due to fragmentation)
+exit=0 elapsed=4s
+....
+
+.手順 90: Add alias-typed corollaries to the variable-spec usage probe and re-check it
+....
+exit=0 elapsed=3s
+Total 3,276ms
+172,825,392 bytes maximum residency (23 sample(s))
+297 MiB total memory in use (0 MiB lost due to fragmentation)
+exit=0 elapsed=3s
+No Left Inverse count: 0; cubical marks: 94; trees: 4
+exit=0 elapsed=3s
+....
+
+.手順 91: Stricter diagnostic copies: re-enable the indexed-match warning for the variable-spec form and for the alias form (control)
+....
+wrote ProbeDiagBundleUseStrict
+wrote ProbeDiagBundleUseAliasStrict
+exit=0 elapsed=4s
+exit=42 elapsed=3s
 ....
 
 == 引用の突き合わせ
