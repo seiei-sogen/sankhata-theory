@@ -747,10 +747,10 @@ git worktree remove --force ../wt-drafts
 作業に使う環境は、決まったサイトにしかつながらない。
 つながらないサイトにある文献は、読めていない。
 
-* 段 1 でつながらなかったサイトは、`www.cs.cmu.edu`、`dl.acm.org`、`export.arxiv.org`、`www.andrewwagner.io`、`people.cs.nott.ac.uk` である。この五つを環境の設定に足す頼みは、この周を止めるときに出すことにした。メモを確かめた読み手が、2026-12-24 08:00 (UTC) ごろに環境の設定を見たときは、五つは入っていなかった。通ったかどうかは、環境の設定の、許されたホストの一覧で確かめる。
+* 段 1 でつながらなかったサイトは、`www.cs.cmu.edu`、`dl.acm.org`、`export.arxiv.org`、`www.andrewwagner.io`、`people.cs.nott.ac.uk` である。この五つを環境の設定に足す頼みは、この周を止めるときに出した。持ち主が、2026-12-24 に承認した。そのあとの環境の設定の、許されたホストの一覧には、五つとも入っている。五つのサイトには、まだ、つなぎに行っていない。つながるかどうかと、そこにある文献は、再開したら確かめる。
 * 段 3 の文献役が、読めなかった文献の置き場所として挙げたサイトは、ほかにもある。<<lit>> の箇条に挙げた文献では、`people.eecs.berkeley.edu` と `www2.eecs.berkeley.edu` (Condit ほか 2007。4 番の文献役は、Springer も挙げる)、`www.cs.cornell.edu` と `home.ttic.edu` (L³)、`www.cl.cam.ac.uk` (Krishnaswami ほか 2015)、`www.cs.bu.edu` (Dependent ML。文献役は、`ats-lang.sourceforge.net` と `cambridge.org` も挙げる)、`www.cs.princeton.edu` (Mandelbaum ほか 2003)、`gitlab.mpi-sws.org` (RefinedC の証明コード)、`gitlab.mpi-sws.org` か `gitlab.rts.mpi-sws.org` (RefinedRust の証明コード。文献役によって違う)、`goto.ucsd.edu` (Rondon ほか 2010)、`homes.cs.washington.edu` (Grossman 2002) である。alias types は、置いてある所が書いていない。これらを足す頼みは、出していない。書き手は、これらのサイトに自分ではつなごうとしておらず、文献役の報告で知っただけだからである。
 * つながるサイトで取れたものもある。文献役は、`arxiv.org`、`plv.mpi-sws.org`、`pm.inf.ethz.ch`、`drops.dagstuhl.de`、`raw.githubusercontent.com` から、論文と、証明やライブラリのコードを取った、と書いている。
-* 設定が変わらないときは、スキルの段 7 のとおり、読めなかった文献を、文献の issue (#6) で持ち主に頼む。
+* それでも読めなかった文献は、スキルの段 7 のとおり、文献の issue (#6) で持ち主に頼む。
 
 == 確かめていないこと
 

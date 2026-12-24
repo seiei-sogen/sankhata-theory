@@ -168,5 +168,5 @@ LC_ALL=C.UTF-8 timeout 600 nix shell -c agda +RTS -M3G -RTS SankhataTheory.agda
 - 段 7。Flux、TLL、RefinedC を小さなモデルにして止揚する周を、ネクストアクションの候補にする。
 - 文献。読んだ版の場所。RefinedC は `plv.mpi-sws.org/refinedc/paper.pdf`、RefinedRust は `plv.mpi-sws.org/refinedrust/paper-refinedrust.pdf` である。
 - 文献。取ってきたが、まだ読んでいないもの。Toman ほか (2020、arXiv:2002.07770)、Xi & Zhu (2018、arXiv:1810.12190)、Brady (2021、arXiv:2104.00480)、Aberlé (2024、arXiv:2401.15258)。取ってきたファイルは、作業に使った環境の一時的な場所にあり、残っているとは限らない。
-- 文献。つながらなかったサイト。www.cs.cmu.edu、dl.acm.org、export.arxiv.org、www.andrewwagner.io、people.cs.nott.ac.uk。この五つを環境の設定に足す頼みは、2026-12-24 に、この周を止めるときに出すことにした。通ったかどうかは、環境の設定で確かめる。段 3 の文献役が挙げたほかのサイトは、[handover.adoc](handover.adoc) にある。
+- 文献。つながらなかったサイト。www.cs.cmu.edu、dl.acm.org、export.arxiv.org、www.andrewwagner.io、people.cs.nott.ac.uk。この五つを環境の設定に足す頼みは、2026-12-24 に、この周を止めるときに出した。持ち主が、同じ日に承認した。五つのサイトには、まだ、つなぎに行っていない。段 3 の文献役が挙げたほかのサイトは、[handover.adoc](handover.adoc) にある。
 - PR #21 (対象は #18) の一周は終わり、2026-12-24 に main に入った。そのノートの「いまの段」は「終わり」である。引き継ぐやりかけは、ない。main は、同じ日に、このブランチに取り込んだ。
