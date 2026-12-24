@@ -52,7 +52,7 @@ open import SankhataTheory.TwoLifetimes L
 open import SankhataTheory.LifetimeOrder L using (ShortFirst; Either; rep-room; NoShort)
 open import SankhataTheory.SplitCopy L using
   (CopyRefs; OwedExact; SplitRest; SplitEitherCopy; points-exact; points-apart; points-no-common;
-   module ExampleExact)
+   keep-left; left-nothing; module ExampleExact)
 
 -- 型の中の、ライフタイムが `ℓ` の参照の指す先の型が、どれも領域を持たないこと。
 -- ライフタイムの違う参照の指す先と、参照でない成分 (`val`) の型には、条件を付けない。
@@ -113,16 +113,6 @@ owed-apart-at {σ ⊗ τ} (c , c') (x , y) (g , g') (q₁ , q₂) (q₁' , q₂'
 owed-apart-at {σ ⊕ τ} (c , _) (inl x) g q q' o o' dz = owed-apart-at {σ} c x g q q' o o' dz
 owed-apart-at {σ ⊕ τ} (_ , c) (inr y) g q q' o o' dz = owed-apart-at {τ} c y g q q' o o' dz
 owed-apart-at {box σ} c x g q q' o o' dz = owed-apart-at {σ} c x g q q' o o' dz
-
-private
-  keep-left : {x y : Maybe Val} {w : Val} → orElse x y ≡ just w → y ≡ nothing → x ≡ just w
-  keep-left {x} {y} e en with orElse≡just x y e
-  ... | inl e₁ = e₁
-  ... | inr e₂ = ⊥.rec (¬nothing≡just (sym en ∙ e₂))
-
-  left-nothing : {x y : Maybe Val} {v : Val} → (x ≡ nothing) ⊎ (y ≡ nothing) → y ≡ just v → x ≡ nothing
-  left-nothing (inl e) _ = e
-  left-nothing (inr e) ej = ⊥.rec (¬just≡nothing (sym ej ∙ e))
 
 -- `short` の参照の指す先の型が領域を持たず (`CopyRefsAt short τ`)、`short` の終わりに返す述語を満たす断片が、
 -- どれかの返す値について一つあれば、返す断片のすべてに、同じ中身で入っている番地は、ない。
