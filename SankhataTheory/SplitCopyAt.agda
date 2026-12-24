@@ -226,7 +226,7 @@ long-copy (σ ⊕ τ) (c , _) (inl x) = long-copy σ c x
 long-copy (σ ⊕ τ) (_ , c) (inr y) = long-copy τ c y
 long-copy (box σ) c x = long-copy σ c x
 
--- 関数の純粋な意味は、これを保つ。はじめに、組み込みの関数の場合。
+-- 関数の純粋な意味は、これを保つ。はじめに、部品 (`Prim`) の場合。
 keeps-long-copyᵖ : ∀ {σ τ} (p : Prim σ τ) (x : gives σ) → LongCopy σ x → LongCopy τ (⟦ p ⟧ᵖ x .fst)
 keeps-long-copyᵖ (tm _ _) _ _ = tt
 keeps-long-copyᵖ idf _ c = c
