@@ -1,7 +1,8 @@
 -- 添字を書き換える手続きの型付けと、例
 --
 -- 依存する対 `A ▸ B` の第一成分は、第二成分の型を決める添字である。
--- 添字を貸した手続きが、添字を書き換えるときの規則を調べる (`RewriteIndex`、`NaiveRewrite`)。
+-- 添字を貸した手続きが、添字を書き換えるときの規則を調べる
+-- (`RewriteIndex`、`NaiveRewrite`、`NaiveRewriteInside`)。
 -- 例は、足場の型が付かない項 `freeTagged` と、タグを持つ対をその場で書き換える手続き `unboxInPlace` である。
 --
 -- このモジュールは、予想の型を置く。
@@ -80,3 +81,15 @@ module _ (L : Allocator) where
       CountedTriple (allocsCmdD d γ) (At p C (A γ ▸ B γ) (v γ) ∗ REnvD Γ u γ ρ)
         (runCmd (onFst c) (p , o) ρ)
         (λ r → At p C (A γ ▸ B γ) (x₁ γ , y') ∗ rep (Q γ) r)
+
+  -- `NaiveRewrite` は、値 `y'` を、機械を動かす前に選ばせる。
+  -- 次は、`y'` を、結果と、残る断片を見てから選んでよい形に弱めたものである。
+  -- 計算がエラーなく停止することと、場所が、新しい添字と、新しい添字で決まる型の何かの値との対を表すことを言う。
+  NaiveRewriteInside : Type₁
+  NaiveRewriteInside = ∀ {Γ u c o} {A : ⟪ Γ ⟫ → Sem} {B : (γ : ⟪ Γ ⟫) → A γ .Pure → Sem}
+    {v : (γ : ⟪ Γ ⟫) → (A γ ▸ B γ) .Pure} {x₁ : (γ : ⟪ Γ ⟫) → A γ .Pure} {Q : ⟪ Γ ⟫ → Typed}
+    (d : HasCmdD Γ u (λ γ → A γ ∋ v γ .fst) c (λ γ → A γ ∋ x₁ γ) Q) (γ : ⟪ Γ ⟫) (ρ : List Val)
+    (p : Addr) (C : Val → Val) → Hole o C →
+    CountedTriple (allocsCmdD d γ) (At p C (A γ ▸ B γ) (v γ) ∗ REnvD Γ u γ ρ)
+      (runCmd (onFst c) (p , o) ρ)
+      (λ r → ex λ y' → At p C (A γ ▸ B γ) (x₁ γ , y') ∗ rep (Q γ) r)
