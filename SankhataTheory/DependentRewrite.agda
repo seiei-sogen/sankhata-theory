@@ -10,13 +10,13 @@
 -- 添字の型が `Precise` で `Represented` なら、添字を書き換えるどの手続きにも使える条件としては、
 -- これより弱められない (`keepsNeeded`)。
 -- 条件のない規則は、割り当て器が何であっても、健全でない
--- (`naive-rewrite-inside-fails`)。
+-- (`naive-rewrite-inside-fails`、`naive-rewrite-fails`)。
 -- 反例は、タグで決まる値 `MaybeBoxed` のタグを、`inr` から `inl` に書き換える場合である。
 -- 残る機械整数は、領域を指さない。
 --
 -- 足場の型が付かない項 `freeTagged` に、型が付く (`freeTaggedTyped`)。
 --
--- ほかに、まだ証明を付けていない予想の型を置く (`UnboxTyped`、`NaiveRewrite`)。
+-- ほかに、まだ証明を付けていない予想の型を置く (`UnboxTyped`)。
 module SankhataTheory.DependentRewrite where
 
 open import Cubical.Foundations.Prelude
@@ -344,3 +344,10 @@ module _ (L : Allocator) where
 
     notPointer : ∀ {y h} → ¬ R (own u64) y (int (fromℕ 0)) h
     notPointer ()
+
+  -- 値 `y'` を先に選ぶ形も、健全でない。先に選べるなら、あとで選んでもよいからである。
+  naive-rewrite-fails : ¬ NaiveRewrite
+  naive-rewrite-fails naive = naive-rewrite-inside-fails
+    λ {_} {_} {_} {_} {A} {B} {v} {x₁} {Q} d γ ρ p C hC →
+      let (y' , t) = naive {A = A} {B = B} {v = v} {x₁ = x₁} {Q = Q} d γ ρ p C hC in
+      triple-conseq (λ r → r) t λ _ r → y' , r
