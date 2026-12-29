@@ -14,9 +14,14 @@
 -- 反例は、タグで決まる値 `MaybeBoxed` のタグを、`inr` から `inl` に書き換える場合である。
 -- 残る機械整数は、領域を指さない。
 --
+-- 例は三つある。
 -- 足場の型が付かない項 `freeTagged` に、型が付く (`freeTaggedTyped`)。
---
--- ほかに、まだ証明を付けていない予想の型を置く (`UnboxTyped`)。
+-- タグを持つ対をその場で書き換える手続き `unboxInPlace` にも、型が付く (`unboxTyped`)。
+-- この手続きは、先に第二成分を取り替え、それからタグを書き換える。
+-- 途中では、場所の型が、タグによらない対になっている。
+-- `unboxInPlace` を使えるのは、タグが `inl` だと分かっている場所だけである。
+-- 三つ目の `takeContent` は、タグが分からない場所でも使える (`takeContentTyped`)。
+-- 古いタグを取り出し、それで分けて、古い第二成分を解放するかどうかを決める。
 module SankhataTheory.DependentRewrite where
 
 open import Cubical.Foundations.Prelude
@@ -129,6 +134,72 @@ UnboxTyped =
     (λ γ → (⌜ sum u64 u64 ⌝ ▸ MaybeBoxed) ∋ (inl (γ .fst .snd) , γ .snd)) unboxInPlace
     (λ _ → (⌜ sum u64 u64 ⌝ ▸ MaybeBoxed) ∋ (inr (fromℕ 0) , fromℕ 0))
     (λ γ → ⌜ u64 ⌝ ∋ γ .snd)
+
+-- どの文脈でも、所有する変数が、捨ててよいものだけなら、`unboxInPlace` に型が付く。
+unboxTypedIn : DiscardD Γ u → (m n : ⟪ Γ ⟫ → Word64) →
+  HasCmdD Γ u (λ γ → (⌜ sum u64 u64 ⌝ ▸ MaybeBoxed) ∋ (inl (m γ) , n γ)) unboxInPlace
+    (λ _ → (⌜ sum u64 u64 ⌝ ▸ MaybeBoxed) ∋ (inr (fromℕ 0) , fromℕ 0)) (λ γ → ⌜ u64 ⌝ ∋ n γ)
+unboxTypedIn D m n =
+  post
+    (seq {S = λ γ → ⌜ own u64 ⌝ ∋ n γ} (discard-split D)
+      (onSnd {A = λ _ → ⌜ sum u64 u64 ⌝} {B = λ _ → MaybeBoxed} {v = λ γ → inl (m γ) , n γ}
+        (exchange (lit D)))
+      (seq {S = λ γ → ⌜ sum u64 u64 ⌝ ∋ inl (m (γ .fst))} (right (discard-split D))
+        (onFst {A = λ _ → ⌜ sum u64 u64 ⌝} {B = λ _ _ → ⌜ u64 ⌝}
+          {v = λ γ → inl (m (γ .fst)) , fromℕ 0}
+          (exchange (inr {A = λ _ → ⌜ u64 ⌝} {B = λ _ → ⌜ u64 ⌝} (lit (skip D)))))
+        (ret
+          (free {A = λ _ → ⌜ u64 ⌝} {f = λ γ → γ .fst .snd}
+            (sub (var (there (λ _ → R-copy (tt , tt)) (here D))) (λ _ → own→Own))))))
+    (λ _ → λ { (pair r) → pair (sep-mono ⊕→sum (λ z → z) r) })
+    (λ _ r → r)
+
+unboxTyped : UnboxTyped
+unboxTyped = unboxTypedIn (ghost (ghost nil)) (λ γ → γ .fst .snd) (λ γ → γ .snd)
+
+-- 組 `P` の値 `P .val` だけを表す型。純粋な値は一つだけである。
+-- 手続きの結果は、変数になると、純粋な値が何だったかを忘れる。結果にこの型を付けておけば、忘れない。
+Exactly : Typed → Sem
+Exactly P .Pure = Unit
+Exactly P .Rep _ = rep P
+
+-- 第二成分に `0` を、タグに `inr 0` を置き、取り出した古いタグで分ける。
+-- 古いタグが `inl` なら、取り出した第二成分の領域を解放して中身を返し、`inr` なら、第二成分をそのまま返す。
+takeContent : Cmd
+takeContent =
+  seq (onSnd (exchange (lit (fromℕ 0))))
+    (seq (onFst (exchange (inr (lit (fromℕ 0)))))
+      (ret (case (var 0) (free (var 2)) (var 2))))
+
+-- `takeContent` に、型が付く。
+-- 借りたときの場所の値は、型 `⌜ sum u64 u64 ⌝ ▸ MaybeBoxed` の、どの値 `v γ` でもよい。
+-- 返したときの場所の値は `(inr 0 , 0)` で、結果は `content (v γ)` である。
+takeContentTyped : DiscardD Γ u → (v : ⟪ Γ ⟫ → (⌜ sum u64 u64 ⌝ ▸ MaybeBoxed) .Pure) →
+  HasCmdD Γ u (λ γ → (⌜ sum u64 u64 ⌝ ▸ MaybeBoxed) ∋ v γ) takeContent
+    (λ _ → (⌜ sum u64 u64 ⌝ ▸ MaybeBoxed) ∋ (inr (fromℕ 0) , fromℕ 0))
+    (λ γ → ⌜ u64 ⌝ ∋ content (v γ))
+takeContentTyped D v =
+  seq (discard-split D)
+    (onSnd {A = λ _ → ⌜ sum u64 u64 ⌝} {B = λ _ → MaybeBoxed} {v = v} (exchange (lit D)))
+    (seq {P₁ = λ _ → (⌜ sum u64 u64 ⌝ ▸ MaybeBoxed) ∋ (inr (fromℕ 0) , fromℕ 0)}
+      {S = λ γ → Exactly (⌜ sum u64 u64 ⌝ ∋ v (γ .fst) .fst) ∋ tt}
+      {Q = λ γ → ⌜ u64 ⌝ ∋ content (v (γ .fst .fst) .fst , γ .fst .snd)} (right (discard-split D))
+      (post
+        (onFst {A = λ _ → ⌜ sum u64 u64 ⌝} {B = λ _ _ → ⌜ u64 ⌝}
+          {v = λ γ → v (γ .fst) .fst , fromℕ 0}
+          (exchange (inr {A = λ _ → ⌜ u64 ⌝} {B = λ _ → ⌜ u64 ⌝} (lit (skip D)))))
+        (λ _ → λ { (pair r) → pair (sep-mono ⊕→sum (λ z → z) r) }) (λ _ r → r))
+      (ret
+        (sub
+          (case {A = λ _ → ⌜ u64 ⌝} {B = λ _ → ⌜ u64 ⌝} {s = λ γ → v (γ .fst .fst) .fst}
+            (left (right (discard-split D))) (sub (var (here (skip D))) (λ _ → sum→⊕))
+            (free {A = λ _ → ⌜ u64 ⌝}
+              {f = λ γ → content (v (γ .fst .fst .fst .fst) .fst , γ .fst .fst .fst .snd)}
+              (sub (var (ghost (there (λ _ → R-copy tt) (there tt (here D)))))
+                (λ γ → boxed (γ .snd))))
+            (sub (var (ghost (there (λ _ → R-copy tt) (there tt (here D)))))
+              (λ γ → unboxed (γ .snd))))
+          (λ γ → split-const (v (γ .fst .fst) .fst)))))
 
 -- 機械の計算についての主張。割り当て器 `L` は何でもよい。
 module _ (L : Allocator) where
@@ -351,3 +422,18 @@ module _ (L : Allocator) where
     λ {_} {_} {_} {_} {A} {B} {v} {x₁} {Q} d γ ρ p C hC →
       let (y' , t) = naive {A = A} {B = B} {v = v} {x₁ = x₁} {Q = Q} d γ ρ p C hC in
       triple-conseq (λ r → r) t λ _ r → y' , r
+
+  -- `takeContent` を機械で動かす。場所がどの値 `v` を表していても、エラーなく停止し、`v` の中身を返す。
+  -- 場所には `(inr 0 , 0)` が残る。確保は一度もしない。
+  takeContent-triple : ∀ {o} (v : (⌜ sum u64 u64 ⌝ ▸ MaybeBoxed) .Pure) (p : Addr) (C : Val → Val) →
+    Hole o C →
+    CountedTriple 0 (At p C (⌜ sum u64 u64 ⌝ ▸ MaybeBoxed) v) (runCmd takeContent (p , o) [])
+      (λ r → At p C (⌜ sum u64 u64 ⌝ ▸ MaybeBoxed) (inr (fromℕ 0) , fromℕ 0) ∗ R u64 (content v) r)
+  takeContent-triple v p C hC =
+    triple-count (none v)
+      (triple-conseq sep-emp⁻ (adequateCmd L (takeContentTyped nil λ _ → v) tt [] p C hC)
+        (λ _ r → r))
+    where
+    none : ∀ v → allocsCmdD (takeContentTyped nil λ _ → v) tt ≡ 0
+    none (inl _ , _) = refl
+    none (inr _ , _) = refl
