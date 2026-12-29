@@ -69,7 +69,7 @@ arXiv にない 1990 年代から 2000 年代の文献は、ほかにも読め�
 | Simmons & Kissinger (2022) の 6 節と付録 E、Kissinger & Uijlen (2019) の 6 節 | 因果の構造の理論では、片方向にだけ信号を送れる過程の型を、両方の向きで持つ過程の集合が、テンソル積の型の集合と一致する (2022 年の Theorem 35)。証明は、足し算のある圏での基底と、状態のアフィン結合を使う。一階の系では、テンソル積の型は、信号を送らない過程とちょうど一致し、片方向の過程は、櫛の型とちょうど一致する (2019 年の Theorem 6.2、Theorem 6.4)。 | 「両方の順で成り立つことと、独立であることが同じ」という形は、既知とした。ヒープの断片の上では、順に使う形では、精密さと余地のもとで成り立ち (`both-apart`)、櫛の形では成り立たない (`comb-both-apart-fails`)。 |
 | CFML、VST、Iris の証明のコード。補題の文だけ (CFML の `lib/coq/LibSepFunctor.v`、VST の `msl/wand_frame.v` と `msl/log_normalize.v`、Iris の `iris/bi/derived_laws.v` の第三者による写し。2026-12-23 に取得) | 分離含意のフレームの規則がある。CFML の `hstar_hwand` は、`(H1 \-* H2) \* H3 ==> H1 \-* (H2 \* H3)` である。VST の `wand_frame`、Iris の `wand_frame_l` も、同じ形である。分離含意をつなぐ規則 (Iris の `wand_trans`、VST の `wand_frame_ver`) もある。逆向き (順に使える断片が、別々に分かれる) の補題は、読んだファイルにはなかった。 | 別々の二つの分離含意が、どちらの順にも順に使えること (`apart-both`) と、順に使える断片が櫛の形でも使えること (`seq-comb`) は、既知とした。 |
 | Dardinier ほか (2022) の 2.4 節、3.1 節、4 節、7 節 | 分離含意 `A −∗ B` を成り立たせる断片を、その分離含意のフットプリントと呼ぶ。フットプリントは、一つに決まらない。"In general, there may be multiple valid footprints for a magic wand A−∗B." (2.4 節) 二つの分離含意を一つの断片から分けて取り出す規則は、読んだ節にはなかった。 | 片方の順に使える断片が別々に使える条件を調べる前に、読んだ。フットプリントが一つに決まる条件を言う定理は、読んだ節にはなかった。 |
-| VST の `msl/predicates_sl_simple.v`、AFP の `Separation_Algebra.thy` (Klein & Kolanski 2012)、seL4 の l4v の `Extended_Separation_Algebra.thy`、x86proved の `SPred.v` の写し。補題と定義の文だけ (2026-12-23 に取得) | 述語を満たす断片が、あっても一つであることに、名前がある。AFP と l4v では `strictly_exact` で、述語を満たす二つの断片は等しい、という定義である (`Separation_Algebra.thy` の「Strictly exact assertions」の節)。VST の `superprecise` は、比べられる二つの断片に限った定義である。VST の `ewand_sepcon2` は、存在の側の分離含意 `ewand` について、`superprecise` な述語を、仮定つきで外に出す ("ewand P (Q * R) |-- ewand P Q * R")。全称の側の分離含意について、フレームの規則の逆向きを言う補題は、読んだファイルにはなかった。 | 片方の順に使える断片が別々に使える条件 (`one-apart-no-common`) の、いちばん近い補題として書いた。「満たす断片が、あっても一つである」は、strictly exact に当たる。 |
+| VST の `msl/predicates_sl_simple.v`、AFP の `Separation_Algebra.thy` (Klein & Kolanski 2012)、seL4 の l4v の `Extended_Separation_Algebra.thy`、x86proved の `SPred.v` の写し。補題と定義の文だけ (2026-12-23 に取得) | 述語を満たす断片が、あっても一つであることに、名前がある。AFP と l4v では `strictly_exact` で、述語を満たす二つの断片は等しい、という定義である (`Separation_Algebra.thy` の「Strictly exact assertions」の節)。VST の `superprecise` は、比べられる二つの断片に限った定義である。VST の `ewand_sepcon2` は、存在の側の分離含意 `ewand` について、`superprecise` な述語を、仮定つきで外に出す ("ewand P (Q * R) \|-- ewand P Q * R")。全称の側の分離含意について、フレームの規則の逆向きを言う補題は、読んだファイルにはなかった。 | 片方の順に使える断片が別々に使える条件 (`one-apart-no-common`) の、いちばん近い補題として書いた。「満たす断片が、あっても一つである」は、strictly exact に当たる。 |
 | Reynolds (2002) の 3 節の終わり | strictly exact な述語 (満たす断片が、あっても一つである述語) は、Yang が取り出した類だと書く。使い道として、`q` が strictly exact なら `(q ∗ true) ∧ p ⇒ q ∗ (q −∗ p)` が成り立つことを挙げる。domain-exact は、満たす断片の定義域が一つに決まる述語である。 | 満たす断片が、あっても一つである述語の呼び名は、本文で確かめた。二つの分離含意を、別々に分ける文は、この節にはない。 |
 | AFP の `Separation_Algebra.thy` (上の行と同じ写し)。Jung ほか (2018a) の Coq の証明コードの `lifetime_sig.v` の、第三者による写し。Ayoun ほか (2025) の拡張版 (arXiv:2403.15122v3) の本文の一部。補題の文と、語の当たった行だけ | strictly exact な述語は、分離積で保たれる (`strictly_exact_sep_conj`)。strictly exact な述語 `Q` を含む断片が `P` を満たすなら、その断片は、`Q` を満たす部分と、`Q` を渡すと `P` を返す分離含意を満たす部分に分かれる (`strictly_exact_conj_impl`)。RustBelt のライフタイム論理の、借用を作る規則 `bor_create` は、借用と、ライフタイムの終わりに中身を返す更新を、借用ごとに一つずつ作る。中身の述語に、条件はない。Ayoun ほか (2025) は、検証器の仕様に書けるライフタイムが、一つまでであると断っている ("Gillian-Rust can reason about at most one lifetime in specifications")。 | ライフタイムの終わりに返す述語を満たす断片が、あっても一つであること (`owed-exact`) の土台として書いた。後方関数が分かれる関数の実行が、別々の二つの分離含意を残すこと (`split-either-copy`) と同じ文は、これらには、見つからなかった。 |
 | Jung ほか (2018a) の Coq の証明コードの、型付けの部分の、第三者による写し (SkySkimmer/lambda-rust。2026-12-23 に取得)。型文脈の解釈と、ライフタイムを終える補題と、借り直しの補題の、文だけ | 型文脈の要素のうち、ライフタイム κ で止められたもの (p ◁{κ} ty と書く) は、κ が終わったら所有を返す更新を、要素ごとに一つ持つ。κ を終える補題 (クラス UnblockTctx の二つのインスタンス) は、κ で止められた要素だけを戻し、ほかの要素には触れない。借り直しの補題 tctx_reborrow_uniq は、長い κ の借用から、短い κ' の借用と、κ' で止められた κ の借用を作る。入れ子の形を、別々の二つに分ける補題は、文献役の読んだファイルにはなかった。後方関数も、指す先の型についての条件も、出てこない。写しが公式の版と同じかどうかは、確かめていない。 | 型の条件をライフタイムごとに弱めた形 (`split-either-at`) の、いちばん近いものとして書いた。同じ文は、これには、見つからなかった。 |
@@ -88,6 +88,20 @@ arXiv にない 1990 年代から 2000 年代の文献は、ほかにも読め�
 | Kissinger & Uijlen (2019)、Simmons & Kissinger (2024) | 有限の確率的な過程と量子の過程では、向こう側のどの過程とも正しくつながることが、出力があとの入力に左右されないことと同値である。 | 参照を返す関数で、予言の関係が後方関数の組に限られるという定理は、有限の場合にはここから出る。 |
 | Adámek ほか (2020) | 逆像を保つ集合の関手では、再帰の方程式がいつもちょうど一つの解を持つことと、整礎であることが同値である。 | 値が一つに決まるプログラムの特徴づけは、既知の定理の言い換えである。 |
 | Atkey (2024) | データの大きさと計算の手間を、一つのモノイドに入れる。機械は型のない λ 計算である。 | 問い 4 にいちばん近い。残るのは、大きさをヒープの断片に替えて、C 水準の機械に下ろすことである。 |
+| Lehmann ほか (2023) の 1 節、2.2 節、2.3 節、3 節、7 節 | Flux では、強い参照 `&strg` を取る関数の署名に、返したときの場所の型を書く (図 3)。核の計算では、強いポインタへの代入が、場所の型を書き換える (図 8 の T-ass-strg)。型の添字は、整数、真偽値、場所の、証明の層の値である (図 6)。定理 3.1 は、進行と保存の形の健全性である。 | 借りたときと返したときの場所の型を、両方書く形は、既知とした。依存する型付けの手続きの判定 `HasCmdD` は、この形である。 |
+| Sammler ほか (2021) の 1 節、2 節、4 節から 9 節の一部と、付録 | RefinedC では、構造体の欄の型が、隣の欄に入っている値で決まってよい。長さの欄を書き換える関数の仕様に、返したときの構造体の型を書く (図 1)。型の意味は Iris の述語で、型付けの規則は、その上の補題である。共用体の型付けの規則は、付録になかった。 | 長さの欄を書き換えて、隣の欄ごと添字を替える例は、既知とした。 |
+| Gäher ほか (2024) の 1 節、3.1 節、3.2 節、4.2 節、5 節、6 節と 7 節の一部と、付録 | 所有するポインタなら、中身の型を変える書き換えができる。可変参照ではできない (1 節)。定理 5.1 は、型の付いた閉じたプログラムが、未定義の動作もパニックも起こさないことを言う。停止は言わない。和の型の型付けは、付録になかった。 | 型の意味を述語で定めて、安全に動くことを示す形は、既知とした。停止と確保の回数は、この論文にはない。 |
+| Jung ほか (2018a) の 7 節と付録、Jung (2020) の 9 章と 11.1 節の一部 | 定理 7.1 と 7.2 は、型の付いたプログラムが、止まらずに動くことを言う。停止は言わない。和への代入の規則 (S-sum-assgn と S-sum-assgn-unit) は、タグだけを書き換えるとき、新しいタグの中身が、大きさのない型であることを求める。存在の命題の全体を借りていれば、返すときに、証人を選び直せる (Jung 2020、11.1 節)。 | 条件のない書き換えの規則は、ここにもない。新しい第二成分の値を、終わってから選ぶ形 (`keepsSuffices`) に近い規則として書いた。 |
+| Fu & Xi (2023) の 1 節、2 節、8 節、9.2 節、11.2 節、12 節 | TLL では、型は、線形な型のプログラムに、計算に関わらない形で依存できる。型と証明は、実行の前に消える。ヒープの意味論では、線形なセルは、読むと解放される。その場の書き換えも、借用もない。 | 問い 3 の捨てる条件が言う方法である。依存する型付けも、型と純粋な値を、導出の中だけに置く。 |
+| Pottier & Protzenko (2013) の 1 節、2.1 節、3.1 節、3.2 節、5.1 節 | Mezzo では、欄を書き換え、タグを書き換えて、型を畳み直す (図 1、図 8)。タグだけを書き換える規則 WRITETAG (図 4) は、新しい型の値になったとは言わない。もとの型に戻すのは、別の規則 FOLD (図 6) である。ごみ集めを使う。確保の回数は言わない。 | `unboxInPlace` の手順の先例として書いた。 |
+| Walker & Morrisett (2000) の拡張版の 2.1 節、3 節 | タグを、値が一つしかない型で表し、タグごとに中身の違う領域を、和の型で書く。欄への代入は、欄の型を替えてよい。そのあとで、和や、存在や、再帰の型に戻す操作があり、実行のときには何もしない。 | 型を替える書き換えのあとに、証明の層だけで型を読み替えることは、既知とした。 |
+| Campos & Vasconcelos (2018) の 2.2 節の一部、3.3 節、4 節の定理の文 | 欄の型が、ほかの欄の値に依存する、書き換えのできるオブジェクトの言語である。欄を書き換えたあとに、ほかの欄の型が合うことを確かめ直す (図 9 の T-Assign)。欄のオブジェクトのメソッドを呼んだあとも、同じである (T-Call)。メソッドの型には、呼ぶ前と後のオブジェクトの型を書く (図 10 の T-Method)。 | 残った成分についての条件を付けて、書き換えを許す形は、既知とした。 |
+| Thiemann & Vasconcelos (2019) の 2.3 節、4 節の図 5 から図 7。Brady (2021) の 4.3 節 | タグと、タグで型が決まる線形な値との対を分解し、枝ごとに等式を仮定して、隣の型を絞る (Thiemann & Vasconcelos の図 7 の Lab-E と Sigma-G。Brady の `Res`)。 | `freeTagged` に型が付くこと (`freeTaggedTyped`) は、この技法の一つの例である。 |
+| Xi (1998) の 4.1 節の終わりと 7.4 節、Xi & Pfenning (1999) の定理 4.6、Mandelbaum ほか (2003) の 3.6 節、Morris (2016) の 4.4 節 | Xi (1998) の定理 4.1.14 と、Xi & Pfenning (1999) の定理 4.6 は、値に依存する型を足した型付けが、もとの型付けの保守的な拡張であることを言う。Mandelbaum ほか (2003) の定理 7 は、もとの型の付いた項に、自明な精密化のもとで、精密化した型が付くことを言う。Morris (2016) の定理 9 は、もとの体系で型の付く項が、広げた体系でも型が付くことを言う。確保の回数は言わない。 | 足場の型付けが、依存する型付けに含まれること (`conservative`) の形は、既知とした。 |
+| Raza & Gardner (2009) の 2.2 節 | 小さい仕様を満たす局所的な関数が、どれも、大きい仕様も満たすのは、小さい仕様を満たすもののうち、いちばん広い関数が、大きい仕様を満たすとき、そのときに限る (補題 2.19)。 | `keepsSuffices` と `keepsNeeded` の、一般の形は既知とした。考える計算を、型の付いた手続きに限っても条件が必要であることは、この補題からは出ない。 |
+| Cao ほか (2019) の 7 節、Chen ほか (2017) の 1 節、Franconi & Guagliardo (2012) の 3 節 | Cao ほか (2019) の規則 RAMIF Q は、部分だけを触る手続きの仕様から、全体の仕様を出す。前提は、残りが、返ってきた部分と合わせて新しい全体になる、という分離含意である。Chen ほか (2017) の定義 1.1 は、セッション型の部分型が、壊れないことをちょうど言い当てるという性質である。Franconi & Guagliardo (2012) の定理 5 は、データベースの view の更新が翻訳できることと、更新のあとの状態が制約を満たすことが同じだと言う。 | 十分の向きと、別の設定での、ちょうどの条件の先例として書いた。 |
+| Li & Zhang (2017) の 5.2 節と定理 2、Xi & Harper (2001) の 1 節 | Li & Zhang (2017) は、変数の機密の等級が別の変数の値で決まるとき、決める側だけを書き換えると壊れるプログラムを挙げ (図 6)、直す条件と、健全性の定理を述べる。Xi & Harper (2001) は、長さが `x` の配列について、`x` を書き換えると、配列の型だけが変わる、と指摘する。 | 条件のない書き換えが壊れることの先例として、[潰れた予想](candidates.md#反例を-agda-で示したもの)に書いた。 |
+| Vekris ほか (2016) の 2.2.3 節と 3.2 節、Toman ほか (2020) の 3.1 節と 4.3 節 | Vekris ほか (2016) では、代入できるのは可変の欄だけで、型の精密化は、不変の欄にしか依らない。Toman ほか (2020) では、型の精密化は、メモリの中身を指さない。 | 依存される側の書き換えを、禁じる形である。 |
 
 ## 参考文献
 
@@ -95,6 +109,8 @@ arXiv にない 1990 年代から 2000 年代の文献は、ほかにも読め�
 - Aberlé. Foundations of Substructural Dependent Type Theory. arXiv:2401.15258, 2024.
 - Acín, Fritz, Leverrier, Sainz. A Combinatorial Approach to Nonlocality and Contextuality. Communications in Mathematical Physics, 2015. arXiv:1212.4084.
 - Adámek, Milius, Moss. On Well-Founded and Recursive Coalgebras. FoSSaCS 2020.
+- Ahman. Fibred Computational Effects. arXiv:1710.02594, 2017 (関連研究の節の一部だけを読んだ)。
+- Ahman, Fournet, Hriţcu, Maillard, Rastogi, Swamy. Recalling a Witness: Foundations and Applications of Monotonic State. POPL 2018. arXiv:1707.02466.
 - Ahmed, Fluet, Morrisett. L³: A Linear Language with Locations. Fundamenta Informaticae, 2007.
 - Astrauskas, Müller, Poli, Summers. Leveraging Rust Types for Modular Specification and Verification. OOPSLA 2019.
 - Astrauskas, Bílý, Fiala, Grannan, Matheja, Müller, Poli, Summers. The Prusti Project: Formal Verification for Rust. NFM 2022 (著者と題と年は、検索の結果と、文献役の報告による。本文は開けていない)。
@@ -103,6 +119,9 @@ arXiv にない 1990 年代から 2000 年代の文献は、ほかにも読め�
 - Atkey. Syntax and Semantics of Quantitative Type Theory. LICS 2018.
 - Ayoun, Denis, Maksimović, Gardner. A Hybrid Approach to Semi-automated Rust Verification. PLDI 2025.
 - Azevedo de Amorim, Hriţcu, Pierce. The Meaning of Memory Safety. POST 2018.
+- Bakst, Jhala. Predicate Abstraction for Linked Data Structures. arXiv:1505.02298, 2015.
+- Balabonski, Pottier, Protzenko. The Design and Formalization of Mezzo, a Permission-Based Programming Language. ACM TOPLAS, 2016 (題と年は、ほかの論文の文献表による。本文は開けていない)。
+- Bancilhon, Spyratos. Update Semantics of Relational Views. ACM TODS, 1981 (題と年は、ほかの論文の文献表による。本文は開けていない)。
 - Bannister, Höfner, Klein. Backwards and Forwards with Separation Logic. ITP 2018 (題と年は、検索の結果による。本文は開けていない。証明のコードは、seL4 の l4v の `Extended_Separation_Algebra.thy` で読んだ)。
 - Barthe, Grégoire, Laporte, Priya. Structured Leakage and Applications to Cryptographic Constant-Time and Cost. CCS 2021.
 - Batz, Kaminski, Katoen, Matheja, Noll. Quantitative Separation Logic: A Logic for Reasoning about Probabilistic Pointer Programs. POPL 2019. arXiv:1802.10467.
@@ -110,34 +129,48 @@ arXiv にない 1990 年代から 2000 年代の文献は、ほかにも読め�
 - Baumeler, Wolf. The Space of Logically Consistent Classical Processes without Causal Order. New Journal of Physics, 2016. arXiv:1507.01714.
 - Benton, Hofmann, Nigam. Proof-Relevant Logical Relations for Name Generation. LMCS 2018.
 - Benton, Tabareau. Compiling Functional Types to Relational Specifications for Low Level Imperative Code. TLDI 2009.
+- Bernardy, Boespflug, Newton, Peyton Jones, Spiwack. Linear Haskell: Practical Linearity in a Higher-Order Polymorphic Language. POPL 2018. arXiv:1710.09756.
 - Birkedal, Yang. Relational Parametricity and Separation Logic. LMCS 2008.
 - Boisseau, Gibbons. What You Needa Know about Yoneda: Profunctor Optics and the Yoneda Lemma. ICFP 2018.
 - Boisseau, Nester, Román. Cornering Optics. arXiv:2205.00842, 2022.
+- Borkowski, Vazou, Jhala. Mechanizing Refinement Types. arXiv:2207.05617, 2022.
 - Boykett, Kari, Salo. Strongly Universal Reversible Gate Sets. arXiv:1602.04967, 2016.
+- Brady. Idris 2: Quantitative Type Theory in Practice. arXiv:2104.00480, 2021.
 - Brotherston, Gorogiannis, Kanovich. Biabduction (and Related Problems) in Array Separation Logic. CADE 2017.
 - Burckel, Gioan, Thomé. Computation with No Memory, and Rearrangeable Multicast Networks. arXiv:1310.5380, 2013.
+- Calcagno, O'Hearn, Yang. Local Action and Abstract Separation Logic. LICS 2007 (題と年は、ほかの論文の文献表による。本文は開けていない)。
+- Campos, Vasconcelos. Dependent Types for Class-Based Mutable Objects. ECOOP 2018.
 - Cao, Wang, Hobor, Appel. Proof Pearl: Magic Wand as Frame. arXiv:1909.08789, 2019.
 - Capriotti, Danielsson, Vezzosi. Higher Lenses. LICS 2021.
+- Chen, Dezani-Ciancaglini, Scalas, Yoshida. On the Preciseness of Subtyping in Session Types. LMCS 2017. arXiv:1610.00328.
 - Chen, Long, Xie. A Calculus for Borrowability. arXiv:2611.31798, 2026.
+- Choudhury, Eades, Eisenberg, Weirich. A Graded Dependent Type System with a Usage-Aware Semantics. arXiv:2011.04070, 2021.
+- Chugh, Herman, Jhala. Dependent Types for JavaScript. arXiv:1112.4106, 2012.
 - Condit, Harren, Anderson, Gay, Necula. Dependent Types for Low-Level Programming. ESOP 2007.
 - Cook, Ghentiyala, Mertz, Pyne, Sheffield. The Structure of In-Place Space-Bounded Computation. arXiv:2510.12005, 2025.
 - Dal Lago, Hofmann. Quantitative Models and Implicit Complexity. FSTTCS 2005.
 - Dang, Höfner, Möller. Algebraic Separation Logic. Journal of Logic and Algebraic Programming, 2011 (題と年は、検索の結果による。本文は開けていない)。
 - Dardinier, Parthasarathy, Weeks, Müller, Summers. Sound Automation of Magic Wands. CAV 2022. arXiv:2205.11325.
+- DeLine, Fähndrich. Enforcing High-Level Protocols in Low-Level Software. PLDI 2001 (題と年は、ほかの論文の文献表による。本文は開けていない)。
 - Denis, Jourdan, Marché. Creusot: A Foundry for the Deductive Verification of Rust Programs. ICFEM 2022 (著者と題と年は、検索の結果と、文献役の報告による。本文は開けていない)。
 - DeYoung, Pfenning. Data Layout from a Type-Theoretic Perspective. MFPS 2022. arXiv:2212.06321.
 - Diehl, Firsov, Stump. Generic Zero-Cost Reuse for Dependent Types. ICFP 2018.
 - Dongol, Hayes, Struth. Convolution, Separation and Concurrency. arXiv:1410.4235, 2014.
 - Downen, Ariola, Peyton Jones, Eisenberg. Kinds Are Calling Conventions. ICFP 2020.
+- Eichholz, Campbell, Krebs, Foster, Mezini. Dependently-Typed Data Plane Programming. arXiv:2206.03457, 2022.
 - Engelfriet, Inaba, Maneth. Linear-Bounded Composition of Tree-Walking Tree Transducers: Linear Size Increase and Complexity. arXiv:1904.09203, 2019. 雑誌版は Acta Informatica 58 にある。定理の番号は arXiv の第 3 版による。
 - Fähndrich, DeLine. Adoption and Focus: Practical Linear Types for Imperative Programming. PLDI 2002.
 - Fesefeldt, Katoen, Noll. Towards Concurrent Quantitative Separation Logic. CONCUR 2022. arXiv:2207.02822.
+- Franconi, Guagliardo. The View Update Problem Revisited. arXiv:1211.3016, 2012.
+- Freeman, Pfenning. Refinement Types for ML. PLDI 1991 (題と年は、ほかの論文の文献表による。本文は開けていない)。
 - Fu, Kishida, Selinger. Linear Dependent Type Theory for Quantum Programming Languages. LMCS 2022.
 - Fu, Xi. A Two-Level Linear Dependent Type Theory. arXiv:2309.08673, 2023.
+- Fujiwara, Matsushita, Suenaga, Igarashi. Ownership Refinement Types for Pointer Arithmetic and Nested Arrays. ECOOP 2026.
 - Gadouleau, Riis. Memoryless Computation: New Results, Constructions, and Extensions. arXiv:1111.6026, 2011.
 - Gadouleau. Robert's Theorem and Graphs on Complete Lattices. arXiv:2309.11363, 2023.
-- Gäher, Sammler, Jung, Krebbers, Dreyer. RefinedRust: A Type System for High-Assurance Verification of Rust Programs. PLDI 2024 (著者と題と年は、検索の結果と、文献役の報告による。本文は開けていない)。
+- Gäher, Sammler, Jung, Krebbers, Dreyer. RefinedRust: A Type System for High-Assurance Verification of Rust Programs. PLDI 2024.
 - Glover, Hoffmann. LFPL: Revisited and Mechanized. LICS 2026.
+- Gordon, Ernst, Grossman. Rely-Guarantee References for Refinement Types over Aliased Mutable Data. PLDI 2013 (題と年は、ほかの論文の文献表による。本文は開けていない)。
 - Gotsman, Berdine, Cook. Precision and the Conjunction Rule in Concurrent Separation Logic. MFPS 2011.
 - Grannan, Bílý, Fiala, Geer, de Medeiros, Müller, Summers. Place Capability Graphs: A General-Purpose Model of Rust’s Ownership and Borrowing Guarantees. OOPSLA 2025.
 - Grodin, Chu, Li, Hoffmann, Harper. Potential Functions as Types: A Synthetic Modal Formulation of Amortized Cost. arXiv:2607.08547, 2026. 本文では 2026b と書く。
@@ -147,6 +180,7 @@ arXiv にない 1990 年代から 2000 年代の文献は、ほかにも読め�
 - Gustavsson, Sands. A Foundation for Space-Safe Transformations of Call-by-Need Programs. HOOTS 1999.
 - Gustavsson, Sands. Possibilities and Limitations of Call-by-Need Space Improvement. ICFP 2001.
 - Hance, Howell, Padon, Parno. Leaf: Modularity for Temporary Sharing in Separation Logic (Extended Version). arXiv:2309.04851, 2023.
+- Hance, Elbeheiry, Matsushita, Dreyer. VerusBelt. PLDI 2026 (著者と題と年は、検索の結果による。本文は開けていない)。
 - Haslbeck, Lammich. For a Few Dollars More: Verified Fine-Grained Algorithm Analysis Down to LLVM. ESOP 2021.
 - Haziza, Holík, Meyer, Wolff. Pointer Race Freedom. VMCAI 2016.
 - Ho, Fromherz, Protzenko. Sound Borrow-Checking for Rust via Symbolic Semantics. ICFP 2024.
@@ -155,26 +189,36 @@ arXiv にない 1990 年代から 2000 年代の文献は、ほかにも読め�
 - Hobor, Villard. The Ramifications of Sharing in Data Structures. POPL 2013 (題と年は、検索の結果による。本文は開けていない)。
 - Hofmann. A Type System for Bounded Space and Functional In-Place Update. Nordic Journal of Computing, 2000.
 - Hofmann. The Strength of Non-Size Increasing Computation. POPL 2002.
+- Hong, Ryu. To Tag, or Not to Tag: Translating C’s Unions to Rust’s Tagged Unions. arXiv:2408.11418, 2024.
+- Johnson, Rosebrugh, Wood. Lenses, Fibrations and Universal Translations. Mathematical Structures in Computer Science, 2012 (題と年は、ほかの論文の文献表による。本文は開けていない)。
 - Jung, Jourdan, Krebbers, Dreyer. RustBelt: Securing the Foundations of the Rust Programming Language. POPL 2018. 本文では 2018a と書く。
 - Jung. Understanding and Evolving the Rust Programming Language. 博士論文、Saarland University、2020.
 - Jung, Krebbers, Jourdan, Bizjak, Birkedal, Dreyer. Iris from the Ground Up: A Modular Foundation for Higher-Order Concurrent Separation Logic. JFP 2018. 本文では 2018b と書く。
 - Kim ほか. Archmage and CompCertCast: End-to-End Verification Supporting Integer-Pointer Casting. POPL 2025.
 - Kissinger, Uijlen. A Categorical Semantics for Causal Structure. LMCS 2019.
 - Klein, Kolanski. Separation Algebra. Archive of Formal Proofs, 2012 (著者と年は、`Separation_Algebra.thy` の先頭の行による)。
+- Knoth, Wang, Polikarpova, Hoffmann. Resource-Guided Program Synthesis. PLDI 2019. arXiv:1904.07415.
 - Kock. Data Types with Symmetries and Polynomial Functors over Groupoids. MFPS 2012.
 - Kop, Simonsen. The Power of Non-Determinism in Higher-Order Implicit Complexity. ESOP 2017.
 - Kovács. Closure-Free Functional Programming in a Two-Level Type Theory. ICFP 2024.
 - Kovács. Staged Compilation with Two-Level Type Theory. ICFP 2022.
+- Krishnaswami, Pradic, Benton. Integrating Linear and Dependent Types. POPL 2015 (題と年は、ほかの論文の文献表による。本文は開けていない)。
+- Lammich. Generating Verified LLVM from Isabelle/HOL. ITP 2019.
 - Lehmann, Geller, Vazou, Jhala. Flux: Liquid Types for Rust. PLDI 2023.
 - Leitherer, Simonov, Kunjwal, Acín, Sengupta, Dourdent. Bell Scenarios Encode Classical Non-Causality. arXiv:2610.23367, 2026.
 - Leroy. Formal Verification of a Realistic Compiler. CACM 2009.
+- Li, Zhang. Towards a Flow- and Path-Sensitive Information Flow Analysis: Technical Report. arXiv:1706.01407, 2017.
+- Li, Liu, Postol, Lampropoulos, Van Horn, Hicks. A Formal Model of Checked C (Extended Version). arXiv:2201.13394, 2022.
 - Li, Aytac, Johnson-Freyd, Ahmed, Holtzen. A Nominal Approach to Probabilistic Separation Logic. LICS 2024.
 - Li, Doenges, Azevedo de Amorim. Fibered Separation Logic: Weakest Preconditions, Universal Constructions, and Local Independence. arXiv:2611.08685, 2026.
+- Ligatti, Blackburn, Nachtigal. On Subtyping-Relation Completeness, with an Application to Iso-Recursive Types. ACM TOPLAS, 2017 (題と年は、ほかの論文の文献表による。本文は開けていない)。
 - Loader. Linear Logic, Totality and Full Completeness. LICS 1994.
 - Lorenzen, Gupta, Lindley. Modes as Skew-Semirings. IMLA 2026 の草稿。
 - Lorenzen, Leijen, Swierstra. FP²: Fully in-Place Functional Programming. ICFP 2023.
 - Lorenzen, White, Dolan, Eisenberg, Lindley. Oxidizing OCaml with Modal Memory Management. ICFP 2024.
 - Lucyshyn-Wright. Commutants for Enriched Algebraic Theories and Monads. arXiv:1604.08569, 2016.
+- Machiry, Kastner, McCutchen, Eline, Headley, Hicks. C to Checked C by 3C. arXiv:2203.13445, 2022.
+- Mandelbaum, Walker, Harper. An Effective Theory of Type Refinements. ICFP 2003.
 - Marshall, Orchard. Functional Ownership through Fractional Uniqueness. OOPSLA 2024.
 - Marshall, Vollmer, Orchard. Linearity and Uniqueness: An Entente Cordiale. ESOP 2022.
 - Matheja. Automated Reasoning and Randomization in Separation Logic. 博士論文、RWTH Aachen、2020 (題と年は、Fesefeldt ほか (2022) の文献表による。本文は開けていない)。
@@ -187,8 +231,11 @@ arXiv にない 1990 年代から 2000 年代の文献は、ほかにも読め�
 - Matt, Maurer, Portmann, Renner, Tackmann. Toward an Algebraic Theory of Systems. Theoretical Computer Science, 2018.
 - McBride. I Got Plenty o' Nuttin'. A List of Successes That Can Change the World, LNCS 9600, 2016.
 - Melliès, Stefanesco. A Game Semantics of Concurrent Separation Logic. MFPS 2017.
+- Moon, Eades, Orchard. Graded Modal Dependent Type Theory. ESOP 2021. arXiv:2010.13163.
 - Moran, Sands. Improvement in a Lazy Context: An Operational Theory for Call-by-Need. POPL 1999.
+- Morris. The Best of Both Worlds: Linear Functional Programming without Compromise. ICFP 2016. arXiv:1612.06633.
 - Murawski, Tzevelekos. Block Structure vs Scope Extrusion: Between Innocence and Omniscience. LMCS 2016.
+- Nanevski, Morrisett, Birkedal. Polymorphism and Separation in Hoare Type Theory. ICFP 2006 (題と年は、ほかの論文の文献表による。本文は開けていない)。
 - Ngo, Dehesa-Azuara, Fredrikson, Hoffmann. Verifying and Synthesizing Constant-Resource Implementations with Types. IEEE S&P 2017.
 - O'Hearn, Yang, Reynolds. Separation and Information Hiding. POPL 2004.
 - O'Connor ほか. COGENT: Certified Compilation for a Functional Systems Language. arXiv:1601.05520, 2016.
@@ -198,30 +245,48 @@ arXiv にない 1990 年代から 2000 年代の文献は、ほかにも読め�
 - Pédrot, Tabareau. The Fire Triangle: How to Mix Substitution, Dependent Elimination, and Effects. POPL 2020.
 - Peters, Jacobs, Kalinichenko, Stevenson, Smith, Dreyer, Eisenberg. Mode Crossing. ICFP 2026.
 - Petersen, Harper, Crary, Pfenning. A Type Theory for Memory Allocation and Data Layout. POPL 2003.
+- Pottier, Protzenko. Programming with Permissions in Mezzo. ICFP 2013. arXiv:1311.7242.
 - Protzenko ほか. Verified Low-Level Programming Embedded in F\*. ICFP 2017.
+- Pulte, Makwana, Sewell, Memarian, Sewell, Krishnaswami. CN: Verifying Systems C Code with Separation-Logic Refinement Types. POPL 2023 (題と年は、ほかの論文の文献表による。本文は開けていない)。
 - Rabern, Rabern, Macauley. Dangerous Reference Graphs and Semantic Paradoxes. Journal of Philosophical Logic, 2013.
 - Racordon, Shabalin, Zheng, Abrahams, Saeta. Implementation Strategies for Mutable Value Semantics. JOT 2022.
+- Raza, Gardner. Footprints in Local Reasoning. LMCS 2009. arXiv:0903.1032.
 - Reynolds. Separation Logic: A Logic for Shared Mutable Data Structures. LICS 2002.
 - Reynolds. Introduction to Separation Logic. カーネギーメロン大学の講義ノート (題は、x86proved の `SPred.v` のコメントによる。年は、コメントの一つが 2009 と書き、もう一つのコメントの URL は、2011 年の講義のものである。本文は開けていない)。
 - Riehl, Shulman. A Type Theory for Synthetic ∞-Categories. Higher Structures 2017.
 - Riley. Categories of Optics. arXiv:1809.00738, 2018.
+- Rondon, Kawaguchi, Jhala. Low-Level Liquid Types. POPL 2010 (題と年は、ほかの論文の文献表による。本文は開けていない)。
+- Sammler, Lepigre, Krebbers, Memarian, Dreyer, Garg. RefinedC: Automating the Foundational Verification of C Code with Refined Ownership Types. PLDI 2021.
 - Schmidt-Schauß, Dallmeyer. Space Improvements and Equivalences in a Functional Core Language. WPTE 2017. arXiv:1802.06498, 2018.
 - Schwerhoff, Summers. Lightweight Support for Magic Wands in an Automatic Verifier. ECOOP 2015 (題と年は、検索の結果による。本文は開けていない)。
 - Shulman. Semantics of Multimodal Adjoint Type Theory. MFPS 2023.
 - Simmons, Kissinger. A Complete Logic for Causal Consistency. arXiv:2403.09297, 2024.
 - Simmons, Kissinger. Higher-order causal theories are models of BV-logic. arXiv:2205.11219, 2022.
+- Smith, Walker, Morrisett. Alias Types. ESOP 2000 (題と年は、ほかの論文の文献表による。本文は開けていない)。
 - Stam. Stable Fluids. SIGGRAPH 1999.
+- Swamy, Rastogi, Fromherz, Merigoux, Ahman, Martínez. SteelCore: An Extensible Concurrent Separation Logic for Effectful Dependently Typed Programs. ICFP 2020. arXiv:2111.15149.
+- Thiemann, Vasconcelos. Label-Dependent Session Types. arXiv:1911.00705, 2019.
+- Toman, Siqi, Suenaga, Igarashi, Kobayashi. ConSORT: Context- and Flow-Sensitive Ownership Refinement Types for Imperative Programs. ESOP 2020. arXiv:2002.07770.
 - Tsukada, Asada, Hirata. Full Definability in a Profunctorial Model. arXiv:2604.26829, 2026.
 - Ullrich, de Moura. Counting Immutable Beans: Reference Counting Optimized for Purely Functional Programming. IFL 2019.
 - Ullrich. Simple Verification of Rust Programs via Functional Purification. 修士論文、Karlsruhe Institute of Technology、2016.
+- Vekris, Cosman, Jhala. Refinement Types for TypeScript. PLDI 2016. arXiv:1604.02480.
 - Vezzosi, Mörtberg, Abel. Cubical Agda: A Dependently Typed Programming Language with Univalence and Higher Inductive Types. ICFP 2019.
 - Wadler. Linear Types Can Change the World! Programming Concepts and Methods, 1990.
 - Wagner, Eisbach, Ahmed. Realistic Realizability: Specifying ABIs You Can Count On. OOPSLA 2024.
 - Wagner, Gierczak, Marshall, Li, Ahmed. From Linearity to Borrowing. OOPSLA 2025.
+- Walker, Morrisett. Alias Types for Recursive Data Structures. TIC 2000 (読んだのは、著者らの拡張版である)。
+- Weigl-Bosker, Fanchiotti, Gaudel, Lehmann, Jhala, Johnson. Raw Pointers, Refined: Agentic Verification of Unsafe Rust. arXiv:2612.20917, 2026.
 - Weiss, Gierczak, Patterson, Ahmed. Oxide: The Essence of Rust. arXiv:1903.00982, 2021.
 - Wilshaw, Hutton. Flow Typing: A New Lens on Linearity. POPL 2027 (発表先は、論文の本文では確かめていない)。
 - Wilson. Agent Policies from Higher-Order Causal Functions. arXiv:2512.10937, 2026.
-- Xiao. Hyperwand: Extending the Magic Wand Operator in Separation Logic. ETH Zurich の修士課程の報告、2024 (題と年は、指導者のサイトの一覧による。本文は読んでいない)。
-- Xi, Zhu. To Memory Safety through Proofs. arXiv:1810.12190, 2018.
+- Xi. Dependent Types in Practical Programming. 博士論文、Carnegie Mellon University、1998.
+- Xi, Pfenning. Dependent Types in Practical Programming. POPL 1999.
+- Xi. Imperative Programming with Dependent Types. LICS 2000 (題と年は、ほかの論文の文献表による。本文は開けていない)。
+- Xi, Harper. A Dependently Typed Assembly Language. ICFP 2001.
 - Xi. Applied Type System. TYPES 2003.
+- Xi. Dependent ML: An Approach to Practical Programming with Dependent Types. JFP 2007 (題と年は、ほかの論文の文献表による。本文は開けていない)。
+- Xi, Zhu. To Memory Safety through Proofs. arXiv:1810.12190, 2018.
+- Xiao. Hyperwand: Extending the Magic Wand Operator in Separation Logic. ETH Zurich の修士課程の報告、2024 (題と年は、指導者のサイトの一覧による。本文は読んでいない)。
 - Xu. Reversible Logic Synthesis with Minimal Usage of Ancilla Bits. 修士論文、Massachusetts Institute of Technology、2015.
+- Zhou, Condit, Anderson, Bagrak, Ennals, Harren, Necula, Brewer. SafeDrive: Safe and Recoverable Extensions Using Language-Based Techniques. OSDI 2006 (題と年は、ほかの論文の文献表による。本文は開けていない)。
