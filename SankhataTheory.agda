@@ -62,6 +62,7 @@ import SankhataTheory.DependentBorrow
 import SankhataTheory.DependentTyping
 import SankhataTheory.DependentRewrite
 import SankhataTheory.DependentConservative
+import SankhataTheory.DependentExamples
 import SankhataTheory.Inline
 import SankhataTheory.Peak
 import SankhataTheory.Steps
