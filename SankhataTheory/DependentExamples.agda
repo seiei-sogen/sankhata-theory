@@ -18,7 +18,7 @@ open import SankhataTheory.Typing
 open import SankhataTheory.Pure using (⟦_⟧; denote)
 open import SankhataTheory.Heap
 open import SankhataTheory.HProp
-  using (_⊢_; emp; ε; _↦_; pts; ex; sep; sep-mono; sep-emp⁻; emp-sep⁻)
+  using (_⊢_; emp; ε; _↦_; pts; sep; sep-mono; sep-emp⁻; emp-sep⁻)
 open import SankhataTheory.Value
 open import SankhataTheory.Rep using (R; u64; prod; inr; R-copy; R-precise)
 open import SankhataTheory.Allocator using (Allocator; bump)
@@ -167,8 +167,8 @@ Former (inl n) = ⌜ own u64 ⌝ ∋ n
 Former (inr n) = ⌜ u64 ⌝ ∋ n
 
 -- 規則 `onSum` では、動いた枝の側だけ、中身の型が変わり、動かなかった側の型は、もとのままである。
--- どちらの枝が動いたかは、`s γ` で決まる。だから、返すときに、二つの枝に共通の型に読み替える。
--- 二つの枝が返す値の型も、違ってよい。結果の型は、`s γ` で決まる。
+-- どちらの枝が動いたかは、`s γ` で決まる。だから、返すときに、場所の中身の型を、二つの枝に共通の型に
+-- 読み替える。手続きが返す値の型は、枝ごとに違ってよい。結果の型は、`s γ` で決まる。
 throughSumTyped : SplitD Γ u u₁ u₂ → DiscardD Γ u₂ → (s : ⟪ Γ ⟫ → ⟦ sum (own u64) u64 ⟧) →
   HasTypeD Γ u₁ e (λ γ → (⌜ own u64 ⌝ ⊕ ⌜ u64 ⌝) ∋ s γ) →
   HasTypeD Γ u (throughSum e)
@@ -197,17 +197,21 @@ _ : HasTypeD (◇ ▹ (λ _ → ⌜ sum (own u64) u64 ⌝)) (true ∷ []) (throu
 _ = throughSumTyped (left nil) (skip nil) (λ γ → γ .snd) (sub (var (here nil)) (λ _ → sum→⊕))
 
 -- 足場の型付けでは、同じ型の変数を渡すと、`intoSum` と同じ理由で、どの型も付かない。
+-- 足場の `onSum` は、二つの枝が返す値の型も、同じであることを求める。
 throughSum-untypable : ∀ {Δ u τ} → ¬ HasType (sum (own u64) u64 ∷ Δ) u (throughSum (var 0)) τ
 throughSum-untypable (borrow _ (alloc (var (here _))) (onSum (exchange ()) _))
 
--- 機械で動かす。`inl` なら、もとの中身は、`7` を入れた領域 0 である。
+-- 同じ項を、機械で動かす。変数が `inl` なら、もとの中身は、`7` を入れた領域 0 である。
 _ : Σ[ h ∈ Heap Val ]
-  (run (throughSum (inl (alloc (lit (fromℕ 7))))) [] init ≡ ok (pair (addr 1) (addr 0)) (mem h 2)) ×
+  (run (throughSum (var 0)) (inl (addr 0) ∷ []) (mem (single 0 (int (fromℕ 7))) 1) ≡
+    ok (pair (addr 1) (addr 0)) (mem h 2)) ×
   (h 0 ≡ just (int (fromℕ 7))) × (h 1 ≡ just (inl (inl (int (fromℕ 1)))))
 _ = _ , refl , refl , refl
 
+-- 変数が `inr` なら、もとの中身は、機械整数 `7` である。
 _ : Σ[ h ∈ Heap Val ]
-  (run (throughSum (inr (lit (fromℕ 7)))) [] init ≡ ok (pair (addr 0) (int (fromℕ 7))) (mem h 1)) ×
+  (run (throughSum (var 0)) (inr (int (fromℕ 7)) ∷ []) init ≡
+    ok (pair (addr 0) (int (fromℕ 7))) (mem h 1)) ×
   (h 0 ≡ just (inr (inl (int (fromℕ 2)))))
 _ = _ , refl , refl
 
