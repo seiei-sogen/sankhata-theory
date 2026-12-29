@@ -13,7 +13,8 @@
 -- 条件のない規則は、割り当て器が何であっても、健全でない
 -- (`naive-rewrite-inside-fails`、`naive-rewrite-fails`)。
 -- 反例は、タグで決まる値 `MaybeBoxed` のタグを、`inr` から `inl` に書き換える場合である。
--- 計算はエラーなく停止するが、残る機械整数は、領域を指さない (`MaybeBoxed-misread`)。
+-- 計算はエラーなく停止するが、残る機械整数は、領域を指さない。
+-- 終わったときの場所は、この対の型のどの値も表さない (`MaybeBoxed-misread`)。
 --
 -- 例は三つある。
 -- 足場の型が付かない項 `freeTagged` に、型が付く (`freeTaggedTyped`)。
@@ -29,6 +30,7 @@ open import Cubical.Foundations.Prelude
 open import Cubical.Data.Bool using (true)
 open import Cubical.Data.Empty as ⊥ using (⊥)
 open import Cubical.Data.List using (List; []; _∷_)
+open import Cubical.Data.Maybe using (Maybe; just)
 open import Cubical.Data.Nat using (ℕ)
 open import Cubical.Data.Sigma using (Σ-syntax; _×_; _,_; fst; snd)
 open import Cubical.Data.Sum using (_⊎_; inl; inr)
@@ -75,7 +77,7 @@ rewriteIndex d k keep =
   post (onFst d) (λ γ → λ { (pair r) → pair (sep-mono (λ z → z) (keep γ) r) }) (λ _ r → r) ,
   λ _ → refl
 
--- 足場の型が付かない項 `freeTagged` に、型が付く。計算する純粋な関数は、`content` である。
+-- 足場の型が付かない項 `freeTagged` に、型が付く。型付けに書く純粋な値は、対の中身 `content` である。
 FreeTaggedTyped : Type₁
 FreeTaggedTyped =
   HasTypeD (◇ ▹ (λ _ → ⌜ own (sum u64 u64) ⌝ ▸ MaybeBoxed)) (true ∷ []) freeTagged
@@ -403,24 +405,41 @@ module _ (L : Allocator) where
     in y₁ , remains {B = B} pA r₁ r₃ q q'
 
   -- 条件が成り立たない例。`MaybeBoxed` のタグを、手続き `resetTag` で `inr n` から `inl 0` に書き換える。
-  -- 計算は、エラーなく停止し、古いタグを返す。残る第二成分は、機械整数 `m` である。
-  -- 新しいタグの型 `own u64` は、領域へのポインタを求める。
-  -- だから、終わったときの断片は、タグ `inl 0` と、型 `own u64` のどの値 `y` との対の場所でもない。
+  -- 計算は、エラーなく停止し、古いタグを返す。
+  -- 終わったときの断片は、新しいタグ `inl 0` と、もとの機械整数 `m` が入った、領域一つである。
+  -- 新しいタグの型 `own u64` は、機械整数ではなく、領域へのポインタを求める。
+  -- だから、この断片は、対の型 `⌜ sum u64 u64 ⌝ ▸ MaybeBoxed` の、どの純粋な値も表さない。
   MaybeBoxed-misread : ∀ {n m} (p : Addr) →
     CountedTriple 0 (At p (λ w → w) (⌜ sum u64 u64 ⌝ ▸ MaybeBoxed) (inr n , m))
       (runCmd (onFst resetTag) (p , []) [])
-      (λ r h → (r ≡ inr (int n)) ×
-        (∀ y → ¬ At p (λ w → w) (⌜ sum u64 u64 ⌝ ▸ MaybeBoxed) (inl (fromℕ 0) , y) h))
+      (λ r h → (r ≡ inr (int n)) × (p ↦ pair (inl (int (fromℕ 0))) (int m)) h ×
+        (∀ v → ¬ At p (λ w → w) (⌜ sum u64 u64 ⌝ ▸ MaybeBoxed) v h))
   MaybeBoxed-misread {n} {m} p =
     triple-conseq sep-emp⁻
       (rewrite-index L {B = λ _ → ⌜ u64 ⌝} resetTag-typed (inr n) tt [] (λ r → r)
         p (λ w → w) hole-root)
-      λ { _ (sep _ (_ , sep {h₂ = k} _ pts (pair {w₁ = w} (sep _ _ (u64 ε)))) (inr (u64 ε))) →
-        refl , λ _ q → notPointer (open-pair {A = ⌜ sum u64 u64 ⌝} {B = MaybeBoxed}
-          (cong (λ c → orElse (orElse c (k p)) (∅ p)) (single-same p (pair w (int m)))) q) }
+      λ { _ (sep d (_ , sep d' pts (pair (sep _ (inl (u64 ε)) (u64 ε)))) (inr (u64 ε))) →
+        let cell = sep-emp {P = now} (sep d (sep-emp {P = now} (sep d' pts ε)) ε) in
+        refl , cell , unread (at-cell cell) }
     where
-    notPointer : ∀ {F y h} → ¬ (F ∗ R (own u64) y (int m)) h
-    notPointer (sep _ _ ())
+    now : HProp Val
+    now = p ↦ pair (inl (int (fromℕ 0))) (int m)
+
+    at-cell : ∀ {h} → now h → h p ≡ just (pair (inl (int (fromℕ 0))) (int m))
+    at-cell pts = single-same p _
+
+    isInlPair : Maybe Val → Type
+    isInlPair (just (pair (inl _) _)) = Unit
+    isInlPair _ = ⊥
+
+    -- `inl` のタグなら、第二成分は領域へのポインタである。`inr` のタグなら、`p` の中身のタグと違う。
+    unread : ∀ {h} → h p ≡ just (pair (inl (int (fromℕ 0))) (int m)) →
+      ∀ v → ¬ At p (λ w → w) (⌜ sum u64 u64 ⌝ ▸ MaybeBoxed) v h
+    unread e (inl _ , _) q with open-pair {A = ⌜ sum u64 u64 ⌝} {B = MaybeBoxed} e q
+    ... | sep _ _ ()
+    unread e (inr _ , _) (_ , sep {h₂ = k} _ pts (pair {w₂ = w₂} (sep _ (inr {w = w} _) _))) =
+      subst isInlPair
+        (sym e ∙ subset-union-left (single p (pair (inr w) w₂)) k p _ (single-same p _)) tt
 
   -- 値 `y'` をあとで選んでよい形でも、健全でない。
   -- 健全なら、どの添字の書き換えでも `Keeps` が成り立つ (`keepsNeeded`)。

@@ -16,15 +16,16 @@ open import SankhataTheory.Syntax
 open import SankhataTheory.Typing
 open import SankhataTheory.Pure using (denote)
 open import SankhataTheory.Heap
-open import SankhataTheory.HProp using (_⊢_; emp; ε; sep-emp⁻; emp-sep⁻)
+open import SankhataTheory.HProp using (_⊢_; emp; ε; _↦_; pts; sep; sep-mono; sep-emp⁻; emp-sep⁻)
 open import SankhataTheory.Value
-open import SankhataTheory.Rep using (R; u64; prod; R-copy; R-precise)
-open import SankhataTheory.Allocator using (bump)
+open import SankhataTheory.Rep using (R; u64; prod; inr; R-copy; R-precise)
+open import SankhataTheory.Allocator using (Allocator; bump)
+open Allocator bump using (taken-valid; start-valid)
 open import SankhataTheory.Machine word64 bump
 open import SankhataTheory.Triple bump
 open import SankhataTheory.Examples using (replaceThenFree-typed; addOneInside-typed)
 open import SankhataTheory.Dependent
-open import SankhataTheory.DependentBorrow using (Padded; resetTag; resetTag-typed)
+open import SankhataTheory.DependentBorrow using (At; Padded; resetTag; resetTag-typed)
 open import SankhataTheory.DependentTyping
 open import SankhataTheory.DependentConservative
 open import SankhataTheory.DependentRewrite
@@ -240,3 +241,18 @@ _ = _ , refl , refl
 
 _ : run misread [] init ≡ error stuck
 _ = refl
+
+-- 定理 `MaybeBoxed-misread` を、`(inr 0 , 0)` の入った領域 0 だけのヒープに当てる。
+-- 終わったときのヒープは、上の計算と同じ中身の領域 0 だけで、対の型の、どの純粋な値の場所でもない。
+_ : Σ[ h ∈ Heap Val ] (0 ↦ pair (inl (int (fromℕ 0))) (int (fromℕ 0))) h ×
+  (∀ v → ¬ At 0 (λ w → w) (⌜ sum u64 u64 ⌝ ▸ MaybeBoxed) v h)
+_ =
+  let (_ , h , _ , _ , _ , _ , (_ , cell , unread) , _) =
+        MaybeBoxed-misread bump 0 .spec (single 0 before) ∅ 1
+          (before , sep-mono (λ r → r)
+            (λ { ε → pair (sep (disjoint-empty-left ∅) (inr (u64 ε)) (u64 ε)) }) (sep-emp⁻ pts))
+          (disjoint-empty-right _) (taken-valid before start-valid)
+  in h , cell , unread
+  where
+  before : Val
+  before = pair (inr (int (fromℕ 0))) (int (fromℕ 0))
