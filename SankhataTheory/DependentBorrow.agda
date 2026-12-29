@@ -120,34 +120,33 @@ keeps-returns {B = B} k C w₁ r = sep-mono (λ z → z) (λ g → g _ _ k) (len
 lend-fst-read : {B : A .Pure → Sem} → ∀ {v w} → Returns A B v v w
 lend-fst-read {A = A} {B = B} = keeps-returns {A = A} {B = B} λ r → r
 
-private
-  -- `P` を満たす部分が一つしかなければ、`P ∗ Q` の断片からそれを取り除いた残りは、`Q` を満たす。
-  cancel : (∀ {h₁ h₂ H} → P h₁ → P h₂ → h₁ ⊆ H → h₂ ⊆ H → h₁ ≡ h₂) →
-    P h₁ → Disjoint h₁ h₂ → (P ∗ Q) H → H ≡ h₁ ∪ h₂ → Q h₂
-  cancel {h₁ = h₁} {h₂ = h₂} {Q = Q} one r d (sep {h₁ = k₁} {h₂ = k₂} d' r' q) e =
-    let e₁ = one r' r (subst (k₁ ⊆_) e (subset-union-left k₁ k₂)) (subset-union-left h₁ h₂) in
-    subst Q (union-cancel (subst (λ k → Disjoint k k₂) e₁ d') d (cong (_∪ k₂) (sym e₁) ∙ e)) q
+-- `P` を満たす部分が一つしかなければ、`P ∗ Q` の断片からそれを取り除いた残りは、`Q` を満たす。
+cancel : (∀ {h₁ h₂ H} → P h₁ → P h₂ → h₁ ⊆ H → h₂ ⊆ H → h₁ ≡ h₂) →
+  P h₁ → Disjoint h₁ h₂ → (P ∗ Q) H → H ≡ h₁ ∪ h₂ → Q h₂
+cancel {h₁ = h₁} {h₂ = h₂} {Q = Q} one r d (sep {h₁ = k₁} {h₂ = k₂} d' r' q) e =
+  let e₁ = one r' r (subst (k₁ ⊆_) e (subset-union-left k₁ k₂)) (subset-union-left h₁ h₂) in
+  subst Q (union-cancel (subst (λ k → Disjoint k k₂) e₁ d') d (cong (_∪ k₂) (sym e₁) ∙ e)) q
 
-  -- `A` が `Precise` なら、対の第一成分の場所の表現は、ヒープの中に一つしかない。
-  at-precise : Precise A → ∀ {x x' h₁ h₂ H} → At p (λ w → pair w w₂) A x h₁ →
-    At p (λ w → pair w w₂) A x' h₂ → h₁ ⊆ H → h₂ ⊆ H → h₁ ≡ h₂
-  at-precise {A = A} {p = p} {w₂ = w₂} pA {x' = x'} (w , sep d pts r) (w' , sep d' pts r') s s' =
-    let (s₁ , s₂) = union-subset-inv d s
-        (s₁' , s₂') = union-subset-inv d' s'
-        e = cong (λ { (pair u _) → u ; u → u }) (just-inj (pair w w₂) (pair w' w₂)
-          (sym (single-subset-inv {a = p} s₁) ∙ single-subset-inv s₁'))
-    in cong₂ (λ u k → single p (pair u w₂) ∪ k) e
-         (pA r (subst (λ u → A .Rep x' u _) (sym e) r') s₂ s₂' .snd)
+-- `A` が `Precise` なら、対の第一成分の場所の表現は、ヒープの中に一つしかない。
+at-precise : Precise A → ∀ {x x' h₁ h₂ H} → At p (λ w → pair w w₂) A x h₁ →
+  At p (λ w → pair w w₂) A x' h₂ → h₁ ⊆ H → h₂ ⊆ H → h₁ ≡ h₂
+at-precise {A = A} {p = p} {w₂ = w₂} pA {x' = x'} (w , sep d pts r) (w' , sep d' pts r') s s' =
+  let (s₁ , s₂) = union-subset-inv d s
+      (s₁' , s₂') = union-subset-inv d' s'
+      e = cong (λ { (pair u _) → u ; u → u }) (just-inj (pair w w₂) (pair w' w₂)
+        (sym (single-subset-inv {a = p} s₁) ∙ single-subset-inv s₁'))
+  in cong₂ (λ u k → single p (pair u w₂) ∪ k) e
+       (pA r (subst (λ u → A .Rep x' u _) (sym e) r') s₂ s₂' .snd)
 
-  -- 対の場所の表現を、第一成分の場所の表現と、第二成分の表現に分ける。
-  open-pair : {B : A .Pure → Sem} → ∀ {x y} → h p ≡ just (pair w₁ w₂) →
-    At p (λ w → w) (A ▸ B) (x , y) h → (At p (λ w → pair w w₂) A x ∗ B x .Rep y w₂) h
-  open-pair {A = A} {p = p} {B = B} {x} {y} e
-      (_ , sep {h₂ = k} d pts (pair {w₁ = u₁} {w₂ = u₂} r)) =
-    subst (λ u → (At p (λ w → pair w u) A x ∗ B x .Rep y u) _)
-      (cong (λ { (pair _ u) → u ; u → u }) (just-inj _ _
-        (sym (subset-union-left (single p (pair u₁ u₂)) k p _ (single-same p (pair u₁ u₂))) ∙ e)))
-      (sep-mono (λ s → u₁ , s) (λ s → s) (sep-assoc⁻ (sep d pts r)))
+-- 対の場所の表現を、第一成分の場所の表現と、第二成分の表現に分ける。
+open-pair : {B : A .Pure → Sem} → ∀ {x y} → h p ≡ just (pair w₁ w₂) →
+  At p (λ w → w) (A ▸ B) (x , y) h → (At p (λ w → pair w w₂) A x ∗ B x .Rep y w₂) h
+open-pair {A = A} {p = p} {B = B} {x} {y} e
+    (_ , sep {h₂ = k} d pts (pair {w₁ = u₁} {w₂ = u₂} r)) =
+  subst (λ u → (At p (λ w → pair w u) A x ∗ B x .Rep y u) _)
+    (cong (λ { (pair _ u) → u ; u → u }) (just-inj _ _
+      (sym (subset-union-left (single p (pair u₁ u₂)) k p _ (single-same p (pair u₁ u₂))) ∙ e)))
+    (sep-mono (λ s → u₁ , s) (λ s → s) (sep-assoc⁻ (sep d pts r)))
 
 -- どの表現の断片も、有限個のアドレスしか使わない。対象言語の型では、`R-bounded` がこれを示す。
 Finite : Sem → Type
