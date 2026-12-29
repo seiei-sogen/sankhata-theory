@@ -3,14 +3,19 @@
 -- 依存する対 `A ▸ B` の第一成分は、第二成分の型を決める添字である。
 -- 添字を貸した手続きが、添字を書き換えるときの規則を調べる。
 --
--- 残った第二成分の表現が、新しい添字で決まる型の値も表すなら、添字を書き換える手続きに型が付く
--- (`rewriteIndex`)。機械の命令も、確保も増えない。
--- 新しい型の値を、機械が止まったあとに選んでよいなら、条件は `Keeps` に弱められる (`keepsSuffices`)。
+-- 残った第二成分の表現が、新しい添字で決まる型の、前もって選んだ値も表すなら、
+-- 添字を書き換える手続きに型が付く (`rewriteIndexTyped`)。機械の命令も、確保も増えない。
+-- 値を前もって選べないときは、返したときの第二成分の型を、値を忘れた型 `Some` にする
+-- (`rewriteIndexSomeTyped`)。
+--
+-- 型付けではなく、手続きを機械で動かした結果だけを言うなら、新しい型の値は、機械が止まったあとに
+-- 選んでよい。このときの条件は、`Keeps` で足りる (`keepsSuffices`)。
 -- `Keeps` は、残った第二成分を表す機械の値と断片が、どれも、新しい型の何かの値も表すことである。
--- 添字の型と、第二成分の型の族を変えない書き換えについては、逆も言える。
+-- 断片は、割り当て器のどれかの状態に合うヒープの、一部になりうるものだけを考える。
+-- 添字の型も、第二成分の型の族も変えず、文脈にも依らない書き換えについては、逆も言える。
 -- 添字の型が `Precise` で `Represented` なら、型の付いたどの手続きでも場所が新しい対を表すのは、
 -- `Keeps` が成り立つときだけである (`keepsNeeded`)。
--- 条件のない規則は、割り当て器が何であっても、健全でない
+-- 条件を落とした文は、割り当て器が何であっても、偽である
 -- (`naive-rewrite-inside-fails`、`naive-rewrite-fails`)。
 -- 反例は、タグで決まる値 `MaybeBoxed` のタグを、`inr` から `inl` に書き換える場合である。
 -- 計算はエラーなく停止するが、残る機械整数は、領域を指さない。
@@ -20,7 +25,7 @@
 -- 足場の型が付かない項 `freeTagged` に、型が付く (`freeTaggedTyped`)。
 -- タグを持つ対をその場で書き換える手続き `unboxInPlace` にも、型が付く (`unboxTyped`)。
 -- この手続きは、先に第二成分を取り替え、それからタグを書き換える。
--- 途中では、場所の型が、タグによらない対になっている。タグの書き換えには、`rewriteIndex` を使う。
+-- 途中では、場所の型が、タグによらない対になっている。タグの書き換えには、`rewriteIndexTyped` を使う。
 -- `unboxInPlace` を使えるのは、タグが `inl` だと分かっている場所だけである。
 -- 三つ目の `takeContent` は、タグが分からない場所でも使える (`takeContentTyped`)。
 -- 古いタグを取り出し、それで分けて、古い第二成分を解放するかどうかを決める。
@@ -58,8 +63,9 @@ private variable
 -- 添字を貸した手続き `c` が、添字を、型 `P₁ γ .ty` の値 `P₁ γ .val` に書き換えるとする。
 -- 残った第二成分の表現が、新しい添字で決まる型 `B₁ γ (P₁ γ .val)` の値 `k γ` も表すなら、
 -- `onFst c` は、対 `A γ ▸ B γ` のある場所を、対 `P₁ γ .ty ▸ B₁ γ` のある場所に書き換える手続きとして、型が付く。
--- 返したときの場所の型は、型付けに書いてある。条件は、場所に実際にある値についてだけ要る。
--- 確保の回数は、`c` の確保の回数である。
+-- 返したときの場所の型は、型付けに書いてある。確保の回数は、`c` の確保の回数である。
+-- 条件は、型付けに書いた純粋な値 `v γ .snd` についてだけ要る。
+-- それを表す機械の値と断片は、すべて考える。
 RewriteIndex : Type₁
 RewriteIndex = ∀ {Γ u c} {A : ⟪ Γ ⟫ → Sem} {B : (γ : ⟪ Γ ⟫) → A γ .Pure → Sem}
   {v : (γ : ⟪ Γ ⟫) → (A γ ▸ B γ) .Pure} {P₁ Q : ⟪ Γ ⟫ → Typed}
@@ -71,11 +77,27 @@ RewriteIndex = ∀ {Γ u c} {A : ⟪ Γ ⟫ → Sem} {B : (γ : ⟪ Γ ⟫) → 
     (∀ γ → allocsCmdD d' γ ≡ allocsCmdD d γ)
 
 -- `RewriteIndex` の証明。
--- 規則 `onFst` は、第二成分を古い添字の型のまま残す。それを、`post` で、新しい添字の型の値に読み替える。
-rewriteIndex : RewriteIndex
-rewriteIndex d k keep =
+-- 規則 `onFst` は、第二成分を、もとの添字で決まる型のまま残す。
+-- それを、`post` で、新しい添字で決まる型の値に読み替える。
+-- `DependentBorrow` の `rewrite-index` は、足場の型の付いた手続きを、機械で動かした結果についての定理で、
+-- これとは別のものである。
+rewriteIndexTyped : RewriteIndex
+rewriteIndexTyped d k keep =
   post (onFst d) (λ γ → λ { (pair r) → pair (sep-mono (λ z → z) (keep γ) r) }) (λ _ r → r) ,
   λ _ → refl
+
+-- 新しい値を前もって書けないときの形。返したときの第二成分の型を、値を忘れた型 `Some` にする。
+-- 条件は、残った第二成分を表す機械の値と断片が、どれも、新しい添字で決まる型の何かの値も表すことである。
+-- 割り当て器は、条件に出てこない。`Some` の純粋な値は `tt` だけなので、何の値だったかは、型付けに残らない。
+rewriteIndexSomeTyped : ∀ {Γ u c} {A : ⟪ Γ ⟫ → Sem} {B : (γ : ⟪ Γ ⟫) → A γ .Pure → Sem}
+  {v : (γ : ⟪ Γ ⟫) → (A γ ▸ B γ) .Pure} {P₁ Q : ⟪ Γ ⟫ → Typed}
+  {B₁ : (γ : ⟪ Γ ⟫) → P₁ γ .ty .Pure → Sem} (d : HasCmdD Γ u (λ γ → A γ ∋ v γ .fst) c P₁ Q) →
+  (∀ γ {w} → B γ (v γ .fst) .Rep (v γ .snd) w ⊢ ex λ y → B₁ γ (P₁ γ .val) .Rep y w) →
+  Σ[ d' ∈ HasCmdD Γ u (λ γ → (A γ ▸ B γ) ∋ v γ) (onFst c)
+      (λ γ → (P₁ γ .ty ▸ λ x → Some (B₁ γ x)) ∋ (P₁ γ .val , tt)) Q ]
+    (∀ γ → allocsCmdD d' γ ≡ allocsCmdD d γ)
+rewriteIndexSomeTyped {B₁ = B₁} d keep =
+  rewriteIndexTyped {B₁ = λ γ x → Some (B₁ γ x)} d (λ _ → tt) keep
 
 -- 足場の型が付かない項 `freeTagged` に、型が付く。型付けに書く純粋な値は、対の中身 `content` である。
 FreeTaggedTyped : Type₁
@@ -83,18 +105,17 @@ FreeTaggedTyped =
   HasTypeD (◇ ▹ (λ _ → ⌜ own (sum u64 u64) ⌝ ▸ MaybeBoxed)) (true ∷ []) freeTagged
     (λ γ → ⌜ u64 ⌝ ∋ content (γ .snd))
 
-private
-  -- タグが `inl` なら、第二成分は、領域を所有する値である。
-  boxed : ∀ {t : ⟦ sum u64 u64 ⟧} {n} → t ≡ inl n → ∀ {y : MaybeBoxed t .Pure} {w} →
-    MaybeBoxed t .Rep y w ⊢ Own ⌜ u64 ⌝ .Rep (content (t , y)) w
-  boxed {t = inl _} _ r = own→Own r
-  boxed {t = inr _} q = ⊥.rec (inl≢inr (sym q))
+-- タグが `inl` なら、第二成分は、領域を所有する値である。
+boxed : ∀ {t : ⟦ sum u64 u64 ⟧} {n} → t ≡ inl n → ∀ {y : MaybeBoxed t .Pure} {w} →
+  MaybeBoxed t .Rep y w ⊢ Own ⌜ u64 ⌝ .Rep (content (t , y)) w
+boxed {t = inl _} _ r = own→Own r
+boxed {t = inr _} q = ⊥.rec (inl≢inr (sym q))
 
-  -- タグが `inr` なら、第二成分は、機械整数である。
-  unboxed : ∀ {t : ⟦ sum u64 u64 ⟧} {n} → t ≡ inr n → ∀ {y : MaybeBoxed t .Pure} {w} →
-    MaybeBoxed t .Rep y w ⊢ R u64 (content (t , y)) w
-  unboxed {t = inl _} q = ⊥.rec (inl≢inr q)
-  unboxed {t = inr _} _ r = r
+-- タグが `inr` なら、第二成分は、機械整数である。
+unboxed : ∀ {t : ⟦ sum u64 u64 ⟧} {n} → t ≡ inr n → ∀ {y : MaybeBoxed t .Pure} {w} →
+  MaybeBoxed t .Rep y w ⊢ R u64 (content (t , y)) w
+unboxed {t = inl _} q = ⊥.rec (inl≢inr q)
+unboxed {t = inr _} _ r = r
 
 -- `FreeTaggedTyped` の証明。
 -- 枝の文脈には、タグがその枝の形に等しいという等式が入る。第二成分の型は、その等式で決まる。
@@ -137,14 +158,14 @@ UnboxTyped =
 
 private
   -- 第二成分に機械整数 `0` を置いたあとで、タグを `inr 0` に書き換える。古いタグ `t γ` が返る。
-  -- 残った `0` は、新しいタグで決まる型の値でもあるので、`rewriteIndex` が当たる。
+  -- 残った `0` は、新しいタグで決まる型の値でもあるので、`rewriteIndexTyped` が当たる。
   retagTyped : DiscardD Γ u → (t : ⟪ Γ ⟫ → ⟦ sum u64 u64 ⟧) →
     HasCmdD Γ u (λ γ → (⌜ sum u64 u64 ⌝ ▸ λ _ → ⌜ u64 ⌝) ∋ (t γ , fromℕ 0))
       (onFst (exchange (inr (lit (fromℕ 0)))))
       (λ _ → (⌜ sum u64 u64 ⌝ ▸ MaybeBoxed) ∋ (inr (fromℕ 0) , fromℕ 0))
       (λ γ → ⌜ sum u64 u64 ⌝ ∋ t γ)
   retagTyped D t =
-    rewriteIndex {A = λ _ → ⌜ sum u64 u64 ⌝} {B = λ _ _ → ⌜ u64 ⌝} {v = λ γ → t γ , fromℕ 0}
+    rewriteIndexTyped {A = λ _ → ⌜ sum u64 u64 ⌝} {B = λ _ _ → ⌜ u64 ⌝} {v = λ γ → t γ , fromℕ 0}
       {B₁ = λ _ → MaybeBoxed}
       (exchange (sub (inr {A = λ _ → ⌜ u64 ⌝} {B = λ _ → ⌜ u64 ⌝} (lit D)) (λ _ → ⊕→sum)))
       (λ _ → fromℕ 0) (λ _ r → r) .fst
@@ -163,6 +184,7 @@ unboxTypedIn D m n =
         (free {A = λ _ → ⌜ u64 ⌝} {f = λ γ → γ .fst .snd}
           (sub (var (there (λ _ → R-copy (tt , tt)) (here D))) (λ _ → own→Own)))))
 
+-- `unboxTypedIn` の、文脈の変数が、証明の層だけのもの二つの場合である。
 unboxTyped : UnboxTyped
 unboxTyped = unboxTypedIn (ghost (ghost nil)) (λ γ → γ .fst .snd) (λ γ → γ .snd)
 
@@ -214,7 +236,8 @@ module _ (L : Allocator) where
   open import SankhataTheory.Triple L
   open import SankhataTheory.Borrow L using (hole-root)
 
-  -- `RewriteIndex` から、残った第二成分についての条件を落とした主張。
+  -- `RewriteIndex` から、残った第二成分についての条件を落とし、
+  -- 添字の型も、第二成分の型の族も変えない書き換えに限って、機械の計算についての文にした主張。
   -- つまり、添字を貸した手続きが、添字を同じ型の値 `x₁ γ` に書き換えて終わると、
   -- 場所は、いつでも、新しい添字と、新しい添字で決まる型の何かの値 `y'` との対を表す。
   NaiveRewrite : Type₁
@@ -239,10 +262,11 @@ module _ (L : Allocator) where
       (runCmd (onFst c) (p , o) ρ)
       (λ r → ex λ y' → At p C (A γ ▸ B γ) (x₁ γ , y') ∗ rep (Q γ) r)
 
-  -- 残った第二成分についての、ちょうどの条件
+  -- 機械の計算についての、残った第二成分の条件
 
   -- 組 `P` を表す機械の値と断片は、どれも、型 `B` の何かの値も表す。
-  -- 断片は、割り当て器のある状態に合うヒープの一部だけを考える。三つ組が言うのも、そういう断片についてだけである。
+  -- 断片は、割り当て器のどれかの状態に合うヒープの、一部になりうるものだけを考える。
+  -- 三つ組が言うのも、そういう断片についてだけである。
   Keeps : Typed → Sem → Type
   Keeps P B = ∀ {w h g s} → rep P w h → Disjoint h g → Valid (h ∪ g) s →
     Σ[ y ∈ B .Pure ] B .Rep y w h
@@ -267,6 +291,7 @@ module _ (L : Allocator) where
   -- 添字を `v .fst` から `x₁` に書き換える、型の付いたどの手続きについても、
   -- 終わったときの場所が、`x₁` と、`B x₁` の何かの値との対を表すとする。
   -- 添字の型 `A` が `Precise` で `Represented` なら、残った第二成分について、`Keeps` が成り立つ。
+  -- `Precise` のうち、証明が使うのは、断片が一つに決まることだけである。
   KeepsNeeded : Type₁
   KeepsNeeded = ∀ {A} {B : A .Pure → Sem} → Precise A → Represented L A →
     ∀ {v : (A ▸ B) .Pure} {x₁ : A .Pure} →
@@ -303,7 +328,7 @@ module _ (L : Allocator) where
     back r = sep-mono (λ r → sep-assoc (sep-comm r)) (λ z → z) (sep-assoc⁻ r)
 
   -- `KeepsSuffices` の証明。
-  -- 規則 `onFst` は、第二成分を古い添字の型のまま残す。それを、条件 `Keeps` で読み替える。
+  -- 規則 `onFst` は、第二成分を、もとの添字で決まる型のまま残す。それを、条件 `Keeps` で読み替える。
   keepsSuffices : KeepsSuffices
   keepsSuffices {A = A} {B = B} {v = v} {P₁ = P₁} {Q = Q} {B₁ = B₁} d γ keep ρ p C hC =
     triple-reread (adequateCmd L (onFst {A = A} {B = B} {v = v} d) γ ρ p C hC)

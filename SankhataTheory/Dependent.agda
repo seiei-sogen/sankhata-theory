@@ -109,7 +109,7 @@ MaybeBoxed (inr _) = ⌜ u64 ⌝
 freeTagged : Tm
 freeTagged = letPair (var 0) (case (free (var 1)) (free (var 1)) (var 1))
 
--- `freeTagged` には、どの型も付かない。二つの枝が、第二成分に違う型を求める。
+-- `freeTagged` には、対象言語のどの型も付かない。二つの枝が、第二成分に違う型を求める。
 freeTagged-untypable : HasType Δ u freeTagged τ → ⊥
 freeTagged-untypable
   (letPair _ _ (case _ _ (free (var (there _ (here _)))) (var (there _ ()))))

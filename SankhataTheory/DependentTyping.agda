@@ -21,6 +21,9 @@
 -- 定理が言うのは、結果が、書いた型の表現を満たすことまでである。
 -- 領域が残らないことや、純粋な値が一つに決まることは、その型の表現がそう言うときにだけ出る。
 -- 到達しない枝の項には、動かせばエラーになるものにも、型が付くことがある。
+--
+-- 名前が `Typed` で終わる定理は、この型付けの導出を作る。
+-- 足場の型付けの導出には、`-typed` で終わる名前を付けてある。
 module SankhataTheory.DependentTyping where
 
 open import Cubical.Foundations.Prelude
@@ -248,7 +251,7 @@ data HasTypeD Γ u where
     HasCmdD Γ u₂ (λ γ → A γ ∋ f γ) c P' Q →
     HasTypeD Γ u (borrow e c) (λ γ → (Own (P' γ .ty) ▸ λ _ → Q γ .ty) ∋ (P' γ .val , Q γ .val))
   -- 読み替え。同じ機械の値と断片が、型 `P' γ .ty` の値 `P' γ .val` も表すなら、型と値を `P'` に替えてよい。
-  -- 条件は、項が実際に計算する値についてだけ要る。
+  -- 条件は、型付けに書いた純粋な値 `P γ .val` についてだけ要る。それを表す機械の値と断片は、すべて考える。
   sub : {P P' : ⟪ Γ ⟫ → Typed} → HasTypeD Γ u e P → (∀ γ {w} → rep (P γ) w ⊢ rep (P' γ) w) →
     HasTypeD Γ u e P'
 
@@ -291,11 +294,11 @@ data HasCmdD Γ u where
         (λ x p → (P₁ (γ , x , p) .ty ⊕ B γ) ∋ inl (P₁ (γ , x , p) .val))
         (λ y p → (A γ ⊕ P₂ (γ , y , p) .ty) ∋ inr (P₂ (γ , y , p) .val)))
       (λ γ → split (s γ) (λ x p → Q₁ (γ , x , p)) (λ y p → Q₂ (γ , y , p)))
-  -- 返したときの場所と、結果の読み替え。条件は、手続きが実際に残す値と返す値についてだけ要る。
+  -- 返したときの場所と、結果の読み替え。条件は、`sub` と同じく、型付けに書いた純粋な値についてだけ要る。
   post : {P P' P″ Q Q' : ⟪ Γ ⟫ → Typed} → HasCmdD Γ u P c P' Q →
     (∀ γ {w} → rep (P' γ) w ⊢ rep (P″ γ) w) → (∀ γ {w} → rep (Q γ) w ⊢ rep (Q' γ) w) →
     HasCmdD Γ u P c P″ Q'
-  -- 借りたときの場所の読み替え。条件は、場所に実際にある値についてだけ要る。
+  -- 借りたときの場所の読み替え。条件は、型付けに書いた純粋な値についてだけ要る。
   pre : {P₀ P P' Q : ⟪ Γ ⟫ → Typed} → (∀ γ {w} → rep (P₀ γ) w ⊢ rep (P γ) w) →
     HasCmdD Γ u P c P' Q → HasCmdD Γ u P₀ c P' Q
 
@@ -345,7 +348,7 @@ private variable
   A A' B : Sem
 
 -- `split` についての場合分け。`split v` を使って書いた主張は、二つの枝で示せばよい。
--- `n` は自然数を、`t` は型と値の組を作る `split v` の代わりである。
+-- `Goal` は、自然数を作る `split v` と、型と値の組を作る `split v` を、この順に受け取る。
 split-elim : ∀ {ℓ} (v : X ⊎ Y)
   (Goal : (((x : X) → v ≡ inl x → ℕ) → ((y : Y) → v ≡ inr y → ℕ) → ℕ) →
     (((x : X) → v ≡ inl x → Typed) → ((y : Y) → v ≡ inr y → Typed) → Typed) → Type ℓ) →

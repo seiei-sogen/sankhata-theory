@@ -7,6 +7,7 @@
 -- 写す先の文脈は、足場の文脈に対応するもの (`Embeds`) なら、何でもよい。
 -- どの足場の文脈にも、対応する文脈がある (`embeds`)。
 --
+-- 言うのは、この向きだけである。
 -- 逆向きは成り立たない。依存する型付けで、型 `u64` の意味が付くのに、
 -- 足場の型が、どれも付かない閉じた項がある (`deadBranchTyped`、`deadBranch-untypable`)。
 module SankhataTheory.DependentConservative where
