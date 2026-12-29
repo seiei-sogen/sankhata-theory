@@ -2,7 +2,7 @@
 --
 -- 依存する対 `A ▸ B` の第一成分は、第二成分の型を決める添字である。
 -- 添字を貸した手続きが、添字を書き換えるときの規則を調べる
--- (`RewriteIndex`、`NaiveRewrite`、`NaiveRewriteInside`)。
+-- (`RewriteIndex`、`NaiveRewrite`、`NaiveRewriteInside`、`KeepsSuffices`、`KeepsNeeded`)。
 -- 例は、足場の型が付かない項 `freeTagged` と、タグを持つ対をその場で書き換える手続き `unboxInPlace` である。
 --
 -- このモジュールは、予想の型を置く。
@@ -66,6 +66,7 @@ UnboxTyped =
 -- 機械の計算についての主張。割り当て器 `L` は何でもよい。
 module _ (L : Allocator) where
 
+  open Allocator L
   open import SankhataTheory.Machine word64 L
   open import SankhataTheory.Triple L
 
@@ -93,3 +94,41 @@ module _ (L : Allocator) where
     CountedTriple (allocsCmdD d γ) (At p C (A γ ▸ B γ) (v γ) ∗ REnvD Γ u γ ρ)
       (runCmd (onFst c) (p , o) ρ)
       (λ r → ex λ y' → At p C (A γ ▸ B γ) (x₁ γ , y') ∗ rep (Q γ) r)
+
+  -- 残った第二成分についての、ちょうどの条件
+
+  -- 組 `P` を表す機械の値と断片は、どれも、型 `B` の何かの値も表す。
+  -- 断片は、割り当て器のある状態に合うヒープの一部だけを考える。三つ組が言うのも、そういう断片についてだけである。
+  Keeps : Typed → Sem → Type
+  Keeps P B = ∀ {w h g s} → rep P w h → Disjoint h g → Valid (h ∪ g) s →
+    Σ[ y ∈ B .Pure ] B .Rep y w h
+
+  -- 条件は、十分である。
+  -- 添字を貸した手続きが、添字を、型 `P₁ γ .ty` の値 `P₁ γ .val` に書き換えて終わるとする。
+  -- 残った第二成分について、`Keeps` が成り立つなら、場所は、新しい添字と、
+  -- 新しい添字で決まる型の何かの値 `y₁` との対を表す。`y₁` は、結果と、残る断片を見てから選んでよい。
+  -- `RewriteIndex` と同じく、新しい添字の型と、新しい型の族 `B₁ γ` は、もとと違ってよい。
+  KeepsSuffices : Type₁
+  KeepsSuffices = ∀ {Γ u c o} {A : ⟪ Γ ⟫ → Sem} {B : (γ : ⟪ Γ ⟫) → A γ .Pure → Sem}
+    {v : (γ : ⟪ Γ ⟫) → (A γ ▸ B γ) .Pure} {P₁ Q : ⟪ Γ ⟫ → Typed}
+    {B₁ : (γ : ⟪ Γ ⟫) → P₁ γ .ty .Pure → Sem}
+    (d : HasCmdD Γ u (λ γ → A γ ∋ v γ .fst) c P₁ Q) (γ : ⟪ Γ ⟫) →
+    Keeps (B γ (v γ .fst) ∋ v γ .snd) (B₁ γ (P₁ γ .val)) →
+    (ρ : List Val) (p : Addr) (C : Val → Val) → Hole o C →
+    CountedTriple (allocsCmdD d γ) (At p C (A γ ▸ B γ) (v γ) ∗ REnvD Γ u γ ρ)
+      (runCmd (onFst c) (p , o) ρ)
+      (λ r → ex λ y₁ → At p C (P₁ γ .ty ▸ B₁ γ) (P₁ γ .val , y₁) ∗ rep (Q γ) r)
+
+  -- 条件は、必要である。
+  -- 添字を `v .fst` から `x₁` に書き換える、型の付いたどの手続きについても、
+  -- 終わったときの場所が、`x₁` と、`B x₁` の何かの値との対を表すとする。
+  -- 添字の型 `A` が `Precise` で `Represented` なら、残った第二成分について、`Keeps` が成り立つ。
+  KeepsNeeded : Type₁
+  KeepsNeeded = ∀ {A} {B : A .Pure → Sem} → Precise A → Represented L A →
+    ∀ {v : (A ▸ B) .Pure} {x₁ : A .Pure} →
+    (∀ {Γ u c o} {Q : ⟪ Γ ⟫ → Typed} (d : HasCmdD Γ u (λ _ → A ∋ v .fst) c (λ _ → A ∋ x₁) Q)
+      (γ : ⟪ Γ ⟫) (ρ : List Val) (p : Addr) (C : Val → Val) → Hole o C →
+      CountedTriple (allocsCmdD d γ) (At p C (A ▸ B) v ∗ REnvD Γ u γ ρ)
+        (runCmd (onFst c) (p , o) ρ)
+        (λ r → ex λ y₁ → At p C (A ▸ B) (x₁ , y₁) ∗ rep (Q γ) r)) →
+    Keeps (B (v .fst) ∋ v .snd) (B x₁)
