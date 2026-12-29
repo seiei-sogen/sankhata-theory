@@ -9,10 +9,14 @@
 -- `Keeps` は、残った第二成分を表す機械の値と断片が、どれも、新しい型の何かの値も表すことである。
 -- 添字の型が `Precise` で `Represented` なら、添字を書き換えるどの手続きにも使える条件としては、
 -- これより弱められない (`keepsNeeded`)。
+-- 条件のない規則は、割り当て器が何であっても、健全でない
+-- (`naive-rewrite-inside-fails`)。
+-- 反例は、タグで決まる値 `MaybeBoxed` のタグを、`inr` から `inl` に書き換える場合である。
+-- 残る機械整数は、領域を指さない。
 --
 -- 足場の型が付かない項 `freeTagged` に、型が付く (`freeTaggedTyped`)。
 --
--- ほかに、まだ証明を付けていない予想の型を置く (`UnboxTyped`、`NaiveRewrite`、`NaiveRewriteInside`)。
+-- ほかに、まだ証明を付けていない予想の型を置く (`UnboxTyped`、`NaiveRewrite`)。
 module SankhataTheory.DependentRewrite where
 
 open import Cubical.Foundations.Prelude
@@ -324,3 +328,19 @@ module _ (L : Allocator) where
               (sep d₃ (refl , refl) (sep d₁ (refl , refl) (sep d (refl , refl) tt)))))
           (taken-valid (pair w₁ w₂) hv₃)
     in y₁ , remains {B = B} pA r₁ r₃ q q'
+
+  -- 値 `y'` をあとで選んでよい形でも、健全でない。
+  -- 健全なら、どの添字の書き換えでも `Keeps` が成り立つ (`keepsNeeded`)。
+  -- しかし、`MaybeBoxed` のタグを `inr 0` から `inl 0` に書き換えると、残るのは機械整数で、
+  -- 新しいタグの型 `own u64` が求める、領域へのポインタではない。
+  naive-rewrite-inside-fails : ¬ NaiveRewriteInside
+  naive-rewrite-inside-fails naive = notPointer
+    (keepsNeeded {B = MaybeBoxed} R-precise (⌜⌝-represented L (sum u64 u64))
+      {v = v} {x₁ = inl (fromℕ 0)} (naive {B = λ _ → MaybeBoxed} {v = λ _ → v})
+      (u64 ε) (disjoint-empty-left ∅) start-valid .snd)
+    where
+    v : (⌜ sum u64 u64 ⌝ ▸ MaybeBoxed) .Pure
+    v = inr (fromℕ 0) , fromℕ 0
+
+    notPointer : ∀ {y h} → ¬ R (own u64) y (int (fromℕ 0)) h
+    notPointer ()
