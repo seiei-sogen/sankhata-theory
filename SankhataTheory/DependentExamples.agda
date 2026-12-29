@@ -230,8 +230,8 @@ misread =
   letPair (borrow (alloc (pair (inr (lit (fromℕ 0))) (lit (fromℕ 0)))) (onFst resetTag))
     (letPair (free (var 1)) (case (var 1) (free (var 1)) (var 1)))
 
--- 書き換えは、エラーなく終わる。残った対を使うときに、`inl` の枝が、
--- 領域のない機械整数 `0` を解放しようとして止まる。
+-- 書き換えは、エラーなく終わる。しかし、残った第二成分は、新しいタグで決まる型のどの値も表さない
+-- (`MaybeBoxed-misread`)。使うと、`inl` の枝が、領域のない機械整数 `0` を解放しようとして止まる。
 _ : Σ[ h ∈ Heap Val ]
   (run (borrow (alloc (pair (inr (lit (fromℕ 0))) (lit (fromℕ 0)))) (onFst resetTag)) [] init ≡
     ok (pair (addr 0) (inr (int (fromℕ 0)))) (mem h 1)) ×

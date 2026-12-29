@@ -13,7 +13,7 @@
 -- 条件のない規則は、割り当て器が何であっても、健全でない
 -- (`naive-rewrite-inside-fails`、`naive-rewrite-fails`)。
 -- 反例は、タグで決まる値 `MaybeBoxed` のタグを、`inr` から `inl` に書き換える場合である。
--- 残る機械整数は、領域を指さない。
+-- 計算はエラーなく停止するが、残る機械整数は、領域を指さない (`MaybeBoxed-misread`)。
 --
 -- 例は三つある。
 -- 足場の型が付かない項 `freeTagged` に、型が付く (`freeTaggedTyped`)。
@@ -43,7 +43,8 @@ open import SankhataTheory.Value
 open import SankhataTheory.Rep using (R; u64; inl; inr; own; R-copy; R-precise)
 open import SankhataTheory.Allocator
 open import SankhataTheory.Dependent
-open import SankhataTheory.DependentBorrow using (At; cancel; at-precise; open-pair)
+open import SankhataTheory.DependentBorrow
+  using (At; cancel; at-precise; open-pair; resetTag; resetTag-typed; rewrite-index)
 open import SankhataTheory.DependentTyping
 
 private variable
@@ -400,6 +401,26 @@ module _ (L : Allocator) where
               (sep d₃ (refl , refl) (sep d₁ (refl , refl) (sep d (refl , refl) tt)))))
           (taken-valid (pair w₁ w₂) hv₃)
     in y₁ , remains {B = B} pA r₁ r₃ q q'
+
+  -- 条件が成り立たない例。`MaybeBoxed` のタグを、手続き `resetTag` で `inr n` から `inl 0` に書き換える。
+  -- 計算は、エラーなく停止し、古いタグを返す。残る第二成分は、機械整数 `m` である。
+  -- 新しいタグの型 `own u64` は、領域へのポインタを求める。
+  -- だから、終わったときの断片は、タグ `inl 0` と、型 `own u64` のどの値 `y` との対の場所でもない。
+  MaybeBoxed-misread : ∀ {n m} (p : Addr) →
+    CountedTriple 0 (At p (λ w → w) (⌜ sum u64 u64 ⌝ ▸ MaybeBoxed) (inr n , m))
+      (runCmd (onFst resetTag) (p , []) [])
+      (λ r h → (r ≡ inr (int n)) ×
+        (∀ y → ¬ At p (λ w → w) (⌜ sum u64 u64 ⌝ ▸ MaybeBoxed) (inl (fromℕ 0) , y) h))
+  MaybeBoxed-misread {n} {m} p =
+    triple-conseq sep-emp⁻
+      (rewrite-index L {B = λ _ → ⌜ u64 ⌝} resetTag-typed (inr n) tt [] (λ r → r)
+        p (λ w → w) hole-root)
+      λ { _ (sep _ (_ , sep {h₂ = k} _ pts (pair {w₁ = w} (sep _ _ (u64 ε)))) (inr (u64 ε))) →
+        refl , λ _ q → notPointer (open-pair {A = ⌜ sum u64 u64 ⌝} {B = MaybeBoxed}
+          (cong (λ c → orElse (orElse c (k p)) (∅ p)) (single-same p (pair w (int m)))) q) }
+    where
+    notPointer : ∀ {F y h} → ¬ (F ∗ R (own u64) y (int m)) h
+    notPointer (sep _ _ ())
 
   -- 値 `y'` をあとで選んでよい形でも、健全でない。
   -- 健全なら、どの添字の書き換えでも `Keeps` が成り立つ (`keepsNeeded`)。
