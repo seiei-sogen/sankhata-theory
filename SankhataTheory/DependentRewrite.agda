@@ -3,9 +3,12 @@
 -- 依存する対 `A ▸ B` の第一成分は、第二成分の型を決める添字である。
 -- 添字を貸した手続きが、添字を書き換えるときの規則を調べる。
 --
+-- 残った第二成分の表現が、新しい添字で決まる型の値も表すなら、添字を書き換える手続きに型が付く
+-- (`rewriteIndex`)。機械の命令も、確保も増えない。
+--
 -- 足場の型が付かない項 `freeTagged` に、型が付く (`freeTaggedTyped`)。
 --
--- ほかに、まだ証明を付けていない予想の型を置く (`RewriteIndex`、`UnboxTyped`、`NaiveRewrite`、`NaiveRewriteInside`、`KeepsSuffices`、`KeepsNeeded`)。
+-- ほかに、まだ証明を付けていない予想の型を置く (`UnboxTyped`、`NaiveRewrite`、`NaiveRewriteInside`、`KeepsSuffices`、`KeepsNeeded`)。
 module SankhataTheory.DependentRewrite where
 
 open import Cubical.Foundations.Prelude
@@ -49,6 +52,13 @@ RewriteIndex = ∀ {Γ u c} {A : ⟪ Γ ⟫ → Sem} {B : (γ : ⟪ Γ ⟫) → 
   Σ[ d' ∈ HasCmdD Γ u (λ γ → (A γ ▸ B γ) ∋ v γ) (onFst c)
       (λ γ → (P₁ γ .ty ▸ B₁ γ) ∋ (P₁ γ .val , k γ)) Q ]
     (∀ γ → allocsCmdD d' γ ≡ allocsCmdD d γ)
+
+-- `RewriteIndex` の証明。
+-- 規則 `onFst` は、第二成分を古い添字の型のまま残す。それを、`post` で、新しい添字の型の値に読み替える。
+rewriteIndex : RewriteIndex
+rewriteIndex d k keep =
+  post (onFst d) (λ γ → λ { (pair r) → pair (sep-mono (λ z → z) (keep γ) r) }) (λ _ r → r) ,
+  λ _ → refl
 
 -- 足場の型が付かない項 `freeTagged` に、型が付く。計算する純粋な関数は、`content` である。
 FreeTaggedTyped : Type₁
