@@ -5,10 +5,14 @@
 --
 -- 残った第二成分の表現が、新しい添字で決まる型の値も表すなら、添字を書き換える手続きに型が付く
 -- (`rewriteIndex`)。機械の命令も、確保も増えない。
+-- 新しい型の値を、機械が止まったあとに選んでよいなら、条件は `Keeps` に弱められる (`keepsSuffices`)。
+-- `Keeps` は、残った第二成分を表す機械の値と断片が、どれも、新しい型の何かの値も表すことである。
+-- 添字の型が `Precise` で `Represented` なら、添字を書き換えるどの手続きにも使える条件としては、
+-- これより弱められない (`keepsNeeded`)。
 --
 -- 足場の型が付かない項 `freeTagged` に、型が付く (`freeTaggedTyped`)。
 --
--- ほかに、まだ証明を付けていない予想の型を置く (`UnboxTyped`、`NaiveRewrite`、`NaiveRewriteInside`、`KeepsSuffices`、`KeepsNeeded`)。
+-- ほかに、まだ証明を付けていない予想の型を置く (`UnboxTyped`、`NaiveRewrite`、`NaiveRewriteInside`)。
 module SankhataTheory.DependentRewrite where
 
 open import Cubical.Foundations.Prelude
@@ -29,7 +33,7 @@ open import SankhataTheory.Value
 open import SankhataTheory.Rep using (R; u64; inl; inr; own; R-copy; R-precise)
 open import SankhataTheory.Allocator
 open import SankhataTheory.Dependent
-open import SankhataTheory.DependentBorrow using (At)
+open import SankhataTheory.DependentBorrow using (At; cancel; at-precise; open-pair)
 open import SankhataTheory.DependentTyping
 
 private variable
@@ -192,3 +196,131 @@ module _ (L : Allocator) where
         (runCmd (onFst c) (p , o) ρ)
         (λ r → ex λ y₁ → At p C (A ▸ B) (x₁ , y₁) ∗ rep (Q γ) r)) →
     Keeps (B (v .fst) ∋ v .snd) (B x₁)
+
+  private
+    -- 事後条件を読み替える規則。
+    -- 読み替えるときに、終わりの断片がフレームと交わらず、割り当て器の状態に合うことを使ってよい。
+    triple-reread : {X : Type} {k : ℕ} {P : HProp Val} {m : M X} {Q Q' : X → HProp Val} →
+      CountedTriple k P m Q →
+      (∀ a {h f s} → Q a h → Disjoint h f → Valid (h ∪ f) s → Q' a h) → CountedTriple k P m Q'
+    triple-reread H K .spec h f s hP d hv =
+      let (a , h' , s' , e , d' , hv' , q , c) = H .spec h f s hP d hv
+      in a , h' , s' , e , d' , hv' , K a q d' hv' , c
+
+    -- 分離した断片の一方に、条件 `Keeps` を当てる。もう一方は、フレームと合わせて、残りのヒープになる。
+    keeps-sep : ∀ {P B w E h f s} → Keeps P B → (rep P w ∗ E) h → Disjoint h f → Valid (h ∪ f) s →
+      Σ[ y ∈ B .Pure ] (B .Rep y w ∗ E) h
+    keeps-sep {f = f} {s = s} keep (sep {h₁ = h₁} {h₂ = h₂} d r t) dhf hv =
+      let (y , r') = keep r (disjoint-union-right d (disjoint-union-left-inv dhf .fst))
+            (subst (λ h → Valid h s) (union-assoc h₁ h₂ f) hv)
+      in y , sep d r' t
+
+    -- 場所と隣の断片から、対の第二成分の断片を前に出す。後ろの三つは、順を変えない。
+    front : ∀ {P Q S T : HProp Val} → (P ∗ (Q ∗ S)) ∗ T ⊢ S ∗ ((P ∗ Q) ∗ T)
+    front r = sep-assoc (sep-mono sep-comm (λ z → z) (sep-mono sep-assoc⁻ (λ z → z) r))
+
+    back : ∀ {P Q S T : HProp Val} → S ∗ ((P ∗ Q) ∗ T) ⊢ (P ∗ (Q ∗ S)) ∗ T
+    back r = sep-mono (λ r → sep-assoc (sep-comm r)) (λ z → z) (sep-assoc⁻ r)
+
+  -- `KeepsSuffices` の証明。
+  -- 規則 `onFst` は、第二成分を古い添字の型のまま残す。それを、条件 `Keeps` で読み替える。
+  keepsSuffices : KeepsSuffices
+  keepsSuffices {A = A} {B = B} {v = v} {P₁ = P₁} {Q = Q} {B₁ = B₁} d γ keep ρ p C hC =
+    triple-reread (adequateCmd L (onFst {A = A} {B = B} {v = v} d) γ ρ p C hC)
+      λ { _ (sep d₁ (_ , sep d₂ pts (pair r)) t) dhf hv →
+        let (y , r') = keeps-sep {P = B γ (v γ .fst) ∋ v γ .snd} {B = B₁ γ (P₁ γ .val)} keep
+              (front (sep d₁ (sep d₂ pts r) t)) dhf hv
+        in y , sep-mono (λ r → _ , sep-mono (λ z → z) pair r) (λ z → z) (back r') }
+
+  private
+    -- 連言の規則。機械の計算は決定的なので、二つの仕様は、同じ結果と、同じ終わりの断片について言う。
+    triple-and : {X : Type} {k k' : ℕ} {P : HProp Val} {m : M X} {Q Q' : X → HProp Val} →
+      CountedTriple k P m Q → CountedTriple k' P m Q' → CountedTriple k P m (λ a h → Q a h × Q' a h)
+    triple-and {Q' = Q'} H H' .spec h f s hP d hv =
+      let (a , h₁ , s₁ , e₁ , d₁ , hv₁ , q , c) = H .spec h f s hP d hv
+          (_ , _ , _ , e₂ , d₂ , _ , q' , _) = H' .spec h f s hP d hv
+          e = sym e₂ ∙ e₁
+      in a , h₁ , s₁ , e₁ , d₁ , hv₁ ,
+         (q , subst2 Q' (ok-inj-val e) (union-cancel-right d₂ d₁ (cong heap (ok-inj-mem e))) q') , c
+
+    -- 仕様を、事前条件とフレーム `F` に分かれたヒープの全体で使う。
+    run-on : {X : Type} {k : ℕ} {P F : HProp Val} {m : M X} {Q : X → HProp Val} → ∀ {h s} →
+      CountedTriple k P m Q → (P ∗ F) h → Valid h s → Σ[ a ∈ X ] Σ[ h' ∈ Heap Val ] Q a h'
+    run-on H (sep d hP _) hv =
+      let (a , h' , _ , _ , _ , _ , q , _) = H .spec _ _ _ hP d hv in a , h' , q
+
+    -- 機械の値が `w` で、断片が `k` であることだけを言う型。
+    Only : Val → Heap Val → Sem
+    Only w k .Pure = Unit
+    Only w k .Rep _ w' h = (w' ≡ w) × (h ≡ k)
+
+    only : (P : Val → HProp Val) → ∀ {w k w'} → P w k → Only w k .Rep tt w' ⊢ P w'
+    only P r (e , e') = subst2 P (sym e) (sym e') r
+
+    -- 場所の対も、値と断片を固定した型から、もとの型に読み替えられる。
+    only-pair : {B : A .Pure → Sem} → ∀ {x y w₁ w₂ h₁ h₂ p} → A .Rep x w₁ h₁ → B x .Rep y w₂ h₂ →
+      At p (λ w → w) (Only w₁ h₁ ▸ λ _ → Only w₂ h₂) _ ⊢ At p (λ w → w) (A ▸ B) (x , y)
+    only-pair {A = A} {B = B} {x} {y} r₁ r₂ (_ , sep d pts (pair r)) =
+      _ , sep d pts (pair (sep-mono (only (A .Rep x) r₁) (only (B x .Rep y) r₂) r))
+
+    -- 変数の値を場所に書き込み、もとの値を返す手続き `exchange (var 0)` を、第一成分に当てる。
+    -- 値と断片を固定した型を付けると、終わったときの断片が、もとの断片の並べ替えだと分かる。
+    exactly : ∀ {w₁ w₂ w₃ h₁ h₂ h₃ p} →
+      CountedTriple 0
+        (At p (λ w → w) (Only w₁ h₁ ▸ λ _ → Only w₂ h₂) _ ∗ (Only w₃ h₃ .Rep tt w₃ ∗ emp))
+        (runCmd (onFst (exchange (var 0))) (p , []) (w₃ ∷ []))
+        (λ r → At p (λ w → w) (Only w₃ h₃ ▸ λ _ → Only w₂ h₂) _ ∗ Only w₁ h₁ .Rep tt r)
+    exactly {w₁} {w₂} {w₃} {h₁} {h₂} {h₃} {p} =
+      adequateCmd L (onFst {A = λ _ → Only w₁ h₁} {B = λ _ _ → Only w₂ h₂} {v = λ _ → tt , tt}
+        (exchange {Q = λ _ → Only w₃ h₃ ∋ tt} (var (here nil))))
+        (tt , tt) (w₃ ∷ []) p (λ w → w) hole-root
+
+    -- 置いた順に並ぶ四つの断片を、場所と変数の表現とフレームに並べ替える。
+    arrange : {P₁ P₂ : Val → HProp Val} {P₃ F : HProp Val} → ∀ {p w₁ w₂} →
+      p ↦ pair w₁ w₂ ∗ (P₃ ∗ (P₁ w₁ ∗ (P₂ w₂ ∗ F))) ⊢
+        (ex (λ w → p ↦ w ∗ Pair P₁ P₂ w) ∗ (P₃ ∗ emp)) ∗ F
+    arrange r = sep-mono (sep-mono (λ r → _ , sep-mono (λ z → z) pair r) (λ z → z)) (λ z → z)
+      (sep-mono sep-assoc⁻ (λ z → z) (sep-assoc⁻ (sep-mono (λ z → z)
+        (λ r → sep-mono (λ r → sep-mono (λ z → z) sep-emp⁻ (sep-comm r)) (λ z → z)
+          (sep-assoc⁻ (sep-mono (λ z → z) sep-assoc⁻ r))) r)))
+
+    -- 終わったときの断片の、二つの読み方を比べる。
+    -- 新しい添字 `x₁` と古い添字 `x` の断片は、`A` が精密なので、どちらの読み方でも同じである。
+    -- だから、残りの断片と機械の値も同じで、それは `B x₁` の値 `y₁` を表す。
+    remains : {B : A .Pure → Sem} → Precise A → ∀ {x x₁ y₁ w₁ w₂ w₃ h₁ h₂ h₃ h r p} →
+      A .Rep x w₁ h₁ → A .Rep x₁ w₃ h₃ →
+      (At p (λ w → w) (Only w₃ h₃ ▸ λ _ → Only w₂ h₂) _ ∗ Only w₁ h₁ .Rep tt r) h →
+      (At p (λ w → w) (A ▸ B) (x₁ , y₁) ∗ A .Rep x r) h → B x₁ .Rep y₁ w₂ h₂
+    remains {A = A} {B = B} pA {x} {x₁} {y₁} {p = p} r₁ r₃ (sep d (_ , sep {h₂ = k} d' pts
+        (pair {w₁ = u₃} {w₂ = u₂} (sep {h₁ = k₃} {h₂ = k₂} d″ o₃ o₂))) o₁) t =
+      let (c₃ , c₂) = disjoint-union-right-inv {f₁ = k₃} d'
+          -- 古い添字の断片を取り除く。
+          t₁ = cancel {P = A .Rep x _} {Q = At p (λ w → w) (A ▸ B) (x₁ , y₁)}
+            (λ r r' s s' → pA r r' s s' .snd) (only (A .Rep x) r₁ o₁)
+            (disjoint-sym d) (sep-comm t) (union-comm d)
+          -- 対の領域と、新しい添字の断片を取り除く。
+          t₂ = cancel {Q = B x₁ .Rep y₁ u₂} (at-precise {A = A} pA)
+            (u₃ , sep c₃ pts (only (A .Rep x₁) r₃ o₃)) (disjoint-union-left c₂ d″)
+            (open-pair {A = A} {B = B}
+              (subset-union-left (single p (pair u₃ u₂)) k p _ (single-same p _)) t₁)
+            (sym (union-assoc (single p (pair u₃ u₂)) k₃ k₂))
+      in subst2 (B x₁ .Rep y₁) (o₂ .fst) (o₂ .snd) t₂
+
+  -- `KeepsNeeded` の証明。
+  -- 残った第二成分の隣に、古い添字と新しい添字の表現と、対の領域を置く。
+  -- そこで `exchange (var 0)` を動かし、終わったときの断片を、`exactly` と、仮定した仕様とで読む。
+  keepsNeeded : KeepsNeeded
+  keepsNeeded {A = A} {B = B} pA rA {v = x , y} {x₁ = x₁} H {w = w₂} {h = h₂} {g = g} r₂ d hv =
+    let (w₁ , h₁ , _ , r₁ , d₁ , hv₁) = place L rA x hv
+        (w₃ , h₃ , s₃ , r₃ , d₃ , hv₃) = place L rA x₁ hv₁
+        (_ , _ , q , y₁ , q') = run-on {F = λ _ → Unit}
+          (triple-and exactly
+            (triple-conseq (sep-mono (only-pair {A = A} {B = B} r₁ r₂) (λ z → z))
+              (H (exchange (sub (var (here nil)) λ _ → only (A .Rep x₁) r₃))
+                (tt , tt) (w₃ ∷ []) (pick s₃) (λ w → w) hole-root)
+              λ _ z → z))
+          (arrange {P₁ = Only w₁ h₁ .Rep tt} {P₂ = Only w₂ h₂ .Rep tt} {P₃ = Only w₃ h₃ .Rep tt w₃}
+            (sep (disjoint-single-left (pick-free hv₃)) pts
+              (sep d₃ (refl , refl) (sep d₁ (refl , refl) (sep d (refl , refl) tt)))))
+          (taken-valid (pair w₁ w₂) hv₃)
+    in y₁ , remains {B = B} pA r₁ r₃ q q'
