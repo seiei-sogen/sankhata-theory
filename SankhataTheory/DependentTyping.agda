@@ -358,17 +358,16 @@ split-elim : ∀ {ℓ} (v : X ⊎ Y)
 split-elim (inl x) Goal g₁ _ = g₁ x refl
 split-elim (inr y) Goal _ g₂ = g₂ y refl
 
+-- 二つの枝の型と値が、和の値についての一つの族 `P` で書けるなら、`split` の結果は、もとの和の値での `P` である。
+split-at : (P : X ⊎ Y → Typed) (v : X ⊎ Y) → ∀ {w} →
+  rep (split v (λ x _ → P (inl x)) (λ y _ → P (inr y))) w ⊢ rep (P v) w
+split-at _ (inl _) r = r
+split-at _ (inr _) r = r
+
 -- 二つの枝が同じ型と値なら、`split` の結果は、その型と値である。
 split-const : (v : X ⊎ Y) {T : Typed} → ∀ {w} →
   rep (split v (λ _ _ → T) (λ _ _ → T)) w ⊢ rep T w
-split-const (inl _) r = r
-split-const (inr _) r = r
-
--- 二つの枝が、もとの和の値をそのまま書くなら、`split` の結果は、もとの値である。
-split-self : (v : (A ⊕ B) .Pure) → ∀ {w} →
-  rep (split v (λ x _ → (A ⊕ B) ∋ inl x) (λ y _ → (A ⊕ B) ∋ inr y)) w ⊢ (A ⊕ B) .Rep v w
-split-self (inl _) r = r
-split-self (inr _) r = r
+split-const v {T} = split-at (λ _ → T) v
 
 -- 捨ててよい変数だけなら、同じ使用を、両方に渡してよい。
 discard-split : DiscardD Γ u → SplitD Γ u u u

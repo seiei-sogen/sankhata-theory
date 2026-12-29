@@ -109,18 +109,12 @@ private
   own-prod : ∀ {x y w} → (Own ⌜ a ⌝ ▸ λ _ → ⌜ b ⌝) .Rep (x , y) w ⊢ R (prod (own a) b) (x , y) w
   own-prod (pair r) = prod (sep-mono Own→own (λ z → z) r)
 
-  -- 和の値で分けて書いた型と値、回数は、`⊎.rec` で書いたものと同じである。
-
-  split-value : ∀ {X Y : Type} (v : X ⊎ Y) {f : X → ⟦ τ ⟧} {g : Y → ⟦ τ ⟧} {w} →
-    rep (split v (λ x _ → ⌜ τ ⌝ ∋ f x) (λ y _ → ⌜ τ ⌝ ∋ g y)) w ⊢ R τ (⊎.rec f g v) w
-  split-value (inl _) r = r
-  split-value (inr _) r = r
-
-  split-count : ∀ {X Y : Type} (v : X ⊎ Y) {k₁ : (x : X) → v ≡ inl x → ℕ}
-    {k₂ : (y : Y) → v ≡ inr y → ℕ} {m₁ : X → ℕ} {m₂ : Y → ℕ} →
-    (∀ x p → k₁ x p ≡ m₁ x) → (∀ y p → k₂ y p ≡ m₂ y) → split v k₁ k₂ ≡ ⊎.rec m₁ m₂ v
-  split-count (inl x) e₁ _ = e₁ x refl
-  split-count (inr y) _ e₂ = e₂ y refl
+  -- 和の値で分けて書いた回数は、枝ごとに `m` と同じなら、もとの和の値での `m` である。
+  split-count : ∀ {X Y : Type} (m : X ⊎ Y → ℕ) (v : X ⊎ Y) {k₁ : (x : X) → v ≡ inl x → ℕ}
+    {k₂ : (y : Y) → v ≡ inr y → ℕ} →
+    (∀ x p → k₁ x p ≡ m (inl x)) → (∀ y p → k₂ y p ≡ m (inr y)) → split v k₁ k₂ ≡ m v
+  split-count _ (inl x) e₁ _ = e₁ x refl
+  split-count _ (inr y) _ e₂ = e₂ y refl
 
 -- `Conservative` と `ConservativeCmd` の証明。足場の導出についての帰納法である。
 conservative : Conservative
@@ -149,14 +143,18 @@ conservative E (inl {a = a} {b = b} d) =
 conservative E (inr {b = b} {a = a} d) =
   let (d' , n) = conservative E d
   in sub (inr {A = λ _ → ⌜ a ⌝} {B = λ _ → ⌜ b ⌝} d') (λ _ → ⊕→sum) , n
-conservative {ι = ι} E (case {a = a} {b = b} s d d₁ d₂) =
+conservative {ι = ι} E (case {a = a} {b = b} {τ = τ} s d d₁ d₂) =
   let (d' , n) = conservative E d
       (d₁' , n₁) = conservative (ghost (prog E)) d₁
       (d₂' , n₂) = conservative (ghost (prog E)) d₂
   in sub (case {A = λ _ → ⌜ a ⌝} {B = λ _ → ⌜ b ⌝} {s = λ γ → denote d (ι γ)}
-       (embed-split E s) (sub d' (λ _ → sum→⊕)) d₁' d₂') (λ γ → split-value (denote d (ι γ))) ,
+       (embed-split E s) (sub d' (λ _ → sum→⊕)) d₁' d₂')
+       (λ γ → split-at
+         (λ v → ⌜ τ ⌝ ∋ ⊎.rec (λ x → denote d₁ (x , ι γ)) (λ y → denote d₂ (y , ι γ)) v)
+         (denote d (ι γ))) ,
      λ γ → cong₂ _+_ (n γ)
-       (split-count (denote d (ι γ)) (λ x p → n₁ ((γ , x) , p)) (λ y p → n₂ ((γ , y) , p)))
+       (split-count (⊎.rec (λ x → allocs d₁ (x , ι γ)) (λ y → allocs d₂ (y , ι γ))) (denote d (ι γ))
+         (λ x p → n₁ ((γ , x) , p)) (λ y p → n₂ ((γ , y) , p)))
 conservative E (letIn s d₁ d₂) =
   let (d₁' , n₁) = conservative E d₁
       (d₂' , n₂) = conservative (prog E) d₂
@@ -208,26 +206,11 @@ conservativeCmd {ι = ι} E (onSum {a = a} {τ = τ} {b = b} c₁ c₂) x =
       (d₂ , n₂) = conservativeCmd (ghost E) c₂ (λ γ → γ .snd .fst)
   in pre (λ _ → sum→⊕)
        (post (onSum {A = λ _ → ⌜ a ⌝} {B = λ _ → ⌜ b ⌝} {s = x} d₁ d₂)
-         (λ γ → place' (ι γ) (x γ)) (λ γ → result (ι γ) (x γ))) ,
-     λ γ → count (ι γ) (x γ) (λ y p → n₁ (γ , y , p)) (λ y p → n₂ (γ , y , p))
-  where
-  -- 場所、結果、確保の回数を、場所の和の値で場合分けして比べる。
-  place' : ∀ δ v {w} →
-    rep (split v (λ x _ → (⌜ a ⌝ ⊕ ⌜ b ⌝) ∋ inl (act c₁ x δ .fst))
-      (λ y _ → (⌜ a ⌝ ⊕ ⌜ b ⌝) ∋ inr (act c₂ y δ .fst))) w ⊢
-    R (sum a b) (act (onSum c₁ c₂) v δ .fst) w
-  place' _ (inl _) r = ⊕→sum r
-  place' _ (inr _) r = ⊕→sum r
-  result : ∀ δ v {w} →
-    rep (split v (λ x _ → ⌜ τ ⌝ ∋ act c₁ x δ .snd) (λ y _ → ⌜ τ ⌝ ∋ act c₂ y δ .snd)) w ⊢
-    R τ (act (onSum c₁ c₂) v δ .snd) w
-  result _ (inl _) r = r
-  result _ (inr _) r = r
-  count : ∀ δ v {k₁ : (x : ⟦ a ⟧) → v ≡ inl x → ℕ} {k₂ : (y : ⟦ b ⟧) → v ≡ inr y → ℕ} →
-    (∀ x p → k₁ x p ≡ allocsCmd c₁ x δ) → (∀ y p → k₂ y p ≡ allocsCmd c₂ y δ) →
-    split v k₁ k₂ ≡ allocsCmd (onSum c₁ c₂) v δ
-  count _ (inl x) e₁ _ = e₁ x refl
-  count _ (inr y) _ e₂ = e₂ y refl
+         (λ γ r → ⊕→sum
+           (split-at (λ v → (⌜ a ⌝ ⊕ ⌜ b ⌝) ∋ act (onSum c₁ c₂) v (ι γ) .fst) (x γ) r))
+         (λ γ → split-at (λ v → ⌜ τ ⌝ ∋ act (onSum c₁ c₂) v (ι γ) .snd) (x γ))) ,
+     λ γ → split-count (λ v → allocsCmd (onSum c₁ c₂) v (ι γ)) (x γ)
+       (λ y p → n₁ (γ , y , p)) (λ y p → n₂ (γ , y , p))
 
 -- 逆向きの反例
 
