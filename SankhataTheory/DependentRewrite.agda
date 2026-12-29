@@ -20,7 +20,7 @@
 -- 足場の型が付かない項 `freeTagged` に、型が付く (`freeTaggedTyped`)。
 -- タグを持つ対をその場で書き換える手続き `unboxInPlace` にも、型が付く (`unboxTyped`)。
 -- この手続きは、先に第二成分を取り替え、それからタグを書き換える。
--- 途中では、場所の型が、タグによらない対になっている。
+-- 途中では、場所の型が、タグによらない対になっている。タグの書き換えには、`rewriteIndex` を使う。
 -- `unboxInPlace` を使えるのは、タグが `inl` だと分かっている場所だけである。
 -- 三つ目の `takeContent` は、タグが分からない場所でも使える (`takeContentTyped`)。
 -- 古いタグを取り出し、それで分けて、古い第二成分を解放するかどうかを決める。
@@ -33,7 +33,7 @@ open import Cubical.Data.List using (List; []; _∷_)
 open import Cubical.Data.Maybe using (Maybe; just)
 open import Cubical.Data.Nat using (ℕ)
 open import Cubical.Data.Sigma using (Σ-syntax; _×_; _,_; fst; snd)
-open import Cubical.Data.Sum using (_⊎_; inl; inr)
+open import Cubical.Data.Sum using (inl; inr)
 open import Cubical.Data.Unit using (Unit; tt)
 open import Cubical.Relation.Nullary using (¬_)
 open import SankhataTheory.Syntax
@@ -42,7 +42,7 @@ open import SankhataTheory.Pure using (⟦_⟧)
 open import SankhataTheory.Heap
 open import SankhataTheory.HProp hiding (⌜_⌝)
 open import SankhataTheory.Value
-open import SankhataTheory.Rep using (R; u64; inl; inr; own; R-copy; R-precise)
+open import SankhataTheory.Rep using (R; u64; inl; inr; R-copy; R-precise)
 open import SankhataTheory.Allocator
 open import SankhataTheory.Dependent
 open import SankhataTheory.DependentBorrow
@@ -84,20 +84,16 @@ FreeTaggedTyped =
     (λ γ → ⌜ u64 ⌝ ∋ content (γ .snd))
 
 private
-  isInl : {X Y : Type} → X ⊎ Y → Type
-  isInl (inl _) = Unit
-  isInl (inr _) = ⊥
-
   -- タグが `inl` なら、第二成分は、領域を所有する値である。
   boxed : ∀ {t : ⟦ sum u64 u64 ⟧} {n} → t ≡ inl n → ∀ {y : MaybeBoxed t .Pure} {w} →
     MaybeBoxed t .Rep y w ⊢ Own ⌜ u64 ⌝ .Rep (content (t , y)) w
   boxed {t = inl _} _ r = own→Own r
-  boxed {t = inr _} q = ⊥.rec (subst isInl (sym q) tt)
+  boxed {t = inr _} q = ⊥.rec (inl≢inr (sym q))
 
   -- タグが `inr` なら、第二成分は、機械整数である。
   unboxed : ∀ {t : ⟦ sum u64 u64 ⟧} {n} → t ≡ inr n → ∀ {y : MaybeBoxed t .Pure} {w} →
     MaybeBoxed t .Rep y w ⊢ R u64 (content (t , y)) w
-  unboxed {t = inl _} q = ⊥.rec (subst isInl q tt)
+  unboxed {t = inl _} q = ⊥.rec (inl≢inr q)
   unboxed {t = inr _} _ r = r
 
 -- `FreeTaggedTyped` の証明。
@@ -139,24 +135,33 @@ UnboxTyped =
     (λ _ → (⌜ sum u64 u64 ⌝ ▸ MaybeBoxed) ∋ (inr (fromℕ 0) , fromℕ 0))
     (λ γ → ⌜ u64 ⌝ ∋ γ .snd)
 
+private
+  -- 第二成分に機械整数 `0` を置いたあとで、タグを `inr 0` に書き換える。古いタグ `t γ` が返る。
+  -- 残った `0` は、新しいタグで決まる型の値でもあるので、`rewriteIndex` が当たる。
+  retagTyped : DiscardD Γ u → (t : ⟪ Γ ⟫ → ⟦ sum u64 u64 ⟧) →
+    HasCmdD Γ u (λ γ → (⌜ sum u64 u64 ⌝ ▸ λ _ → ⌜ u64 ⌝) ∋ (t γ , fromℕ 0))
+      (onFst (exchange (inr (lit (fromℕ 0)))))
+      (λ _ → (⌜ sum u64 u64 ⌝ ▸ MaybeBoxed) ∋ (inr (fromℕ 0) , fromℕ 0))
+      (λ γ → ⌜ sum u64 u64 ⌝ ∋ t γ)
+  retagTyped D t =
+    rewriteIndex {A = λ _ → ⌜ sum u64 u64 ⌝} {B = λ _ _ → ⌜ u64 ⌝} {v = λ γ → t γ , fromℕ 0}
+      {B₁ = λ _ → MaybeBoxed}
+      (exchange (sub (inr {A = λ _ → ⌜ u64 ⌝} {B = λ _ → ⌜ u64 ⌝} (lit D)) (λ _ → ⊕→sum)))
+      (λ _ → fromℕ 0) (λ _ r → r) .fst
+
 -- どの文脈でも、所有する変数が、捨ててよいものだけなら、`unboxInPlace` に型が付く。
 unboxTypedIn : DiscardD Γ u → (m n : ⟪ Γ ⟫ → Word64) →
   HasCmdD Γ u (λ γ → (⌜ sum u64 u64 ⌝ ▸ MaybeBoxed) ∋ (inl (m γ) , n γ)) unboxInPlace
     (λ _ → (⌜ sum u64 u64 ⌝ ▸ MaybeBoxed) ∋ (inr (fromℕ 0) , fromℕ 0)) (λ γ → ⌜ u64 ⌝ ∋ n γ)
 unboxTypedIn D m n =
-  post
-    (seq {S = λ γ → ⌜ own u64 ⌝ ∋ n γ} (discard-split D)
-      (onSnd {A = λ _ → ⌜ sum u64 u64 ⌝} {B = λ _ → MaybeBoxed} {v = λ γ → inl (m γ) , n γ}
-        (exchange (lit D)))
-      (seq {S = λ γ → ⌜ sum u64 u64 ⌝ ∋ inl (m (γ .fst))} (right (discard-split D))
-        (onFst {A = λ _ → ⌜ sum u64 u64 ⌝} {B = λ _ _ → ⌜ u64 ⌝}
-          {v = λ γ → inl (m (γ .fst)) , fromℕ 0}
-          (exchange (inr {A = λ _ → ⌜ u64 ⌝} {B = λ _ → ⌜ u64 ⌝} (lit (skip D)))))
-        (ret
-          (free {A = λ _ → ⌜ u64 ⌝} {f = λ γ → γ .fst .snd}
-            (sub (var (there (λ _ → R-copy (tt , tt)) (here D))) (λ _ → own→Own))))))
-    (λ _ → λ { (pair r) → pair (sep-mono ⊕→sum (λ z → z) r) })
-    (λ _ r → r)
+  seq {S = λ γ → ⌜ own u64 ⌝ ∋ n γ} (discard-split D)
+    (onSnd {A = λ _ → ⌜ sum u64 u64 ⌝} {B = λ _ → MaybeBoxed} {v = λ γ → inl (m γ) , n γ}
+      (exchange (lit D)))
+    (seq {S = λ γ → ⌜ sum u64 u64 ⌝ ∋ inl (m (γ .fst))} (right (discard-split D))
+      (retagTyped (skip D) λ γ → inl (m (γ .fst)))
+      (ret
+        (free {A = λ _ → ⌜ u64 ⌝} {f = λ γ → γ .fst .snd}
+          (sub (var (there (λ _ → R-copy (tt , tt)) (here D))) (λ _ → own→Own)))))
 
 unboxTyped : UnboxTyped
 unboxTyped = unboxTypedIn (ghost (ghost nil)) (λ γ → γ .fst .snd) (λ γ → γ .snd)
@@ -188,11 +193,7 @@ takeContentTyped D v =
     (seq {P₁ = λ _ → (⌜ sum u64 u64 ⌝ ▸ MaybeBoxed) ∋ (inr (fromℕ 0) , fromℕ 0)}
       {S = λ γ → Exactly (⌜ sum u64 u64 ⌝ ∋ v (γ .fst) .fst) ∋ tt}
       {Q = λ γ → ⌜ u64 ⌝ ∋ content (v (γ .fst .fst) .fst , γ .fst .snd)} (right (discard-split D))
-      (post
-        (onFst {A = λ _ → ⌜ sum u64 u64 ⌝} {B = λ _ _ → ⌜ u64 ⌝}
-          {v = λ γ → v (γ .fst) .fst , fromℕ 0}
-          (exchange (inr {A = λ _ → ⌜ u64 ⌝} {B = λ _ → ⌜ u64 ⌝} (lit (skip D)))))
-        (λ _ → λ { (pair r) → pair (sep-mono ⊕→sum (λ z → z) r) }) (λ _ r → r))
+      (post (retagTyped (skip D) λ γ → v (γ .fst) .fst) (λ _ r → r) (λ _ r → r))
       (ret
         (sub
           (case {A = λ _ → ⌜ u64 ⌝} {B = λ _ → ⌜ u64 ⌝} {s = λ γ → v (γ .fst .fst) .fst}

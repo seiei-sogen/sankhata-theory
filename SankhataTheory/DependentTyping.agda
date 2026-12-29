@@ -177,6 +177,14 @@ split : ∀ {ℓ} {Z : Type ℓ} (v : X ⊎ Y) → ((x : X) → v ≡ inl x → 
 split (inl x) k₁ _ = k₁ x refl
 split (inr y) _ k₂ = k₂ y refl
 
+-- `inl` の値と `inr` の値は、等しくない。動かない枝の文脈に入る等式は、これで退ける。
+inl≢inr : {x : X} {y : Y} → _≡_ {A = X ⊎ Y} (inl x) (inr y) → ⊥
+inl≢inr q = subst isInl q tt
+  where
+  isInl : X ⊎ Y → Type
+  isInl (inl _) = Unit
+  isInl (inr _) = ⊥
+
 -- 型付け
 
 -- 型付けの導出。`HasTypeD Γ u e P` は、項 `e` が、`u` の変数を消費し、
@@ -454,7 +462,6 @@ module _ (L : Allocator) where
   open import SankhataTheory.Triple L
   open import SankhataTheory.Borrow L using (hole-root; hole-part)
   open import SankhataTheory.Adequacy L using (triple-binop)
-  open M using (_>>=_)
 
   -- 項の適合性。型の付いた項を機械で動かすと、環境の断片を消費して、エラーなく停止し、
   -- 結果が、型付けに書いた純粋な値 `P γ .val` を、型 `P γ .ty` の値として表す。

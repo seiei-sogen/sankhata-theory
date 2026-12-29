@@ -16,9 +16,9 @@ open import Cubical.Data.Bool using (true; false)
 open import Cubical.Data.Empty as ⊥ using (⊥)
 open import Cubical.Data.List using (List; []; _∷_)
 open import Cubical.Data.Nat using (ℕ; suc; _+_)
-open import Cubical.Data.Sigma using (Σ-syntax; _×_; _,_; fst; snd)
+open import Cubical.Data.Sigma using (Σ-syntax; _,_; fst; snd)
 open import Cubical.Data.Sum as ⊎ using (_⊎_; inl; inr)
-open import Cubical.Data.Unit using (Unit; tt)
+open import Cubical.Data.Unit using (tt)
 open import SankhataTheory.Syntax
 open import SankhataTheory.Typing
 open import SankhataTheory.Pure
@@ -242,11 +242,7 @@ deadBranchTyped =
     {Q₂ = λ _ → ⌜ u64 ⌝ ∋ fromℕ 0} nil
     (inl {A = λ _ → ⌜ u64 ⌝} {B = λ _ → ⌜ u64 ⌝} (lit nil)) (var (ghost (here nil)))
     (free {A = λ _ → ⌜ u64 ⌝} {f = λ _ → fromℕ 0}
-      (sub (lit (ghost (copy (λ _ → R-copy tt) nil))) (λ γ → ⊥.rec (subst isInl (γ .snd) tt))))
-  where
-  isInl : {X Y : Type} → X ⊎ Y → Type
-  isInl (inl _) = Unit
-  isInl (inr _) = ⊥
+      (sub (lit (ghost (copy (λ _ → R-copy tt) nil))) (λ γ → ⊥.rec (inl≢inr (γ .snd)))))
 
 -- `deadBranch` には、足場のどの型も付かない。
 deadBranch-untypable : ∀ {Δ u τ} → HasType Δ u deadBranch τ → ⊥
