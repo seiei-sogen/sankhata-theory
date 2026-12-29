@@ -106,16 +106,16 @@ FreeTaggedTyped =
     (λ γ → ⌜ u64 ⌝ ∋ content (γ .snd))
 
 -- タグが `inl` なら、第二成分は、領域を所有する値である。
-boxed : ∀ {t : ⟦ sum u64 u64 ⟧} {n} → t ≡ inl n → ∀ {y : MaybeBoxed t .Pure} {w} →
+MaybeBoxed→Own : ∀ {t : ⟦ sum u64 u64 ⟧} {n} → t ≡ inl n → ∀ {y : MaybeBoxed t .Pure} {w} →
   MaybeBoxed t .Rep y w ⊢ Own ⌜ u64 ⌝ .Rep (content (t , y)) w
-boxed {t = inl _} _ r = own→Own r
-boxed {t = inr _} q = ⊥.rec (inl≢inr (sym q))
+MaybeBoxed→Own {t = inl _} _ r = own→Own r
+MaybeBoxed→Own {t = inr _} q = ⊥.rec (inl≢inr (sym q))
 
 -- タグが `inr` なら、第二成分は、機械整数である。
-unboxed : ∀ {t : ⟦ sum u64 u64 ⟧} {n} → t ≡ inr n → ∀ {y : MaybeBoxed t .Pure} {w} →
+MaybeBoxed→u64 : ∀ {t : ⟦ sum u64 u64 ⟧} {n} → t ≡ inr n → ∀ {y : MaybeBoxed t .Pure} {w} →
   MaybeBoxed t .Rep y w ⊢ R u64 (content (t , y)) w
-unboxed {t = inl _} q = ⊥.rec (inl≢inr q)
-unboxed {t = inr _} _ r = r
+MaybeBoxed→u64 {t = inl _} q = ⊥.rec (inl≢inr q)
+MaybeBoxed→u64 {t = inr _} _ r = r
 
 -- `FreeTaggedTyped` の証明。
 -- 枝の文脈には、タグがその枝の形に等しいという等式が入る。第二成分の型は、その等式で決まる。
@@ -133,9 +133,9 @@ freeTaggedTyped =
           (λ _ → sum→⊕))
         (free {A = λ _ → ⌜ u64 ⌝} {f = λ γ → content (γ .fst .fst .fst .snd , γ .fst .fst .snd)}
           (sub (var (ghost (there (λ _ → R-copy tt) (here (skip (skip nil))))))
-            (λ γ → boxed (γ .snd))))
+            (λ γ → MaybeBoxed→Own (γ .snd))))
         (sub (var (ghost (there (λ _ → R-copy tt) (here (skip (skip nil))))))
-          (λ γ → unboxed (γ .snd))))
+          (λ γ → MaybeBoxed→u64 (γ .snd))))
       (λ γ → split-const (γ .fst .snd)))
 
 -- タグが `inl` の対は、第二成分に領域を持つ。
@@ -223,9 +223,9 @@ takeContentTyped D v =
             (free {A = λ _ → ⌜ u64 ⌝}
               {f = λ γ → content (v (γ .fst .fst .fst .fst) .fst , γ .fst .fst .fst .snd)}
               (sub (var (ghost (there (λ _ → R-copy tt) (there tt (here D)))))
-                (λ γ → boxed (γ .snd))))
+                (λ γ → MaybeBoxed→Own (γ .snd))))
             (sub (var (ghost (there (λ _ → R-copy tt) (there tt (here D)))))
-              (λ γ → unboxed (γ .snd))))
+              (λ γ → MaybeBoxed→u64 (γ .snd))))
           (λ γ → split-const (v (γ .fst .fst) .fst)))))
 
 -- 機械の計算についての主張。割り当て器 `L` は何でもよい。

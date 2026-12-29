@@ -23,7 +23,7 @@
 -- 到達しない枝の項には、動かせばエラーになるものにも、型が付くことがある。
 --
 -- 名前が `Typed` で終わる定理は、この型付けの導出を作る。
--- 足場の型付けの導出には、`-typed` で終わる名前を付けてある。
+-- 名前が `-typed` で終わる定理は、足場の型付けの導出を作る。
 module SankhataTheory.DependentTyping where
 
 open import Cubical.Foundations.Prelude
@@ -363,6 +363,12 @@ split-const : (v : X ⊎ Y) {T : Typed} → ∀ {w} →
   rep (split v (λ _ _ → T) (λ _ _ → T)) w ⊢ rep T w
 split-const (inl _) r = r
 split-const (inr _) r = r
+
+-- 二つの枝が、もとの和の値をそのまま書くなら、`split` の結果は、もとの値である。
+split-self : (v : (A ⊕ B) .Pure) → ∀ {w} →
+  rep (split v (λ x _ → (A ⊕ B) ∋ inl x) (λ y _ → (A ⊕ B) ∋ inr y)) w ⊢ (A ⊕ B) .Rep v w
+split-self (inl _) r = r
+split-self (inr _) r = r
 
 -- 捨ててよい変数だけなら、同じ使用を、両方に渡してよい。
 discard-split : DiscardD Γ u → SplitD Γ u u u

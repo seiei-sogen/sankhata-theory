@@ -139,7 +139,7 @@ _ = _ , refl , refl
 intoSum : Tm
 intoSum = borrow (alloc (alloc (lit (fromℕ 0)))) (onOwn (exchange (inl (lit (fromℕ 1)))))
 
--- 返ってくる領域の中身は、和の型である。
+-- 返ってくる領域の中の、内側の領域の中身は、和の型である。
 intoSumTyped : HasTypeD ◇ [] intoSum
   (λ _ → (Own (Own (⌜ u64 ⌝ ⊕ ⌜ u64 ⌝)) ▸ λ _ → ⌜ u64 ⌝) ∋ (inl (fromℕ 1) , fromℕ 0))
 intoSumTyped =
@@ -155,6 +155,31 @@ _ : Σ[ h ∈ Heap Val ]
   (h 0 ≡ just (inl (int (fromℕ 1)))) × (h 1 ≡ just (addr 0))
 _ = _ , refl , refl , refl
 
+-- 領域を借りて、その中の和 `inl 0` の中身を、機械整数 `0` から `inl 1` に書き換える項。
+throughSum : Tm
+throughSum =
+  borrow (alloc (inl (lit (fromℕ 0))))
+    (onSum (exchange (inl (lit (fromℕ 1)))) (ret (lit (fromℕ 0))))
+
+-- 動いた枝の側だけ、中身の型が変わる。動かなかった側の型は、もとのままである。
+throughSumTyped : HasTypeD ◇ [] throughSum
+  (λ _ → (Own ((⌜ u64 ⌝ ⊕ ⌜ u64 ⌝) ⊕ ⌜ u64 ⌝) ▸ λ _ → ⌜ u64 ⌝) ∋ (inl (inl (fromℕ 1)) , fromℕ 0))
+throughSumTyped =
+  borrow {A = λ _ → ⌜ u64 ⌝ ⊕ ⌜ u64 ⌝} {f = λ _ → inl (fromℕ 0)} nil
+    (alloc (inl {A = λ _ → ⌜ u64 ⌝} {B = λ _ → ⌜ u64 ⌝} (lit nil)))
+    (onSum {A = λ _ → ⌜ u64 ⌝} {B = λ _ → ⌜ u64 ⌝} {s = λ _ → inl (fromℕ 0)}
+      (exchange (inl {A = λ _ → ⌜ u64 ⌝} {B = λ _ → ⌜ u64 ⌝} (lit (ghost nil))))
+      (ret {Q = λ _ → ⌜ u64 ⌝ ∋ fromℕ 0} (lit (ghost nil))))
+
+-- `intoSum` と同じ理由で、足場のどの型も付かない。
+throughSum-untypable : ∀ {Δ u τ} → ¬ HasType Δ u throughSum τ
+throughSum-untypable (borrow _ (alloc (inl (lit _))) (onSum (exchange ()) _))
+
+_ : Σ[ h ∈ Heap Val ]
+  (run throughSum [] init ≡ ok (pair (addr 0) (int (fromℕ 0))) (mem h 1)) ×
+  (h 0 ≡ just (inl (inl (int (fromℕ 1)))))
+_ = _ , refl , refl
+
 -- 借りた場所のタグが `inl` なら、変数 0 の領域を解放して中身を返し、`inr` なら、変数 0 を返す手続き。
 byPlace : Cmd
 byPlace = onSum (ret (free (var 0))) (ret (var 0))
@@ -168,37 +193,56 @@ byPlaceTyped D t =
   post
     (onSum {A = λ _ → ⌜ u64 ⌝} {B = λ _ → ⌜ u64 ⌝} {s = λ γ → t (γ .fst)}
       (ret (free {A = λ _ → ⌜ u64 ⌝} {f = λ γ → content (t (γ .fst .fst) , γ .fst .snd)}
-        (sub (var (ghost (here D))) (λ γ → boxed (γ .snd .snd)))))
-      (ret (sub (var (ghost (here D))) (λ γ → unboxed (γ .snd .snd)))))
-    (λ γ → same (t (γ .fst))) (λ γ → split-const (t (γ .fst)))
-  where
-  same : ∀ (v : ⟦ sum u64 u64 ⟧) {w} →
-    rep (split v (λ x _ → (⌜ u64 ⌝ ⊕ ⌜ u64 ⌝) ∋ inl x) (λ y _ → (⌜ u64 ⌝ ⊕ ⌜ u64 ⌝) ∋ inr y)) w ⊢
-      (⌜ u64 ⌝ ⊕ ⌜ u64 ⌝) .Rep v w
-  same (inl _) r = r
-  same (inr _) r = r
+        (sub (var (ghost (here D))) (λ γ → MaybeBoxed→Own (γ .snd .snd)))))
+      (ret (sub (var (ghost (here D))) (λ γ → MaybeBoxed→u64 (γ .snd .snd)))))
+    (λ γ → split-self {A = ⌜ u64 ⌝} {B = ⌜ u64 ⌝} (t (γ .fst))) (λ γ → split-const (t (γ .fst)))
 
--- タグ `inl 5` と、`7` を入れた領域の対を分解し、タグを領域に入れて、その場所で `byPlace` を動かす項。
-passPlace : Tm
-passPlace =
-  letPair (pair (inl (lit (fromℕ 5))) (alloc (lit (fromℕ 7)))) (borrow (alloc (var 1)) byPlace)
+-- 足場の型付けでは、二つの枝が、変数 0 に違う型を求める。だから、足場のどの型も付かない。
+byPlace-untypable : ∀ {Δ u a τ} → ¬ HasCmd Δ u a byPlace τ
+byPlace-untypable (onSum (ret (free (var (here _)))) (ret (var ())))
 
-passPlaceTyped : HasTypeD ◇ [] passPlace
-  (λ _ → (Own (⌜ u64 ⌝ ⊕ ⌜ u64 ⌝) ▸ λ _ → ⌜ u64 ⌝) ∋ (inl (fromℕ 5) , fromℕ 7))
-passPlaceTyped =
-  letPair {A = λ _ → ⌜ sum u64 u64 ⌝} {B = λ _ → MaybeBoxed} {f = λ _ → inl (fromℕ 5) , fromℕ 7}
+-- タグ `e₁` と、そのタグで型が決まる値 `e₂` の対を分解し、タグを領域に入れて、その場所で `byPlace` を動かす項。
+passPlace : Tm → Tm → Tm
+passPlace e₁ e₂ = letPair (pair e₁ e₂) (borrow (alloc (var 1)) byPlace)
+
+-- タグは、どちらでもよい。返ってくる領域の中身はタグで、結果は、対の中身 `content v` である。
+passPlaceTyped : ∀ {e₁ e₂} (v : (⌜ sum u64 u64 ⌝ ▸ MaybeBoxed) .Pure) →
+  HasTypeD ◇ [] e₁ (λ _ → ⌜ sum u64 u64 ⌝ ∋ v .fst) →
+  HasTypeD ◇ [] e₂ (λ _ → MaybeBoxed (v .fst) ∋ v .snd) →
+  HasTypeD ◇ [] (passPlace e₁ e₂)
+    (λ _ → (Own (⌜ u64 ⌝ ⊕ ⌜ u64 ⌝) ▸ λ _ → ⌜ u64 ⌝) ∋ (v .fst , content v))
+passPlaceTyped v d₁ d₂ =
+  letPair {A = λ _ → ⌜ sum u64 u64 ⌝} {B = λ _ → MaybeBoxed} {f = λ _ → v}
     {Q = λ γ → (Own (⌜ u64 ⌝ ⊕ ⌜ u64 ⌝) ▸ λ _ → ⌜ u64 ⌝) ∋
       (γ .fst .snd , content (γ .fst .snd , γ .snd))} nil
-    (pair {A = λ _ → ⌜ sum u64 u64 ⌝} {B = λ _ → MaybeBoxed} nil
-      (closed (inl (lit nil))) (closed (alloc (lit nil))))
+    (pair {A = λ _ → ⌜ sum u64 u64 ⌝} {B = λ _ → MaybeBoxed} nil d₁ d₂)
     (borrow {A = λ _ → ⌜ u64 ⌝ ⊕ ⌜ u64 ⌝} {f = λ γ → γ .fst .snd} (right (left nil))
       (alloc (sub (var (there tt (here nil))) (λ _ → sum→⊕)))
       (byPlaceTyped (skip nil) (λ γ → γ .snd)))
 
+-- タグが `inl 5` で `7` を領域に入れた対と、タグが `inr 5` で機械整数 `7` を持つ対を渡す。
+placeBoxed placeWord : Tm
+placeBoxed = passPlace (inl (lit (fromℕ 5))) (alloc (lit (fromℕ 7)))
+placeWord = passPlace (inr (lit (fromℕ 5))) (lit (fromℕ 7))
+
+placeBoxedTyped : HasTypeD ◇ [] placeBoxed
+  (λ _ → (Own (⌜ u64 ⌝ ⊕ ⌜ u64 ⌝) ▸ λ _ → ⌜ u64 ⌝) ∋ (inl (fromℕ 5) , fromℕ 7))
+placeBoxedTyped = passPlaceTyped (inl _ , _) (closed (inl (lit nil))) (closed (alloc (lit nil)))
+
+placeWordTyped : HasTypeD ◇ [] placeWord
+  (λ _ → (Own (⌜ u64 ⌝ ⊕ ⌜ u64 ⌝) ▸ λ _ → ⌜ u64 ⌝) ∋ (inr (fromℕ 5) , fromℕ 7))
+placeWordTyped = passPlaceTyped (inr _ , _) (closed (inr (lit nil))) (closed (lit nil))
+
+-- `placeBoxed` では、`7` の入っていた領域 0 が解放され、領域 1 にタグが残る。
 _ : Σ[ h ∈ Heap Val ]
-  (run passPlace [] init ≡ ok (pair (addr 1) (int (fromℕ 7))) (mem h 2)) ×
+  (run placeBoxed [] init ≡ ok (pair (addr 1) (int (fromℕ 7))) (mem h 2)) ×
   (h 0 ≡ nothing) × (h 1 ≡ just (inl (int (fromℕ 5))))
 _ = _ , refl , refl , refl
+
+_ : Σ[ h ∈ Heap Val ]
+  (run placeWord [] init ≡ ok (pair (addr 0) (int (fromℕ 7))) (mem h 1)) ×
+  (h 0 ≡ just (inr (int (fromℕ 5))))
+_ = _ , refl , refl
 
 -- その場での書き換え
 
@@ -281,7 +325,7 @@ padding-keeps : ∀ L → Keeps L (Padding ∋ tt) ⌜ u64 ⌝
 padding-keeps _ r _ _ = r
 
 -- しかし、どの機械整数かは、もとの純粋な値 `tt` からは決まらない。
--- 返したときの第二成分の型を、機械整数の型 `⌜ u64 ⌝` のまま書くと、
+-- 返したときの第二成分の型を、新しいタグで決まる型 `⌜ u64 ⌝` にすると、
 -- `rewriteIndexTyped` の条件は、どの値 `n` を選んでも成り立たない。
 padding-not-fixed : ∀ n → ¬ (∀ {w} → Padding .Rep tt w ⊢ ⌜ u64 ⌝ .Rep n w)
 padding-not-fixed n k = znots (cong toℕ (sym (only (fromℕ 0)) ∙ only (fromℕ 1)))
@@ -297,8 +341,24 @@ unpadTyped : HasCmdD ◇ []
   (λ _ → ⌜ sum u64 u64 ⌝ ∋ inl (fromℕ 3))
 unpadTyped =
   rewriteIndexSomeTyped {A = λ _ → ⌜ sum u64 u64 ⌝} {B = λ _ → Padded} {B₁ = λ _ → Padded}
-    (exchange (sub (inr {A = λ _ → ⌜ u64 ⌝} {B = λ _ → ⌜ u64 ⌝} (lit nil)) (λ _ → ⊕→sum)))
-    (λ _ r → r) .fst
+    (conservativeCmd nil (exchange (inr (lit nil))) (λ _ → inl (fromℕ 3)) .fst) (λ _ r → r) .fst
+
+-- 上の例では、返したときの第二成分の型は、もとの型 `Padding` と、定義から同じである。次の例では、違う。
+-- もとの型 `Loose` は、タグによらず、`⊕` で作った和の、値を忘れた型である。
+-- 条件の証明は、忘れた値を取り出し、新しいタグで決まる型 `Tight` の値に写す。
+Loose Tight : ⟦ sum u64 u64 ⟧ → Sem
+Loose _ = Some (⌜ u64 ⌝ ⊕ ⌜ u64 ⌝)
+Tight (inl _) = Padding
+Tight (inr _) = ⌜ sum u64 u64 ⌝
+
+tightenTyped : HasCmdD ◇ []
+  (λ _ → (⌜ sum u64 u64 ⌝ ▸ Loose) ∋ (inl (fromℕ 3) , tt)) (onFst (exchange (inr (lit (fromℕ 0)))))
+  (λ _ → (⌜ sum u64 u64 ⌝ ▸ λ x → Some (Tight x)) ∋ (inr (fromℕ 0) , tt))
+  (λ _ → ⌜ sum u64 u64 ⌝ ∋ inl (fromℕ 3))
+tightenTyped =
+  rewriteIndexSomeTyped {A = λ _ → ⌜ sum u64 u64 ⌝} {B = λ _ → Loose} {B₁ = λ _ → Tight}
+    (conservativeCmd nil (exchange (inr (lit nil))) (λ _ → inl (fromℕ 3)) .fst)
+    (λ _ (v , r) → v , ⊕→sum r) .fst
 
 -- `keepsNeeded` の仮定は、満たせる。
 _ : Keeps bump (Padding ∋ tt) ⌜ u64 ⌝
