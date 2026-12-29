@@ -2,16 +2,16 @@
 
 - 対象: #10、README のネクストアクションの 4
 - 始めた日: 2026-12-24
-- いまの段: 7
+- いまの段: 8
 
 「いまの段」は、段を移るたびに書き換える。
 台帳の行ごとに段が違うときは、いちばん遅れている行の段を書く。
 一周が終わったら、「終わり」と書く。
 
 2026-12-24 に、段 3 の途中で止めた。
-続きは、[引き継ぎのメモ](handover.adoc) を読んでから進める。
-メモには、行ごとの状態、段 3 の残り、証明の下書きの場所、再開の手順が書いてある。
-検証役の報告は、[reports.adoc](reports.adoc) に写してある。
+止めるときに、引き継ぎのメモ、証明の下書き、検証役の報告の写し、検証役の使い捨てのファイルを、このノートの隣に置いた。
+どれも、段 8 で消した。
+このブランチのコミット `638944d` に残っている。
 
 2026-12-29 に、別のセッションが引き継いで、段 3 から続けた。
 もとのブランチは `claude/wonderful-shannon-xsnbr9` (PR #22) で、その先頭 `e857710` から、別のブランチを切った。
@@ -110,7 +110,7 @@ Flux、TLL、RefinedC は、小さなモデルにしない。文を比べるだ�
 行 2、3、6 の反例役も、同じときに止まった。
 こちらは、引き継いだあとに、立て直した。
 行 7 と 8 の役は、引き継いだあとに立てた。
-引き継ぐ前に立てた役の報告は [reports.adoc](reports.adoc) に、書き手がそれを実物で確かめたことの詳細は [handover.adoc](handover.adoc) にある。
+引き継ぐ前に立てた役の報告と、書き手がそれを実物で確かめたことの詳細は、消した `reports.adoc` と `handover.adoc` に書いてあった (コミット `638944d`)。
 
 | 段 | 役 | 渡したもの | 指摘 | 実物で確かめた結果 | 分類 | 対応 |
 |---|---|---|---|---|---|---|
@@ -305,5 +305,5 @@ LC_ALL=C.UTF-8 timeout 600 nix shell -c agda +RTS -M3G -RTS SankhataTheory.agda
 - 段 7。Flux、TLL、RefinedC を小さなモデルにして止揚する周を、ネクストアクションの候補にする。
 - 文献。読んだ版の場所。RefinedC は `plv.mpi-sws.org/refinedc/paper.pdf`、RefinedRust は `plv.mpi-sws.org/refinedrust/paper-refinedrust.pdf` である。
 - 文献。Toman ほか (2020、arXiv:2002.07770)、Xi & Zhu (2018、arXiv:1810.12190)、Brady (2021、arXiv:2104.00480) は、段 3 で、一部を読んだ。読んだ範囲は、「検証の記録」にある。Aberlé (2024、arXiv:2401.15258) は、この周では読んでいない。
-- 文献。つながらなかったサイト。www.cs.cmu.edu、dl.acm.org、export.arxiv.org、www.andrewwagner.io、people.cs.nott.ac.uk。この五つを環境の設定に足す頼みは、2026-12-24 に、この周を止めるときに出した。持ち主が、同じ日に承認した。2026-12-29 に、`dl.acm.org` のほかの四つにつながることを確かめた。`dl.acm.org` は、自動の取得を断る (403)。`arxiv.org`、`plv.mpi-sws.org`、`pm.inf.ethz.ch`、`drops.dagstuhl.de` からも、論文を取れる。段 3 の文献役が挙げたほかのサイトは、[handover.adoc](handover.adoc) にある。
+- 文献。つながらなかったサイト。www.cs.cmu.edu、dl.acm.org、export.arxiv.org、www.andrewwagner.io、people.cs.nott.ac.uk。この五つを環境の設定に足す頼みは、2026-12-24 に、この周を止めるときに出した。持ち主が、同じ日に承認した。2026-12-29 に、`dl.acm.org` のほかの四つにつながることを確かめた。`dl.acm.org` は、自動の取得を断る (403)。`arxiv.org`、`plv.mpi-sws.org`、`pm.inf.ethz.ch`、`drops.dagstuhl.de` からも、論文を取れる。段 3 の文献役が挙げたほかのサイトのうち、読めなかった文献の置き場所は、#6 のコメントに書いた。
 - PR #21 (対象は #18) の一周は終わり、2026-12-24 に main に入った。そのノートの「いまの段」は「終わり」である。引き継ぐやりかけは、ない。main は、同じ日に、このブランチに取り込んだ。
