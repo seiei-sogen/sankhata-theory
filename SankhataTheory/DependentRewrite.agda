@@ -1,27 +1,38 @@
 -- 添字を書き換える手続きの型付けと、例
 --
 -- 依存する対 `A ▸ B` の第一成分は、第二成分の型を決める添字である。
--- 添字を貸した手続きが、添字を書き換えるときの規則を調べる
--- (`RewriteIndex`、`NaiveRewrite`、`NaiveRewriteInside`、`KeepsSuffices`、`KeepsNeeded`)。
--- 例は、足場の型が付かない項 `freeTagged` と、タグを持つ対をその場で書き換える手続き `unboxInPlace` である。
+-- 添字を貸した手続きが、添字を書き換えるときの規則を調べる。
 --
--- このモジュールは、予想の型を置く。
+-- 足場の型が付かない項 `freeTagged` に、型が付く (`freeTaggedTyped`)。
+--
+-- ほかに、まだ証明を付けていない予想の型を置く (`RewriteIndex`、`UnboxTyped`、`NaiveRewrite`、`NaiveRewriteInside`、`KeepsSuffices`、`KeepsNeeded`)。
 module SankhataTheory.DependentRewrite where
 
 open import Cubical.Foundations.Prelude
-open import Cubical.Data.Bool using (true; false)
+open import Cubical.Data.Bool using (true)
+open import Cubical.Data.Empty as ⊥ using (⊥)
 open import Cubical.Data.List using (List; []; _∷_)
+open import Cubical.Data.Nat using (ℕ)
 open import Cubical.Data.Sigma using (Σ-syntax; _×_; _,_; fst; snd)
-open import Cubical.Data.Sum using (inl; inr)
+open import Cubical.Data.Sum using (_⊎_; inl; inr)
+open import Cubical.Data.Unit using (Unit; tt)
+open import Cubical.Relation.Nullary using (¬_)
 open import SankhataTheory.Syntax
 open import SankhataTheory.Typing using (Usage)
+open import SankhataTheory.Pure using (⟦_⟧)
 open import SankhataTheory.Heap
 open import SankhataTheory.HProp hiding (⌜_⌝)
 open import SankhataTheory.Value
+open import SankhataTheory.Rep using (R; u64; inl; inr; own; R-copy; R-precise)
 open import SankhataTheory.Allocator
 open import SankhataTheory.Dependent
 open import SankhataTheory.DependentBorrow using (At)
 open import SankhataTheory.DependentTyping
+
+private variable
+  A : Sem
+  Γ : Ctx
+  u : Usage
 
 -- 添字を書き換える手続きの規則。
 -- 添字を貸した手続き `c` が、添字を、型 `P₁ γ .ty` の値 `P₁ γ .val` に書き換えるとする。
@@ -44,6 +55,44 @@ FreeTaggedTyped : Type₁
 FreeTaggedTyped =
   HasTypeD (◇ ▹ (λ _ → ⌜ own (sum u64 u64) ⌝ ▸ MaybeBoxed)) (true ∷ []) freeTagged
     (λ γ → ⌜ u64 ⌝ ∋ content (γ .snd))
+
+private
+  isInl : {X Y : Type} → X ⊎ Y → Type
+  isInl (inl _) = Unit
+  isInl (inr _) = ⊥
+
+  -- タグが `inl` なら、第二成分は、領域を所有する値である。
+  boxed : ∀ {t : ⟦ sum u64 u64 ⟧} {n} → t ≡ inl n → ∀ {y : MaybeBoxed t .Pure} {w} →
+    MaybeBoxed t .Rep y w ⊢ Own ⌜ u64 ⌝ .Rep (content (t , y)) w
+  boxed {t = inl _} _ r = own→Own r
+  boxed {t = inr _} q = ⊥.rec (subst isInl (sym q) tt)
+
+  -- タグが `inr` なら、第二成分は、機械整数である。
+  unboxed : ∀ {t : ⟦ sum u64 u64 ⟧} {n} → t ≡ inr n → ∀ {y : MaybeBoxed t .Pure} {w} →
+    MaybeBoxed t .Rep y w ⊢ R u64 (content (t , y)) w
+  unboxed {t = inl _} q = ⊥.rec (subst isInl q tt)
+  unboxed {t = inr _} _ r = r
+
+-- `FreeTaggedTyped` の証明。
+-- 枝の文脈には、タグがその枝の形に等しいという等式が入る。第二成分の型は、その等式で決まる。
+freeTaggedTyped : FreeTaggedTyped
+freeTaggedTyped =
+  letPair {A = λ _ → ⌜ own (sum u64 u64) ⌝} {B = λ _ → MaybeBoxed} {f = λ γ → γ .snd}
+    {Q = λ γ → ⌜ u64 ⌝ ∋ content (γ .fst .snd , γ .snd)}
+    (left nil) (var (here nil))
+    (sub
+      (case {A = λ _ → ⌜ u64 ⌝} {B = λ _ → ⌜ u64 ⌝} {s = λ γ → γ .fst .snd}
+        (right (left (skip nil)))
+        (sub
+          (free {A = λ _ → ⌜ sum u64 u64 ⌝} {f = λ γ → γ .fst .snd}
+            (sub (var (there tt (here (skip nil)))) (λ _ → own→Own)))
+          (λ _ → sum→⊕))
+        (free {A = λ _ → ⌜ u64 ⌝} {f = λ γ → content (γ .fst .fst .fst .snd , γ .fst .fst .snd)}
+          (sub (var (ghost (there (λ _ → R-copy tt) (here (skip (skip nil))))))
+            (λ γ → boxed (γ .snd))))
+        (sub (var (ghost (there (λ _ → R-copy tt) (here (skip (skip nil))))))
+          (λ γ → unboxed (γ .snd))))
+      (λ γ → split-const (γ .fst .snd)))
 
 -- タグが `inl` の対は、第二成分に領域を持つ。
 -- その領域を取り出して `0` を置き、タグを `inr 0` に書き換え、取り出した領域を解放して、中身を返す。
@@ -69,8 +118,9 @@ module _ (L : Allocator) where
   open Allocator L
   open import SankhataTheory.Machine word64 L
   open import SankhataTheory.Triple L
+  open import SankhataTheory.Borrow L using (hole-root)
 
-  -- `RewriteIndex` から、残った第二成分についての条件を落としても、健全である。
+  -- `RewriteIndex` から、残った第二成分についての条件を落とした主張。
   -- つまり、添字を貸した手続きが、添字を同じ型の値 `x₁ γ` に書き換えて終わると、
   -- 場所は、いつでも、新しい添字と、新しい添字で決まる型の何かの値 `y'` との対を表す。
   NaiveRewrite : Type₁
