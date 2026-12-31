@@ -443,7 +443,8 @@ module Example where
   _ : (v : ⟦ u64 ⟧ × ⟦ u64 ⟧) → keep-native-splits v .fst long tt ≡ (v .fst , tt)
   _ = λ _ → refl
 
-  -- 逆向きの定理の仮定を満たす例でもある。
+  -- 逆向きの定理 `splits-clean` を、成り立つ向きに当てる。この型は、定義を開くと `Unit` になるので、
+  -- `splits-clean` の中身を確かめる例ではない。中身を通るのは、`⊥` を導く例 (`shorten-no-split` など) である。
   _ : (v : ⟦ u64 ⟧ × ⟦ u64 ⟧) → CleanResult keep-native v
   _ = λ v → splits-clean keep-native v (keep-native-splits v)
 

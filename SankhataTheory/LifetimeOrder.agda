@@ -598,6 +598,8 @@ module ExampleOwn where
 
   -- `lend` の外に `shorten` があるので、`Plain` でない。結果の型は、`short` の参照を含む。
   -- だから、`plain-runs` と `long-only-either` は、この関数については、仮定が満たされない。
+  -- ただし、下の `either` と同じ仕様は、`shorten` を外した関数についての `plain-runs` からも出る
+  -- (使い捨てのファイルで確かめた。このリポジトリには入れていない)。この例は、`split-either` でなければ出ない仕様の例ではない。
   not-plain : Plain f → ⊥
   not-plain p = p .fst .fst .fst
 
@@ -626,6 +628,8 @@ module ExampleOwn where
 -- 例。`lend` を含む関数に、`split-either` を当てる。
 -- はじめに、領域の中身を貸して、貸した先で使い終える。そのあと、`long` の参照を借り直して、使い終える。
 -- もとから `short` の参照は、結果に残る。
+-- この例の `either` と同じ仕様も、`shorten` を外した関数についての `plain-runs` から出る
+-- (使い捨てのファイルで確かめた。このリポジトリには入れていない)。
 module ExampleLend where
   A B : RTy
   A = (val (own u64) ⊗ val u64) ⊗ (ref long (own u64) ⊗ ref short (own u64))
