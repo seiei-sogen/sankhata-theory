@@ -622,3 +622,25 @@ module ExampleOwn where
 
   _ : (v : ⟦ u64 ⟧ × ⟦ u64 ⟧) → splits v .fst long tt ≡ (v .fst , tt)
   _ = λ _ → refl
+
+-- 例。`lend` を含む関数に、`split-either` を当てる。
+-- はじめに、領域の中身を貸して、貸した先で使い終える。そのあと、`long` の参照を借り直して、使い終える。
+-- もとから `short` の参照は、結果に残る。
+module ExampleLend where
+  A B : RTy
+  A = (val (own u64) ⊗ val u64) ⊗ (ref long (own u64) ⊗ ref short (own u64))
+  B = ref short (own u64) ⊗ (val (own u64) ⊗ val u64)
+
+  f : Fn A B
+  f = first (lend (prim (end {ℓ = short}))) ⨾ prim swap ⨾ first (first shorten ⨾ prim end)
+
+  splits : (v : gives A) → Splits f v
+  splits v = clean-splits f v (tt , tt , tt)
+
+  either : (v : gives A) (g : Where A v) (w : Val) →
+    CountedTriple 0 (Rep A v g w) (exec f w) (AfterAny A B v g (⟦ f ⟧ᶠ v .fst , splits v .fst))
+  either v = split-either f v (splits v .fst) (splits v .snd)
+
+  -- `long` の終わりには、`long` の参照に、もとの中身が返る。
+  _ : (v : gives A) → splits v .fst long (tt , tt , tt) .snd .fst ≡ v .snd .fst
+  _ = λ _ → refl
