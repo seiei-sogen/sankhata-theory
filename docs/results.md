@@ -989,6 +989,7 @@ Xiao (2024) は、あとの周で、本文の一部を読んだ ([後方関数�
 - 対と和の組み替え (`swap`、`assoc`、`left`、`right`、`dist`)、領域への保存と取り出し (`new`、`take`)、書き換え (`exchange`) は、印を、参照と一緒に運ぶ。
 - 使い終えた参照 (`end`) の印は、消える。
 - `lend` の結果は参照を含まないので、印がない。貸した先の関数の中の印は、外に出ない。
+- 値だけを扱う部品 (`tm`、`join`、`split`、`test`) の結果には、参照がないので、印がない。`idf` と `drop` は、残る値の印を変えない。関数をつなぐ形 (`⨾`、`first`、`branch`) は、中の関数の運び方に従う。
 
 `CleanResult f x` は、こうして運んだ、結果の値 `⟦ f ⟧ᶠ x .fst` の印の中に、借り直した印が一つもないことをいう。
 `Splits f x` は、後方関数の組が分かれることをいう。
@@ -1008,7 +1009,7 @@ Xiao (2024) は、あとの周で、本文の一部を読んだ ([後方関数�
 
 | 定理 | 述べていること |
 |---|---|
-| `clean-splits` | どの関数 `f` と、どの引数 `x` についても、`CleanResult f x` なら、`Splits f x` である。分かれた後方関数は、`splitting f x` である。その `short` の関数は、`short` の終わりに渡された値 `q` に、もとの後方関数の組の一つ目 `⟦ f ⟧ᶠ x .snd q .fst` を返す。`long` の関数は、`short` の終わりに、中身を変えずに返したとき (`unchanged`) の、もとの後方関数の組の二つ目である。 |
+| `clean-splits` | どの関数 `f` と、どの引数 `x` についても、`CleanResult f x` なら、`Splits f x` である。証明は、分かれた後方関数として、`splitting f x` を与える。その `short` の関数は、`short` の終わりに渡された値 `q` に、もとの後方関数の組の一つ目 `⟦ f ⟧ᶠ x .snd q .fst` を返す。`long` の関数は、`short` の終わりに、中身を変えずに返したとき (`unchanged`) の、もとの後方関数の組の二つ目である。 |
 | `splits-clean` | どの関数 `f` と、どの引数 `x` についても、`Splits f x` なら、`CleanResult f x` である。 |
 | `split-either` | 上の二つ目の文。予想の型 `SplitEither` の定理である ([`LifetimeOrder`](../SankhataTheory/LifetimeOrder.agda))。 |
 | `clean-either` | `split-either` の文に、仮定 `CleanResult f x` を足したもの ([`TaggedRuns`](../SankhataTheory/TaggedRuns.agda))。`split-either` は、これと `splits-clean` から出る。 |
