@@ -458,7 +458,7 @@ PlainExactly = ∀ {σ τ} (f : Fn σ τ) →
       CountedTriple (cost f x) (Rep σ x g w) (exec f w) (AfterAny σ τ x g (⟦ f ⟧ᶠ x .fst , k)))) →
   Plain f
 
-private
+module Internal where
   variable
     A A' A₀ A₁ A₂ E E' E₀ E₁ E₂ X X' B : Type
 
@@ -752,6 +752,8 @@ private
               (λ t → val (own-at (back ℓ (At p (λ w → w) a) (⟦ f ⟧ᶠ (x , z) .snd) t)))
               (λ r → r) (sep-comm r))))
         .spec h fr s (sep d r r')
+
+open Internal
 
 -- どちらの順でも終えられる仕様は、`short`、`long` の順の仕様を導く。
 any-after : ∀ {x g y w'} {k : Apart σ τ x y} →

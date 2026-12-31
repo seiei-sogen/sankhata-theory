@@ -25,8 +25,14 @@
 -- - `both-back`。そのとき、中身を変えずに返した場合について、二つの順の後方関数は、同じ値を返す。
 -- - `both-runs`。機械の計算が、同じ事前条件から、`After` と `AfterRev` をどちらも満たすなら、`AfterAny` も満たす。
 --
+-- - `split-either`。関数 `f` と引数 `x` について、純粋な意味の後方関数の組が、ライフタイムごとの関数 `k` に分かれるなら、
+--   `f` の実行は、引数の表現から始めて、ちょうど `cost f x` 回だけ確保し、
+--   結果の表現と、`k` についての別々の二つの分離含意を残す (`AfterAny`)。型の条件は、ない。
+--   後方関数の組が分かれるなら、結果の値に、借り直した印の付いた参照は残っていない (`Reborrowed.splits-clean`)。
+--   そのとき、実行は、別々の二つの分離含意を残す (`TaggedRuns.clean-either`)。
+--
 -- 示していないこと。
--- `SplitEither` (純粋な意味の後方関数が分かれる関数は、実行が、別々の二つの分離含意を残す) には、証明がない。
+-- `split-either` の逆向き (実行が `AfterAny` を満たすなら、後方関数の組が分かれる) は、扱っていない。
 open import SankhataTheory.Allocator
 
 module SankhataTheory.LifetimeOrder (L : Allocator) where
@@ -39,7 +45,7 @@ open import Cubical.Data.Maybe using (nothing; just-inj)
 open import Cubical.Data.Sigma using (Σ-syntax; _×_; _,_; fst; snd)
 open import Cubical.Data.Sum using (inl; inr)
 open import Cubical.Data.Unit using (Unit; tt)
-open import SankhataTheory.Syntax using (u64; word64; fromℕ)
+open import SankhataTheory.Syntax using (u64; own; word64; fromℕ)
 open import SankhataTheory.Pure using (⟦_⟧)
 open import SankhataTheory.Heap
 open import SankhataTheory.HProp
@@ -54,6 +60,8 @@ open import SankhataTheory.BothOrders
   using (Room; unsep; unemp; apart-seq-all; both-apart-all; split-disjoint; split-meet;
     resplit-room; resplit-meet)
 open import SankhataTheory.TwoLifetimes L
+open import SankhataTheory.Reborrowed L using (Splits; clean-splits; splits-clean)
+open import SankhataTheory.TaggedRuns L using (clean-either)
 
 private variable
   σ τ : RTy
@@ -434,6 +442,12 @@ both-runs {σ} {τ} x g y k k' P m n n' T₁ T₂ .spec h f s p d v =
       q₂' = subst2 (AfterRev σ τ x g (y , k')) (sym (ok-inj-val e)) eh q₂
   in a , h₁ , s₁ , e₁ , d₁ , v₁ , both-any {σ = σ} {τ = τ} x g y k k' a h₁ q₁ q₂' , c₁
 
+-- 予想 10 の証明。
+-- 後方関数の組が分かれるなら、結果の値に、借り直した印の付いた参照は残っていない (`splits-clean`)。
+-- だから、`clean-either` が当たる。
+split-either : SplitEither
+split-either f x k e = clean-either f x (splits-clean f x (k , e)) k e
+
 -- ここから、例。
 
 -- 例。`overwrite` は、`lend` の外に `shorten` があるので、`plain-runs` を当てられない。
@@ -574,3 +588,37 @@ private
     _ : ((i₁ , tt) ≡ (i₁ , tt)) × ((tt , j₁) ≡ (tt , j₁))
     _ = either-split {σ = σ₁} {τ = σ₁} x₁ g₁ x₁ g₁ (λ q → q , λ q' → q')
           (λ _ q → q) (∅ ∪ ∅) (i₁ , tt) (tt , j₁) room₁ short-rest rest₁
+
+-- 例。予想 10 の定理 `split-either` を当てる。
+-- `long` の参照を借り直し、領域に入れ、取り出してから、使い終える。もとから `short` の参照を返す。
+-- 参照の指す先の型は、どれも、領域を持つ `own u64` である。
+module ExampleOwn where
+  f : Fn (ref long (own u64) ⊗ ref short (own u64)) (ref short (own u64))
+  f = first (shorten ⨾ prim new ⨾ prim take) ⨾ prim end
+
+  -- `lend` の外に `shorten` があるので、`Plain` でない。結果の型は、`short` の参照を含む。
+  -- だから、`plain-runs` と `long-only-either` は、この関数については、仮定が満たされない。
+  not-plain : Plain f → ⊥
+  not-plain p = p .fst .fst .fst
+
+  has-short : NoShort (ref short (own u64)) → ⊥
+  has-short n = n
+
+  -- 結果の値に、借り直した印の付いた参照は残らない。後方関数の組は分かれる。
+  splits : (v : ⟦ u64 ⟧ × ⟦ u64 ⟧) → Splits f v
+  splits v = clean-splits f v tt
+
+  -- 実行は、領域を一つ確保し、別々の二つの分離含意を残す。値、場所、始めの値は、何でもよい。
+  either : (v : ⟦ u64 ⟧ × ⟦ u64 ⟧)
+    (g : Where (ref long (own u64) ⊗ ref short (own u64)) v) (w : Val) →
+    CountedTriple 1 (Rep (ref long (own u64) ⊗ ref short (own u64)) v g w) (exec f w)
+      (AfterAny (ref long (own u64) ⊗ ref short (own u64)) (ref short (own u64)) v g
+        (v .snd , splits v .fst))
+  either v = split-either f v (splits v .fst) (splits v .snd)
+
+  -- 分かれた後方関数は、`short` の参照に、返された値を返し、`long` の参照に、もとの中身を返す。
+  _ : (v : ⟦ u64 ⟧ × ⟦ u64 ⟧) (q : ⟦ u64 ⟧) → splits v .fst short q ≡ (tt , q)
+  _ = λ _ _ → refl
+
+  _ : (v : ⟦ u64 ⟧ × ⟦ u64 ⟧) → splits v .fst long tt ≡ (v .fst , tt)
+  _ = λ _ → refl

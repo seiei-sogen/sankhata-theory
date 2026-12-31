@@ -33,9 +33,14 @@
 -- 和の、値が選んでいない枝の中の `long` の参照だけである。
 -- 引数の型の側では、`short` の参照の指す先の型が、領域を持ってよい。モジュールの例は、どれも、こちらを使う。
 --
+-- 型の条件のない定理との関係。
+-- 二つの条件を両方とも外した文 (`LifetimeOrder.SplitEither`) は、`LifetimeOrder.split-either` が示す。
+-- 証明は、このモジュールの補題を使わない。
+-- `SplitEitherAt` と `SplitCopy.SplitEitherCopy` は、`split-either` からも出る (`split-either-at-from`、`split-either-copy-from`)。
+-- `LifetimeOrder.ExampleOwn` の関数の型は、`split-either-at` の型の条件を、引数の側でも、結果の側でも、満たさない (`ExampleOwnTypes`)。
+--
 -- 示していないこと。
--- 二つの条件の片方を外した文は、このモジュールでは、扱っていない。
--- 二つの条件を両方とも外した文 (`LifetimeOrder.SplitEither`) も、扱っていない。
+-- `split-rest-at` の二つの条件の片方を外した文は、このモジュールでは、扱っていない。
 open import SankhataTheory.Allocator
 
 module SankhataTheory.SplitCopyAt (L : Allocator) where
@@ -62,7 +67,7 @@ open import SankhataTheory.FirstClass L using (place)
 open import SankhataTheory.BothOrders using (apart-seq-all)
 open import SankhataTheory.OneOrder using (Exact; NoCommon; one-apart-no-common)
 open import SankhataTheory.TwoLifetimes L
-open import SankhataTheory.LifetimeOrder L using (ShortFirst; Either; rep-room; NoShort)
+open import SankhataTheory.LifetimeOrder L using (ShortFirst; Either; rep-room; NoShort; split-either)
 open import SankhataTheory.SplitCopy L using
   (CopyRefs; OwedExact; SplitRest; SplitEitherCopy; points-exact; points-apart; points-no-common;
    keep-left; left-nothing)
@@ -436,3 +441,19 @@ module ExampleRestAt (x y : ⟦ u64 ⟧) where
   apart : Either σ₁ (ref short u64) (x , y) g₁ y g₂ k₁ rest
   apart = split-rest-at {σ = σ₁} {τ = ref short u64} (tt , tt) tt (x , y) g₁ y g₂ k₁
     (place (2 , [])) cell rest (ref holds) cell-apart seq
+
+-- 型の条件のない定理 `LifetimeOrder.split-either` との関係。
+-- 型の条件を付けた二つの予想の型は、`split-either` からも出る。型の条件は、使わない。
+split-either-at-from : SplitEitherAt
+split-either-at-from _ _ = split-either
+
+split-either-copy-from : SplitEitherCopy
+split-either-copy-from _ _ = split-either
+
+-- `LifetimeOrder.ExampleOwn` の関数の型は、`split-either-at` の型の条件を、引数の側でも、結果の側でも、満たさない。
+module ExampleOwnTypes where
+  not-copy-long : CopyRefsAt long (ref long (own u64) ⊗ ref short (own u64)) → ⊥
+  not-copy-long c = c .fst
+
+  not-copy-short : CopyRefsAt short (ref short (own u64)) → ⊥
+  not-copy-short c = c
