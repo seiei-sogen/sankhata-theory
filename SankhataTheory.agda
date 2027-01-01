@@ -25,6 +25,8 @@ import SankhataTheory.Adequacy
 import SankhataTheory.Reference
 import SankhataTheory.FirstClass
 import SankhataTheory.TwoLifetimes
+import SankhataTheory.Reborrowed
+import SankhataTheory.TaggedRuns
 import SankhataTheory.BothOrders
 import SankhataTheory.LifetimeOrder
 import SankhataTheory.OneOrder

@@ -21,11 +21,13 @@
 | Rabern ほか (2013) | Gadouleau (2023) による説明だけを読んだ。 | 問い 2 |
 | Grossman (2002)、Condit ほか (2007) | 要旨だけを読んだ。別名のある場所や、型が依存する場所を書き換えるときの制限を扱う。添字を貸す条件と同じことを述べているかもしれない。タグを書き換える代入に、残った中身が新しいタグの型の値でもあることを求める規則があるかどうかも、分からない。Condit ほか (2007) の検査器 Deputy の手引きと、それを使う SafeDrive の論文 (2006) も、本文を開けていない。検索の結果の要約では、Deputy は、タグを変えるときに、新しく選ばれた欄のポインタが null であることを確かめる。2026-12-29 に、作業に使う環境からつながるサイトの中で写しを探したが、見つからなかった。 | 問い 3 |
 | Astrauskas ほか (2019) | 本文は取れる。読んだのは、要旨と、1 節から 4 節と 7 節の一部と、6 節だけである。ほかに、Grannan ほか (2025) の 5 節の説明と、Prusti の利用者向けの説明のページを読んだ。借り直しを、分離含意を証明することで扱う。扱う関数の範囲について、3 節は "Functions can use generics with trait bounds and lifetime parameters without constraints." と書く。前後の関係のあるライフタイムは、この範囲の外と読める。ライフタイムが二つ以上あるときに、分離含意がどういう形になるかは、確かめていない。Grannan ほか (2025) の 5 節は、当時の Prusti について、こう書く。"At time of writing, Prusti did not support re-borrowing in loops, re-borrows concerning nested lifetimes in types, or function calls using multiple lifetimes." | 問い 2 |
-| Jung ほか (2018a) の本文と付録、Jung (2020) | 本文も付録も博士論文も取れる。読んだのは、本文の 1 節と 2.2 節と 7 節、3 節の一部、4.1 節と 8 節の冒頭、付録の、和への代入の規則、博士論文の 9 章の、型の説明と、和への代入の規則、11.1 節と 11.5.2 節の一部だけである。ライフタイム論理については、ほかに、Coq の証明コードの、第三者による写しで、補題の文だけを読んだ。包含の関係のあるライフタイムを、長いほうから先に終えられない、という否定の形の文があるかどうかは、分からない。入れ子の形 (短いライフタイムが終わると、長い借用が戻る) を、別々の二つに分ける文があるかどうかも、分からない。 | 問い 2 |
-| Xiao (2024) | 本文を読めていない。検索の結果の要約と、指導者の Dardinier のサイトにある題だけを見た。2026-12-24 に、作業に使う環境から、そのサイトにある報告の PDF を取れることを確かめた。中身は、まだ読んでいない。分離含意を、渡す断片がいくつもある形に広げた結合子 (hyperwand) を扱い、それを別々の分離含意に分ける性質 (wand separation) を述べると見られる。どちらの順でも順に使える二つの分離含意が、精密さと余地のもとで別々に分かれる、という文 (`both-apart`) と重なるかどうかは、分からない。 | 問い 2 |
+| Jung ほか (2018a) の本文と付録、Jung (2020) | 本文も付録も博士論文も取れる。読んだのは、本文の 1 節と 2.2 節と 7 節、3 節の一部、4.1 節と 8 節の冒頭、付録の、和への代入の規則、博士論文の 9 章の、型の説明と、和への代入の規則、11.1 節と 11.5.2 節の一部、11.2 節、11.5.3 節と 11.6 節と 11.7.4 節のはじめだけである。ライフタイム論理については、ほかに、Coq の証明コードの、第三者による写しで、補題の文だけを読んだ。包含の関係のあるライフタイムを終える順については、博士論文の 11.7.4 節が、モデルの内部の補題について、"In other words, to end a lifetime, shorter lifetimes must be already dead and longer lifetimes must be still alive." と書く。利用者に見える規則として、同じことを言うかどうかは、確かめていない。入れ子の形 (短いライフタイムが終わると、長い借用が戻る) を、別々の二つに分ける文があるかどうかは、分からない。 | 問い 2 |
+| Xiao (2024) の本文の残り | 本文は取れる。読んだのは、1 章、3 章、4.1 節の一部、4.1.2 節、4.2 節の一部、5.3 節の定理の文、6 章、付録 A だけである。2 章、4 章の残り、5.1 節、5.2 節、5.4 節は、読んでいない。読んだ所は、[下の表](#読んで分かったこと)に書いた。どちらの順でも順に使える二つの分離含意が、精密さと余地のもとで別々に分かれる、という文 (`both-apart`) と重なるかどうかは、確かめていない。 | 問い 2 |
+| Ho, Boisseau, Fromherz (2026) の本文の残り | 本文は取れる (arXiv:2612.35978)。読んだのは、要旨、1 節の一部、2 節の一段落、3.1.4 節の前半、3.3 節の前半と終わり、3.4 節の一部、3.8 節、5 節の一部だけである。借り直しを、貸した側の型に記録する型付けである。"Importantly, borrowing under an existing borrow (i.e., reborrowing) does not immediately create constraints between the different lifetimes" (2 節)。"Our system allows ending the lifetimes of an ADT independently of each other." (3.4 節)。借り直した参照が残らないことと、後方関数が分かれることを結ぶ定理は、読んだ範囲には、見つからなかった。値の中の参照に付ける印 ([`Reborrowed`](../SankhataTheory/Reborrowed.agda)) を型に持たせた型付けが、この型付けと同じものになるかどうかは、分からない。 | 問い 2 |
+| Gorse の修士論文、Fischer ほか (2015)、Ho (2024) の博士論文の残り | 本文を開けていない。Gorse の修士論文は、Xiao (2024) の付録 A が、Prusti での借用の扱いの詳しい説明として引く。題は、Xiao (2024) の文献表による。年は、そこに書いていない。Fischer ほか (2015) は、Nakano (2019) が、レンズの法則のあいだの含意の出どころとして引く。題と年は、Nakano (2019) の文献表による。Ho (2024) は、10.1.3 節だけを読んだ。この周の文献役は、本文を取れなかった。 | 問い 2 |
 | Hance の博士論文 | 開いていない。検索の結果に出ただけで、題と年も確かめていない。Hance ほか (2023) の point proposition の条件を、借用のライフタイムごとに要るかどうかで論じる節があるかどうかは、分からない。 | 問い 2 |
 | Gäher ほか (2024) の本文の残り | 本文も付録も取れる。読んだのは、本文の 1 節、3.1 節、3.2 節、4.2 節、5 節、6 節と 7 節の一部と、付録の全体である。二つのライフタイムを持つ関数の仕様で、結果の参照が返す値を、引数の参照へ戻す部分を、ライフタイムごとに別々の資源として与えるかどうかは、確かめていない。 | 問い 2 |
-| Astrauskas ほか (2022)、Ogawa ほか (2025)、Denis ほか (2022) | 本文を開けていない。置いてあるサイトに、作業に使う環境からつながらないか、arXiv の版が見つからなかった。Rust の検証器の論文である。二つのライフタイムを持つ関数の仕様で、結果の参照が返す値を、引数の参照へ戻す部分を、ライフタイムごとに別々の資源として与えるかどうかは、確かめていない。 | 問い 2 |
+| Astrauskas ほか (2022) の本文の残り、Ogawa ほか (2025)、Denis ほか (2022) | Astrauskas ほか (2022) は、著者の所属のサイトから取れる。読んだのは、3.1 節の後半、3.2 節のはじめ、4.4 節の一段落、6 節の一段落だけである。4.4 節は、分離含意を使う順を、借り直しのグラフから決める、と書く ("When a set of references expire, a topological sort of the DAG determines the order in which the magic wands associated to the edges should be applied.")。ほかの二つは、本文を開けていない。置いてあるサイトに、作業に使う環境からつながらないか、arXiv の版が見つからなかった。どれも、Rust の検証器の論文である。二つのライフタイムを持つ関数の仕様で、結果の参照が返す値を、引数の参照へ戻す部分を、ライフタイムごとに別々の資源として与えるかどうかは、確かめていない。 | 問い 2 |
 | O'Hearn ほか (2004)、Gotsman ほか (2011) | 本文を開けていない。精密な述語と、連言の規則を扱う。二つの分離含意を別々に分ける文があるかどうかは、分からない。 | 問い 2 |
 | Reynolds の講義ノート | 本文を開けていない。strictly exact と domain-exact という呼び名の出どころの一つだと、ほかの資料 (x86proved の `SPred.v` のコメント) が書いている。もう一つの出どころの Reynolds (2002) は、その部分を[読んだ](#読んで分かったこと)。 | 問い 2 |
 | Dang ほか (2011)、Matheja (2020)、Schwerhoff & Summers (2015)、Hobor & Villard (2013)、Bannister ほか (2018) の本文 | 本文を開けていない。Dang ほか (2011) は、分離論理を代数で扱う。Matheja (2020) は、Fesefeldt ほか (2022) が、分離含意の法則の出どころとして引く。Schwerhoff & Summers (2015) は、分離含意のフットプリントを扱うと、検索の結果の要約にある。Bannister ほか (2018) は、証明のコード (l4v) だけを読んだ。分離含意のフレームの規則の逆向きを、条件を付けて言う文があるかどうかは、分からない。 | 問い 2 |
@@ -102,6 +104,9 @@ arXiv にない 1990 年代から 2000 年代の文献は、ほかにも読め�
 | Cao ほか (2019) の 7 節、Chen ほか (2017) の 1 節、Franconi & Guagliardo (2012) の 3 節 | Cao ほか (2019) の規則 RAMIF Q は、部分だけを触る手続きの仕様から、全体の仕様を出す。前提は、残りが、返ってきた部分と合わせて新しい全体になる、という分離含意である。Chen ほか (2017) の定義 1.1 は、セッション型の部分型が、壊れないことをちょうど言い当てるという性質である。Franconi & Guagliardo (2012) の定理 5 は、データベースの view の更新が翻訳できることと、更新のあとの状態が制約を満たすことが同じだと言う。 | 十分の向きと、別の設定での、ちょうどの条件の先例として書いた。 |
 | Li & Zhang (2017) の 5.2 節と定理 2、Xi & Harper (2001) の 1 節 | Li & Zhang (2017) は、変数の機密の等級が別の変数の値で決まるとき、決める側だけを書き換えると壊れるプログラムを挙げ (図 6)、直す条件と、健全性の定理を述べる。Xi & Harper (2001) は、長さが `x` の配列について、`x` を書き換えると、配列の型だけが変わる、と指摘する。 | 条件のない書き換えが壊れることの先例として、[潰れた予想](candidates.md#反例を-agda-で示したもの)に書いた。 |
 | Vekris ほか (2016) の 2.2.3 節と 3.2 節、Toman ほか (2020) の 3.1 節と 4.3 節 | Vekris ほか (2016) では、代入できるのは可変の欄だけで、型の精密化は、不変の欄にしか依らない。Toman ほか (2020) では、型の精密化は、メモリの中身を指さない。 | 依存される側の書き換えを、禁じる形である。 |
+| Nakano (2019) の 1 節と 2.2 節 | レンズの法則のあいだの含意をまとめる。書いた値を読み出せること (PutGet) から、書き戻しが、書き込む値について単射であること (PutInjectivity) が出る ("the (PutGet) law implies (PutInjectivity)")。 | `splits-clean` の証明の仕組みは、既知とした。結果に残った借り直した参照に返した値は、長いほうの後方関数の返す値から読み出せるので、長いほうの後方関数は、その値に依る。論文には、ライフタイムも、印も、出てこない。 |
+| Xiao (2024) の 3 章と、4.1.2 節、4.2 節の一部 | 分離含意を、渡す断片がいくつもある形に広げた結合子 hyperwand を扱う。wand separation (定義 3.6) は、つながっていない二つの部分からなる hyperwand が、分離積で分けられることをいう。二つの定義が、これを満たす ("Fixed-fixed hyperwands satisfy wand separation." 定理 4.3。"Fixed-self hyperwands satisfy wand separation." 定理 4.6)。定理 4.1 から 4.3 は、機械化していないと書いてある。 | `split-either` にいちばん近い文献とした。条件は、断片のつながり方についてのもので、純粋な意味の後方関数が分かれることではない。 |
+| Jung (2020) の 11.2 節と 11.6 節のはじめ | 借り直しは、短いライフタイムが終わったあとに、もとの借用を取り戻す手段を与える ("Unlike shortening, reborrowing provides an inheritance to regain the initial full borrow after the shorter lifetime has ended.")。借り直しのないモデルでは、ライフタイムを互いに独立と考えてよい ("The restricted model is simpler because without reborrowing, we can think of each lifetime as entirely independent of all the others.")。 | `clean-splits` に近い説明とした。モデルの説明で、後方関数についての定理ではない。 |
 
 ## 参考文献
 
@@ -113,7 +118,7 @@ arXiv にない 1990 年代から 2000 年代の文献は、ほかにも読め�
 - Ahman, Fournet, Hriţcu, Maillard, Rastogi, Swamy. Recalling a Witness: Foundations and Applications of Monotonic State. POPL 2018. arXiv:1707.02466.
 - Ahmed, Fluet, Morrisett. L³: A Linear Language with Locations. Fundamenta Informaticae, 2007.
 - Astrauskas, Müller, Poli, Summers. Leveraging Rust Types for Modular Specification and Verification. OOPSLA 2019.
-- Astrauskas, Bílý, Fiala, Grannan, Matheja, Müller, Poli, Summers. The Prusti Project: Formal Verification for Rust. NFM 2022 (著者と題と年は、検索の結果と、文献役の報告による。本文は開けていない)。
+- Astrauskas, Bílý, Fiala, Grannan, Matheja, Müller, Poli, Summers. The Prusti Project: Formal Verification for Rust. NFM 2022 (本文は、一部を読んだ)。
 - Atkey. Amortised Resource Analysis with Separation Logic. LMCS 2011.
 - Atkey. Polynomial Time and Dependent Types. POPL 2024.
 - Atkey. Syntax and Semantics of Quantitative Type Theory. LICS 2018.
@@ -161,6 +166,7 @@ arXiv にない 1990 年代から 2000 年代の文献は、ほかにも読め�
 - Engelfriet, Inaba, Maneth. Linear-Bounded Composition of Tree-Walking Tree Transducers: Linear Size Increase and Complexity. arXiv:1904.09203, 2019. 雑誌版は Acta Informatica 58 にある。定理の番号は arXiv の第 3 版による。
 - Fähndrich, DeLine. Adoption and Focus: Practical Linear Types for Imperative Programming. PLDI 2002.
 - Fesefeldt, Katoen, Noll. Towards Concurrent Quantitative Separation Logic. CONCUR 2022. arXiv:2207.02822.
+- Fischer, Hu, Pacheco. A Clear Picture of Lens Laws. MPC 2015 (題と年は、Nakano (2019) の文献表による。本文は開けていない)。
 - Franconi, Guagliardo. The View Update Problem Revisited. arXiv:1211.3016, 2012.
 - Freeman, Pfenning. Refinement Types for ML. PLDI 1991 (題と年は、ほかの論文の文献表による。本文は開けていない)。
 - Fu, Kishida, Selinger. Linear Dependent Type Theory for Quantum Programming Languages. LMCS 2022.
@@ -171,6 +177,7 @@ arXiv にない 1990 年代から 2000 年代の文献は、ほかにも読め�
 - Gäher, Sammler, Jung, Krebbers, Dreyer. RefinedRust: A Type System for High-Assurance Verification of Rust Programs. PLDI 2024.
 - Glover, Hoffmann. LFPL: Revisited and Mechanized. LICS 2026.
 - Gordon, Ernst, Grossman. Rely-Guarantee References for Refinement Types over Aliased Mutable Data. PLDI 2013 (題と年は、ほかの論文の文献表による。本文は開けていない)。
+- Gorse. Extended Support for Borrowing and Lifetimes in Prusti. 修士論文 (題は、Xiao (2024) の文献表による。年は、そこに書いていない。本文は開けていない)。
 - Gotsman, Berdine, Cook. Precision and the Conjunction Rule in Concurrent Separation Logic. MFPS 2011.
 - Grannan, Bílý, Fiala, Geer, de Medeiros, Müller, Summers. Place Capability Graphs: A General-Purpose Model of Rust’s Ownership and Borrowing Guarantees. OOPSLA 2025.
 - Grodin, Chu, Li, Hoffmann, Harper. Potential Functions as Types: A Synthetic Modal Formulation of Amortized Cost. arXiv:2607.08547, 2026. 本文では 2026b と書く。
@@ -183,6 +190,7 @@ arXiv にない 1990 年代から 2000 年代の文献は、ほかにも読め�
 - Hance, Elbeheiry, Matsushita, Dreyer. VerusBelt. PLDI 2026 (著者と題と年は、検索の結果による。本文は開けていない)。
 - Haslbeck, Lammich. For a Few Dollars More: Verified Fine-Grained Algorithm Analysis Down to LLVM. ESOP 2021.
 - Haziza, Holík, Meyer, Wolff. Pointer Race Freedom. VMCAI 2016.
+- Ho, Boisseau, Fromherz. Borrow Calculus: a Sound Type System for Fine-grained Borrow Checking. arXiv:2612.35978, 2026.
 - Ho, Fromherz, Protzenko. Sound Borrow-Checking for Rust via Symbolic Semantics. ICFP 2024.
 - Ho, Protzenko. Aeneas: Rust Verification by Functional Translation. ICFP 2022.
 - Ho. Formal Verification of Rust Programs by Functional Translation. 博士論文、2024.
@@ -235,6 +243,7 @@ arXiv にない 1990 年代から 2000 年代の文献は、ほかにも読め�
 - Moran, Sands. Improvement in a Lazy Context: An Operational Theory for Call-by-Need. POPL 1999.
 - Morris. The Best of Both Worlds: Linear Functional Programming without Compromise. ICFP 2016. arXiv:1612.06633.
 - Murawski, Tzevelekos. Block Structure vs Scope Extrusion: Between Innocence and Omniscience. LMCS 2016.
+- Nakano. Towards a Complete Picture of Lens Laws. arXiv:1910.10421, 2019.
 - Nanevski, Morrisett, Birkedal. Polymorphism and Separation in Hoare Type Theory. ICFP 2006 (題と年は、ほかの論文の文献表による。本文は開けていない)。
 - Ngo, Dehesa-Azuara, Fredrikson, Hoffmann. Verifying and Synthesizing Constant-Resource Implementations with Types. IEEE S&P 2017.
 - O'Hearn, Yang, Reynolds. Separation and Information Hiding. POPL 2004.
@@ -287,6 +296,6 @@ arXiv にない 1990 年代から 2000 年代の文献は、ほかにも読め�
 - Xi. Applied Type System. TYPES 2003.
 - Xi. Dependent ML: An Approach to Practical Programming with Dependent Types. JFP 2007 (題と年は、ほかの論文の文献表による。本文は開けていない)。
 - Xi, Zhu. To Memory Safety through Proofs. arXiv:1810.12190, 2018.
-- Xiao. Hyperwand: Extending the Magic Wand Operator in Separation Logic. ETH Zurich の修士課程の報告、2024 (題と年は、指導者のサイトの一覧による。本文は読んでいない)。
+- Xiao. Hyperwand: Extending the Magic Wand Operator in Separation Logic. ETH Zurich の修士課程の報告、2024 (題と年は、指導者のサイトの一覧による。報告の表紙の題は、Hyperwands である。本文は、一部を読んだ)。
 - Xu. Reversible Logic Synthesis with Minimal Usage of Ancilla Bits. 修士論文、Massachusetts Institute of Technology、2015.
 - Zhou, Condit, Anderson, Bagrak, Ennals, Harren, Necula, Brewer. SafeDrive: Safe and Recoverable Extensions Using Language-Based Techniques. OSDI 2006 (題と年は、ほかの論文の文献表による。本文は開けていない)。
